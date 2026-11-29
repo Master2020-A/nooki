@@ -441,7 +441,22 @@ note. Hoy **31 de 47** tienen caso (eran 14 antes de la 1.0.44); los 37 casos es
 El arnés compara el **conjunto exacto** de códigos, con repeticiones: si un programa emite `NOK2002` cuatro veces
 y `NOK2005` una, el `esperado.txt` tiene que decirlo así.
 
-### Los que no lo tienen, y por qué
+### Los que no lo tienen, y por qué (6 de 47 en la 1.0.46)
+
+- **`NOK2001`** («falta cerrar un paréntesis») y **`NOK2005`** («rango encadenado»): el parser informa
+  `NOK2002` en su lugar, o lo acompaña de varios. No se pueden aislar sin fijar el orden de recuperación.
+- **`NOK3013`** («puntero fuera de `inseguro`»): no encontré la sintaxis que lo dispare; el tipo que probé da
+  `NOK3003`.
+- **`NOK6001`** y **`NOK6002`** (compilador de C ausente o que falla): dependen del entorno. Además el conductor
+  **cachea** el compilador entre llamadas, así que una prueba en proceso no puede cambiar `NOOKI_CC` y ver el
+  efecto; habría que lanzar el binario aparte.
+- **`NOK6003`** («el backend no soporta…»): significa que falta una función del generador. Si se pudiera probar,
+  sería un fallo, no una prueba.
+
+Los nueve que sí se conectaron o se probaron en las últimas dos rondas: `NOK2003`, `NOK3004`, `NOK3008`,
+`NOK3009`, `NOK4009`, `NOK4010`, `NOK4012`, `NOK5002` y `NOK1006`.
+
+### Los que no lo tenían, y por qué
 
 - **Se prueban en la CLI, no en la conformidad**: `NOK0001` (archivo ilegible), `NOK1006` (UTF-8 no válido),
   `NOK2003` (sin `principal`), `NOK3008` (módulo no encontrado), `NOK6001` (no hay compilador de C) y `NOK6002`

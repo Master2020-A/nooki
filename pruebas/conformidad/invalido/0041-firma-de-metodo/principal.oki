@@ -1,0 +1,16 @@
+// Sobrescribir un método cambiando la firma.
+clase base {
+    publico funcion saludar(nombre: texto) -> texto {
+        retornar nombre
+    }
+}
+
+clase hija hereda base {
+    publico funcion saludar(n: entero) -> entero {
+        retornar n
+    }
+}
+
+funcion principal() -> entero {
+    retornar 0
+}

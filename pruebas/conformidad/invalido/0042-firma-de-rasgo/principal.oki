@@ -1,0 +1,14 @@
+// Implementar un rasgo sin respetar la firma que exige.
+rasgo saludable {
+    funcion latidos() -> entero
+}
+
+estructura perro implementa saludable {
+    publico funcion latidos() -> texto {
+        retornar "muchos" + ""
+    }
+}
+
+funcion principal() -> entero {
+    retornar 0
+}

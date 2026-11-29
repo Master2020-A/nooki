@@ -1,0 +1,6 @@
+// Un préstamo no se guarda: solo vive durante la llamada.
+funcion principal() -> entero {
+    variable caja = Caja<entero>.nuevo(1)
+    variable copia = &caja
+    retornar 0
+}

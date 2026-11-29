@@ -1,0 +1,9 @@
+// Construir con un campo que la estructura no tiene.
+estructura p {
+    publico x: entero
+}
+
+funcion principal() -> entero {
+    variable v = p { z: 1 }
+    retornar 0
+}

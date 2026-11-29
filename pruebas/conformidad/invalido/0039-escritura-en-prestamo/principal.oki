@@ -1,0 +1,10 @@
+// Escribir a través de un préstamo que no es mutable.
+funcion f(c: &Caja<entero>) -> vacio {
+    *c = 2
+}
+
+funcion principal() -> entero {
+    variable caja = Caja<entero>.nuevo(1)
+    f(&caja)
+    retornar 0
+}

@@ -150,6 +150,57 @@ int main() {
         std::filesystem::remove_all(directorio, ignorado);
     }
 
+    caso("modulo con símbolo privado");
+    {
+        const std::filesystem::path directorio =
+            std::filesystem::temp_directory_path() / "nooki-privado";
+        std::error_code ignorado;
+        std::filesystem::create_directories(directorio, ignorado);
+        {
+            std::ofstream flujo(directorio / "ayudante.oki", std::ios::binary);
+            flujo << "privado funcion oculta() -> entero {\n    retornar 1\n}\n";
+        }
+        {
+            std::ofstream flujo(directorio / "usa_privado.oki", std::ios::binary);
+            flujo << "usar ayudante\n\n"
+                     "funcion principal() -> entero {\n"
+                     "    retornar ayudante.oculta()\n"
+                     "}\n";
+        }
+
+        const Resultado privado =
+            invocar({"verificar", nooki::ruta_a_utf8(directorio / "usa_privado.oki")});
+        comprobar(privado.codigo == nooki::cli::DATOS_INCORRECTOS,
+                  "usar un símbolo privado de un módulo es un error");
+        comprobar(contiene(privado.error, "NOK3009"), "y lo dice con su código");
+        comprobar(contiene(privado.error, "oculta"), "nombra el símbolo");
+
+        std::filesystem::remove_all(directorio, ignorado);
+    }
+
+    caso("utf8 no válido");
+    {
+        const std::filesystem::path directorio =
+            std::filesystem::temp_directory_path() / "nooki-utf8";
+        std::error_code ignorado;
+        std::filesystem::create_directories(directorio, ignorado);
+        const std::filesystem::path roto = directorio / "roto.oki";
+        {
+            // `funcion ` y un byte que no empieza ninguna secuencia válida.
+            std::ofstream flujo(roto, std::ios::binary);
+            flujo << "funcion ";
+            flujo.put(static_cast<char>(0xFF));
+            flujo << "\n";
+        }
+
+        const Resultado utf8 = invocar({"verificar", nooki::ruta_a_utf8(roto)});
+        comprobar(utf8.codigo == nooki::cli::DATOS_INCORRECTOS,
+                  "un archivo que no es UTF-8 es un error");
+        comprobar(contiene(utf8.error, "NOK1006"), "y lo dice con su código");
+
+        std::filesystem::remove_all(directorio, ignorado);
+    }
+
     caso("sin principal");
     {
         const std::filesystem::path directorio =

@@ -3,6 +3,42 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.46] — 2026-11-28
+
+### Sprint 174 — Seis diagnósticos más, y seis que no se pueden probar (2026-11-28)
+
+Cinco casos nuevos de conformidad y dos pruebas de CLI:
+
+| Código | Cómo se dispara ahora |
+|---|---|
+| `NOK3004` | construir una estructura con un campo que no tiene (con `NOK3005` al faltar otro) |
+| `NOK4009` | escribir a través de un préstamo que no es `&mutable` |
+| `NOK5002` | guardar un préstamo en una variable |
+| `NOK4010` | sobrescribir un método cambiando la firma |
+| `NOK4012` | implementar un rasgo sin respetar su firma |
+| `NOK3009` | usar un símbolo `privado` de un módulo (prueba de CLI, con dos archivos) |
+| `NOK1006` | un archivo que no es UTF-8 (prueba de CLI, con bytes crudos) |
+
+De **31 a 41 de 47** códigos con caso. La batería de inválidos queda en **42**.
+
+### Trabajo de investigación que no acabó en código
+
+- **`NOK2001` y `NOK2005`**: el parser informa `NOK2002` en su lugar (o lo acompaña de varios). No se pueden
+  aislar sin congelar el orden de recuperación del parser, y una prueba así se rompe al primer cambio de
+  mensajes.
+- **`NOK3013`** (puntero fuera de `inseguro`): probé `*entero` y `puntero` y ninguno es la sintaxis; da `NOK3003`.
+- **`NOK6001`/`NOK6002`**: dependen del entorno **y** el conductor cachea el compilador de C entre llamadas. Intenté
+  la prueba poniendo `NOOKI_CC` a un programa inexistente y la compilación siguió funcionando: el valor ya estaba
+  cacheado por los casos anteriores. Se revirtió la prueba y quedó anotado que haría falta lanzar el binario en
+  otro proceso.
+- **`NOK6003`**: probarlo significaría que al backend le falta traducir algo. Es un fallo, no una prueba.
+
+### Y un recordatorio del arnés
+
+El `esperado.txt` lleva **un código por línea**, no separados por comas. Perdí dos intentos con `NOK3004, NOK3005`
+en una línea; el arnés lo leía como un único código y fallaba con «esperado: NOK3004, NOK3005 / obtenido: NOK3004,
+NOK3005», que despista.
+
 ## [1.0.45] — 2026-11-28
 
 ### Sprint 173 — Dos diagnósticos que nunca se emitían (2026-11-28)
