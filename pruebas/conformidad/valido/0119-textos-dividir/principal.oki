@@ -1,0 +1,21 @@
+usar textos
+
+funcion principal() -> entero {
+    variable frase: texto = "uno,dos,tres" + ""
+    variable coma: texto = "," + ""
+    variable partes = textos.dividir(&frase, &coma)
+    imprimir(textos.de_entero(partes.largo()))
+    imprimir(partes.obtener(0))
+    imprimir(partes.obtener(2))
+
+    variable sin_separador: texto = "" + ""
+    imprimir(textos.de_entero(textos.dividir(&frase, &sin_separador).largo()))
+
+    variable viejo: texto = "dos" + ""
+    variable sustituto: texto = "2" + ""
+    imprimir(textos.reemplazar(&frase, &viejo, &sustituto))
+
+    variable letra: texto = "o" + ""
+    imprimir(textos.reemplazar(&frase, &letra, &sustituto))
+    retornar 0
+}

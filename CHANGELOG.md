@@ -3,6 +3,37 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.48] — 2026-11-28
+
+### Sprint 176 — `dividir` y `reemplazar`, y un tapón que no se veía (2026-11-28)
+
+Dos funciones más en `textos`, las que más se echaban en falta:
+
+```nooki
+variable partes = textos.dividir(&frase, &coma)      // 3 trozos
+imprimir(textos.reemplazar(&frase, &viejo, &sustituto))
+```
+
+### El hallazgo: una función del programa tapada por la biblioteca
+
+Al añadir `textos.dividir` se rompió el caso `0116`, que **define su propia** `dividir(a, b)`. La llamada
+`dividir(10, 2)` se resolvía a la del módulo: el verificador y el generador guardaban las funciones en un mapa
+**por nombre pelado**, y la de la biblioteca pisaba a la del programa.
+
+Ahora se registran en dos pasadas —primero el programa, después los módulos, sin pisar— y la del programa gana. La
+del módulo sigue accesible con su prefijo. Caso `0120-funcion-gana-al-modulo`.
+
+Era un fallo latente que solo se ve cuando choca un nombre con la biblioteca; con 230 firmas, eso iba a pasar.
+
+### Y un segundo fallo, en las funciones nuevas
+
+`*cadena` a través de un préstamo es una **vista**, no una copia: guardarla en un vector o devolverla dejaba al
+llamante con el búfer del que prestó, y el programa reventaba con corrupción del montículo (`0xC0000374`). Se
+copia explícitamente con `*cadena + ""`, que reserva un búfer nuevo.
+
+Casos `0119-textos-dividir` y `0120`. La referencia se regeneró: **230 firmas**, cobertura «sin llamar: 0», y la
+barrera de memoria en `medidos: 99 · fallos: 0`.
+
 ## [1.0.47] — 2026-11-28
 
 ### Sprint 175 — Fechas con aritmética y textos que buscan (2026-11-28)

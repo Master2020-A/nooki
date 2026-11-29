@@ -226,6 +226,57 @@ publico funcion invertir(cadena: &texto) -> texto {
     }
     retornar salida
 }
+
+// El texto partido por un separador. Un separador vacío devuelve el texto entero.
+publico funcion dividir(cadena: &texto, separador: &texto) -> Vector<texto> {
+    variable partes: Vector<texto> = Vector<texto>.nuevo()
+    variable largo_separador: entero = (*separador).largo()
+    si (largo_separador == 0) {
+        // `*cadena` es una vista: hay que copiarla antes de guardarla, o el
+        // vector se quedaría con el búfer del llamante.
+        variable copia: texto = *cadena + ""
+        partes.agregar(copia)
+        retornar partes
+    }
+
+    variable resto: texto = *cadena + ""
+    mientras (resto.largo() > 0) {
+        variable posicion: entero = resto.buscar(separador)
+        si (posicion < 0) {
+            romper
+        }
+        variable trozo: texto = resto.subtexto(0, posicion)
+        partes.agregar(trozo)
+        resto = resto.subtexto(posicion + largo_separador,
+                               resto.largo() - posicion - largo_separador)
+    }
+    partes.agregar(resto)
+    retornar partes
+}
+
+// Cambia todas las apariciones de un trozo por otro.
+publico funcion reemplazar(cadena: &texto, viejo: &texto, sustituto: &texto) -> texto {
+    variable largo_viejo: entero = (*viejo).largo()
+    si (largo_viejo == 0) {
+        // Devolver la vista dejaría al llamante con el búfer del que prestó.
+        retornar *cadena + ""
+    }
+
+    variable salida: texto = "" + ""
+    variable resto: texto = *cadena + ""
+    mientras (resto.largo() > 0) {
+        variable posicion: entero = resto.buscar(viejo)
+        si (posicion < 0) {
+            romper
+        }
+        variable antes: texto = resto.subtexto(0, posicion)
+        salida = salida + antes
+        salida = salida + *sustituto
+        resto = resto.subtexto(posicion + largo_viejo, resto.largo() - posicion - largo_viejo)
+    }
+    salida = salida + resto
+    retornar salida
+}
 )";
     }
     if (modulo == "redes") {

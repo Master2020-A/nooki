@@ -26,8 +26,18 @@ public:
         : programa_(programa), emisor_(emisor) {}
 
     int ejecutar() {
+        // Las funciones del módulo principal van primero y ganan: una función del
+        // programa con el mismo nombre que una de la biblioteca (`dividir`, por
+        // ejemplo) tiene que resolver a la del programa.
         for (const Funcion& funcion : programa_.funciones) {
-            funciones_.emplace(funcion.nombre, &funcion);
+            if (funcion.modulo.empty()) {
+                funciones_.emplace(funcion.nombre, &funcion);
+            }
+        }
+        for (const Funcion& funcion : programa_.funciones) {
+            if (!funcion.modulo.empty()) {
+                funciones_.emplace(funcion.nombre, &funcion);
+            }
         }
         for (const sintactico::DefinicionTipo& definicion : programa_.tipos) {
             tipos_.emplace(std::string(definicion.nombre), &definicion);

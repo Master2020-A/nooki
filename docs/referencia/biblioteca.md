@@ -671,6 +671,12 @@ publico funcion termina_con(cadena: &texto, sufijo: &texto) -> booleano {
 ```text
 publico funcion invertir(cadena: &texto) -> texto {
 ```
+```text
+publico funcion dividir(cadena: &texto, separador: &texto) -> Vector<texto> {
+```
+```text
+publico funcion reemplazar(cadena: &texto, viejo: &texto, sustituto: &texto) -> texto {
+```
 
 ### `ventana`
 

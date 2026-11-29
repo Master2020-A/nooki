@@ -3151,16 +3151,29 @@ private:
                     "nooki_" + std::string(enumeracion.nombre);
             }
         }
-        for (const sintactico::Funcion& funcion : programa.funciones) {
-            retornos_[std::string(funcion.nombre)] = tipo_declarado_c(funcion.tipo_retorno);
-            retorno_actual_ = retornos_[std::string(funcion.nombre)];
+        // Dos pasadas: primero las funciones del programa y después las de los
+        // módulos, sin pisar. Una función del programa con el mismo nombre que una
+        // de la biblioteca (`dividir`, por ejemplo) gana: si no, la llamada se
+        // emitía con los tipos y el retorno del módulo.
+        for (int pasada = 0; pasada < 2; ++pasada) {
+            for (const sintactico::Funcion& funcion : programa.funciones) {
+                const bool es_modulo = !funcion.modulo.empty();
+                if ((pasada == 0) == es_modulo) {
+                    continue;
+                }
+                const std::string nombre_funcion(funcion.nombre);
+                retornos_.emplace(nombre_funcion, tipo_declarado_c(funcion.tipo_retorno));
+                retorno_actual_ = retornos_[nombre_funcion];
 
-            std::vector<std::string> tipos;
-            tipos.reserve(funcion.parametros.size());
-            for (const sintactico::Parametro& parametro : funcion.parametros) {
-                tipos.emplace_back(parametro.tipo);
+                std::vector<std::string> tipos;
+                tipos.reserve(funcion.parametros.size());
+                for (const sintactico::Parametro& parametro : funcion.parametros) {
+                    tipos.emplace_back(parametro.tipo);
+                }
+                parametros_.emplace(nombre_funcion, std::move(tipos));
             }
-            parametros_[std::string(funcion.nombre)] = std::move(tipos);
+        }
+        for (const sintactico::Funcion& funcion : programa.funciones) {
             if (!funcion.modulo.empty()) {
                 modulos_[funcion.modulo].emplace(funcion.nombre, &funcion);
             } else {

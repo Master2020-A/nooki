@@ -1,0 +1,20 @@
+// Una función del programa gana a la de la biblioteca con el mismo nombre.
+//
+// `textos` tiene `dividir`, pero la de aquí es otra: la llamada sin prefijo tiene
+// que resolver a la del programa.
+usar textos
+
+funcion dividir(a: entero, b: entero) -> entero {
+    retornar a / b
+}
+
+funcion principal() -> entero {
+    imprimir(textos.de_entero(dividir(10, 2)))
+
+    // Y la del módulo sigue accesible con su prefijo.
+    variable frase: texto = "a;b" + ""
+    variable punto_coma: texto = ";" + ""
+    variable partes = textos.dividir(&frase, &punto_coma)
+    imprimir(textos.de_entero(partes.largo()))
+    retornar 0
+}
