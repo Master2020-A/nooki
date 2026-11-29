@@ -3,6 +3,48 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.50] — 2026-11-29
+
+### Sprint 178 — El destructor de una clase libera sus campos (2026-11-29)
+
+```nooki
+clase persona {
+    publico nombre: texto
+}
+
+variable p = nuevo persona { nombre: "Ana" + "" }   // el texto se perdía al morir
+```
+
+El destructor de una clase hacía solo `free(objeto)`: los campos con dueño (`texto`, `Vector`, `Mapa`, `Caja`,
+`Compartido`) se quedaban sin liberar. Ahora el destructor los suelta antes de la memoria del objeto, igual que
+hace el de una estructura.
+
+### Y el destructor correcto cuando el objeto es de una clase derivada
+
+```nooki
+variable p: base = nuevo hija { nombre: "Ana" + "", apellido: "Perez" + "" }
+```
+
+La variable es de la clase base, así que se llamaba `nooki_base_soltar` y el `apellido` de la derivada se perdía.
+Ahora, cuando en la declaración se conoce el tipo real (`nuevo hija { … }`), se libera con el destructor de la
+clase derivada.
+
+Para que eso funcione aunque el puntero sea de la base, los destructores de clase pasan a aceptar `void*` y
+convertir dentro. Sin eso, el C no compilaba (`incompatible pointer type`), que es como salió el fallo: el caso
+`0029-super`.
+
+Casos `0122-clase-libera-campos` (polimórfico, antes 6 bytes de fuga) y `0029-super` sin cambios de
+comportamiento.
+
+### Lo que queda de esta familia
+
+Un objeto de una clase derivada guardado en una **variable de la base** que no venga de un `nuevo` en esa misma
+declaración (por ejemplo, recibido como parámetro) sigue liberándose con el destructor de la base: no hay
+destructores virtuales. Está anotado; la solución de verdad es una ranura `soltar` en la tabla virtual.
+
+Y en `0029-super` quedan 9 bytes: el temporal de `super.describe() + " cuadrada"`, que es la clase de siempre
+—texto temporal dentro de una expresión—, no esta.
+
 ## [1.0.49] — 2026-11-28
 
 ### Sprint 177 — Un préstamo que dura el ámbito (2026-11-28)

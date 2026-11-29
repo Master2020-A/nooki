@@ -1,0 +1,16 @@
+clase base {
+    publico nombre: texto
+    publico funcion saludar() -> texto {
+        retornar "hola " + este.nombre
+    }
+}
+
+clase hija hereda base {
+    publico apellido: texto
+}
+
+funcion principal() -> entero {
+    variable p: base = nuevo hija { nombre: "Ana" + "", apellido: "Perez" + "" }
+    imprimir(p.saludar())
+    retornar 0
+}

@@ -3900,8 +3900,27 @@ private:
                 salida_ << "    objeto->" << campo << " = " << campo << ";\n";
             }
             salida_ << "    return objeto;\n}\n\n";
-            salida_ << "static void " << nombre_c << "_soltar(" << nombre_c
-                    << "* objeto) {\n    free(objeto);\n}\n\n";
+            // El destructor libera los campos con dueño antes de la memoria del
+            // objeto. Antes solo hacía `free(objeto)`, así que cada clase con un
+            // `texto` dentro lo perdía al morir.
+            // El destructor acepta `void*` para que también valga cuando la
+            // variable es de una clase base y el objeto es de una derivada.
+            salida_ << "static void " << nombre_c << "_soltar(void* puntero) {\n";
+            salida_ << "    " << nombre_c << "* objeto = (" << nombre_c << "*)puntero;\n";
+            salida_ << "    if (objeto == NULL) {\n        return;\n    }\n";
+            for (const auto& [campo, tipo_campo] : campos) {
+                if (tipo_campo == "nooki_texto") {
+                    salida_ << "    nooki_texto_soltar(&objeto->" << campo << ");\n";
+                } else if (tipo_campo == "nooki_caja") {
+                    salida_ << "    nooki_caja_soltar(&objeto->" << campo << ");\n";
+                } else if (tipo_campo.rfind("nooki_vector_", 0) == 0 ||
+                           tipo_campo.rfind("nooki_mapa_", 0) == 0 ||
+                           tipo_campo.rfind("nooki_compartido", 0) == 0 ||
+                           tipo_campo.rfind("nooki_cierre", 0) == 0) {
+                    salida_ << "    " << tipo_campo << "_soltar(&objeto->" << campo << ");\n";
+                }
+            }
+            salida_ << "    free(objeto);\n}\n\n";
         }
     }
 
@@ -5107,6 +5126,7 @@ private:
                 }
             }
             std::string liberar = "nooki_texto_soltar";
+
             if (resultado_fresco) {
                 liberar = tipo + "_soltar";
             } else if (tipo == "nooki_caja") {
@@ -5116,6 +5136,24 @@ private:
             } else if (tipo.rfind("nooki_vector_", 0) == 0 || tipo.rfind("nooki_mapa_", 0) == 0 ||
                        compuesto_fresco) {
                 liberar = tipo + "_soltar";
+            }
+            // `variable p: base = nuevo hija { … }`: el destructor que hay que
+            // usar es el del objeto, no el de la variable. No hay destructores
+            // virtuales, así que se aprovecha que aquí sí se conoce el tipo real.
+            if (referencia_de_clase && sentencia.expresion &&
+                sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion &&
+                sentencia.expresion->monticulo) {
+                std::string tipo_real = tipo_declarado_c(sentencia.expresion->anotacion);
+                if (!tipo_real.empty() && tipo_real.back() == '*') {
+                    tipo_real.pop_back();
+                }
+                std::string tipo_declarado = tipo;
+                if (!tipo_declarado.empty() && tipo_declarado.back() == '*') {
+                    tipo_declarado.pop_back();
+                }
+                if (!tipo_real.empty() && tipo_real != tipo_declarado) {
+                    liberar = tipo_real + "_soltar";
+                }
             }
             registrar_liberable(sentencia.nombre, std::move(liberar), referencia_de_clase);
         }
