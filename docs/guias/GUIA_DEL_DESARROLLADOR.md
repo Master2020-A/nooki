@@ -432,6 +432,20 @@ conservar de menos sería un uso después de liberar, así que el error cae del 
 **Batería: 87 → 71 bytes.** Y de paso destapó otro programa mío con uso tras mover: `0100-pasar-cierres` pasaba
 el mismo cierre dos veces.
 
+## Tabla virtual para toda clase que herede
+
+**Estado: intentado y revertido (1.0.53).** Hoy solo tiene tabla virtual una clase con métodos virtuales; una
+jerarquía sin ellos no tiene dónde guardar su destructor, así que un objeto derivado guardado en una variable de
+la base se libera con el destructor de la base y pierde los campos de la derivada.
+
+El intento: añadir `necesita_tabla()` (tiene virtuales, o hereda, o es base de alguien), emitir el struct de la
+tabla para **cada raíz** de jerarquía y usar el despachador al liberar. Falla al compilar el C generado con
+`unknown type name 'nooki_base_vtabla'`: el struct se emite en una fase en la que `base_de_` todavía está vacío,
+así que la raíz no se reconoce como tal.
+
+Lo que hay que hacer antes de reintentarlo: **llenar `base_de_` (y `virtuales_de_`) antes de emitir los structs de
+tabla**, o emitir los structs en una pasada posterior a la de las clases. Sin eso, el mismo cambio vuelve a dejar
+el C sin compilar.
 ## Cobertura de los diagnósticos
 
 Cada código `NOK` debería tener un programa que lo provoque, para que el mensaje no se rompa sin que nadie lo

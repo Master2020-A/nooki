@@ -3,6 +3,32 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.53] — 2026-11-29
+
+### Sprint 181 — La línea base estaba inflada (2026-11-29)
+
+Al ir a bajar las fugas me encontré con que **la lista mentía**: de los 21 casos que apuntaba
+`herramientas/memoria-base.txt`, **13 ya estaban limpios** desde las releases 1.0.50 y 1.0.51 (el destructor de
+clase y `f() + "x"`). Seguían apuntados porque el script los registraba con **0 bytes** en vez de quitarlos.
+
+La herramienta comparaba `bytes <= esperado`, así que «12 bytes permitidos» y «0 bytes» pasaban de la misma
+forma: la lista no fallaba, pero tampoco decía la verdad.
+
+Ahora la base solo tiene los casos que **de verdad** fugan: **8 casos, 53 bytes** en total. Un caso limpio que
+empiece a fugas falla, porque no está en la lista.
+
+### El intento de tabla virtual para toda clase que herede
+
+No salió. El plan: `necesita_tabla()` (tiene virtuales, o hereda, o es base de alguien), emitir el struct de la
+tabla por **raíz** de jerarquía y despachar al liberar. El C generado no compilaba:
+`unknown type name 'nooki_base_vtabla'`.
+
+La causa: el struct de la tabla se emite en una fase en la que `base_de_` **todavía está vacío**, así que la raíz
+no se reconoce como raíz. Antes de reintentarlo hay que **llenar los mapas de herencia antes de emitir los
+structs**, o emitirlos en una pasada posterior. Queda escrito en la guía, con el mensaje de error incluido.
+
+Se revirtió entero y la suite queda en verde.
+
 ## [1.0.52] — 2026-11-29
 
 ### Sprint 180 — El destructor, en la tabla virtual (2026-11-29)
