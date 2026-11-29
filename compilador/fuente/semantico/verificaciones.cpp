@@ -876,10 +876,13 @@ private:
             const Tipo real = tipo_de(*sentencia.expresion);
             marcar_campos_movidos(*sentencia.expresion);
 
-            // Un préstamo no se puede guardar, salvo como referencia a un rasgo.
+            // Un préstamo se puede guardar si su tipo lo dice: `&Rasgo` o `&Clase`.
+            // Dura lo que el ámbito, y mientras viva su dueño no se puede mover
+            // (`NOK5007`).
             const bool referencia_a_rasgo =
                 sentencia.tipo_declarado.rfind("&", 0) == 0 &&
-                rasgos_.count(std::string(sentencia.tipo_declarado.substr(1))) != 0;
+                (rasgos_.count(std::string(sentencia.tipo_declarado.substr(1))) != 0 ||
+                 tipos_.count(std::string(sentencia.tipo_declarado.substr(1))) != 0);
             if (referencia_a_rasgo && sentencia.expresion->tipo == TipoExpresion::Unaria &&
                 sentencia.expresion->izquierda &&
                 sentencia.expresion->izquierda->tipo == TipoExpresion::Identificador) {

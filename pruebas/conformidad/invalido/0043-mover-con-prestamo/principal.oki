@@ -1,0 +1,12 @@
+// Reasignar el dueño mientras un préstamo lo observa.
+clase persona {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { nombre: "Ana" + "" }
+    variable d: &persona = &p
+    imprimir(d.nombre)
+    p = nuevo persona { nombre: "Eva" + "" }
+    retornar 0
+}

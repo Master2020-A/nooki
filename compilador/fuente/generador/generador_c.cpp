@@ -5042,6 +5042,17 @@ private:
                     "_" + rasgo + "_tabla }";
         }
 
+        // `variable d: &Clase = &p`: la clase ya es un puntero, así que se guarda
+        // tal cual (sin `&`, que daría un puntero a puntero).
+        const bool prestamo_de_clase =
+            sentencia.tipo_declarado.rfind("&", 0) == 0 && !tipo.empty() && tipo.back() == '*' &&
+            sentencia.expresion->tipo == sintactico::TipoExpresion::Unaria &&
+            (sentencia.expresion->lexema == "&" || sentencia.expresion->lexema == "&mutable") &&
+            sentencia.expresion->izquierda && tipo_de(*sentencia.expresion->izquierda) == tipo;
+        if (prestamo_de_clase) {
+            valor = expresion(*sentencia.expresion->izquierda);
+        }
+
         // `variable x = *prestamo` copia: compartir el búfer del prestamista haría
         // que los dos lo liberaran.
         std::string valor_inicial = valor;
@@ -5067,7 +5078,9 @@ private:
         emitir_movimientos_de_llamada(*sentencia.expresion);
         emitir_movimientos_de_compuesto(*sentencia.expresion);
 
-        const bool referencia_de_clase = !tipo.empty() && tipo.back() == '*';
+        // Un préstamo no es suyo: no se libera al salir del ámbito.
+        const bool referencia_de_clase =
+            !tipo.empty() && tipo.back() == '*' && sentencia.tipo_declarado.rfind("&", 0) != 0;
         const bool compuesto_fresco =
             compuestos_con_dueno_.count(tipo) != 0 &&
             (sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion ||

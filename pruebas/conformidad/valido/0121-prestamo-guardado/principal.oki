@@ -1,0 +1,20 @@
+// Un préstamo guardado en una variable: dura el ámbito, y leer por él es leer el
+// objeto prestado.
+//
+// Mientras el préstamo vive, su dueño no se puede mover ni reasignar (`NOK5007`),
+// que es lo que lo hace seguro.
+clase persona {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { nombre: "Ana" + "" }
+    variable d: &persona = &p
+
+    // Se lee por el préstamo.
+    imprimir(d.nombre)
+
+    // Y también por el dueño: son el mismo objeto.
+    imprimir(p.nombre)
+    retornar 0
+}

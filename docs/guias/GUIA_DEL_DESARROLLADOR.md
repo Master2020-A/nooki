@@ -1142,7 +1142,7 @@ reales que un desarrollador debe conocer:
 | `tipo`, `interfaz`, `modulo`, `importar`, `exportar`, `implementar` | reservadas, sin parser | `parser.cpp` |
 | `constructor`, `destructor`, `propiedad`, `estatico` | reservadas, sin parser | `parser.cpp` |
 | Macros, `async`, `await` | reservadas | lexer |
-| Tiempos de vida completos | pendiente | asunto abierto |
+| Tiempos de vida completos | hecho (1.0.49) | `variable d: &Clase = &p` con `NOK5007` |
 | Temporales de expresión no se liberan | fuga menor A-18 | generador |
 | `nooki probar`/`verificar` no cargan dependencias del manifiesto | limitación | `cli/proyecto.cpp`, `cli/verificar.cpp` |
 | `nooki documentar` no incluye métodos de clase | limitación | `cli/documentar.cpp` |

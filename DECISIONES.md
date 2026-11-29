@@ -155,7 +155,7 @@ características planificadas.
 
 | Pendiente | Tamaño | Qué desbloquea |
 |---|---|---|
-| **Tiempos de vida completos**: duración de un préstamo entre sentencias del mismo ámbito | medio | cierra el último rincón teórico del modelo de memoria |
+| ~~Tiempos de vida completos~~ | hecho (1.0.49) | `&Clase` guardado en una variable; el dueño no se mueve mientras (`NOK5007`) |
 | **Paquetes con manifiesto** (`nooki.toml`) y dependencias | medio | compartir código entre proyectos |
 | **Biblioteca estándar amplia**: `archivo`, `texto` avanzado, `fecha` con aritmética | medio | programas sin escribir lo básico |
 | **Casos para los 10 códigos de integración** (A-12) | pequeño | confianza en las rutas de la CLI y del backend |

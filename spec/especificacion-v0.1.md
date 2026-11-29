@@ -1218,8 +1218,8 @@ p = nuevo persona { nombre: "Eva" }   // error NOK5007
 - **Mientras un valor está prestado, su dueño no se puede mover ni reasignar** (`NOK5007`).
 - **Prestar una clase es prestar el objeto**: `&persona` conserva una sola referencia; no hay puntero
   doble.
-- La duración de un préstamo temporal (tomado y usado entre sentencias del mismo ámbito) todavía no
-  se verifica.
+- La duración de un préstamo entre sentencias del mismo ámbito **ya se verifica**: `variable d: &Clase = &p`
+  guarda el préstamo, y mientras viva el dueño no se puede mover ni reasignar (`NOK5007`).
 
 
 ### 18.31 Biblioteca escrita en Nooki

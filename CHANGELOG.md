@@ -3,6 +3,43 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.49] — 2026-11-28
+
+### Sprint 177 — Un préstamo que dura el ámbito (2026-11-28)
+
+Hasta hoy, un préstamo solo vivía lo que duraba la llamada en la que se pasaba: guardarlo en una variable era
+`NOK5002`. Ahora se puede, si el tipo lo dice:
+
+```nooki
+variable p = nuevo persona { nombre: "Ana" + "" }
+variable d: &persona = &p
+
+imprimir(d.nombre)   // se lee por el préstamo
+imprimir(p.nombre)   // y por el dueño: es el mismo objeto
+
+p = nuevo persona { nombre: "Eva" + "" }   // NOK5007: «d» lo está prestando
+```
+
+Es el último rincón teórico del modelo de memoria: el préstamo dura el ámbito, y **mientras vive su dueño no se
+puede mover ni reasignar** (`NOK5007`, que ya existía pero no tenía cómo dispararse).
+
+### Lo que hubo que tocar
+
+- **Verificador**: la excepción de `NOK5002` que solo valía para referencias a rasgos (`&Saluda`) ahora vale
+  también para clases (`&persona`), y registra el préstamo como observador de su dueño.
+- **Generador**: una clase ya es un puntero, así que `&p` se guarda **tal cual** —emitir `&p` daba un puntero a
+  puntero—, y un préstamo **no se libera** al salir del ámbito, porque no es suyo. Sin esa segunda parte, el
+  programa liberaba memoria que no había reservado (`free` sobre un objeto no reservado, avisado por el compilador
+  de C con `-Wfree-nonheap-object`).
+
+Casos `0121-prestamo-guardado` (válido) y `0043-mover-con-prestamo` (`NOK5007`).
+
+### Un hallazgo que queda pendiente
+
+Las **clases con un campo `texto`** pierden ese texto al destruirse: `clase persona { publico nombre: texto }`
+deja 4 bytes. No lo causa este cambio —un programa con una clase y un `texto` ya los pierde—, y lo dejo anotado
+con su medida para la próxima ronda.
+
 ## [1.0.48] — 2026-11-28
 
 ### Sprint 176 — `dividir` y `reemplazar`, y un tapón que no se veía (2026-11-28)
