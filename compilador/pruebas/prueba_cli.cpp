@@ -131,6 +131,49 @@ int main() {
         comprobar(sin_archivo.codigo == nooki::cli::USO_INCORRECTO,
                   "sin archivo es uso incorrecto");
 
+        // Un `usar` con una errata tiene que avisar: si no, el programa se queda
+        // sin el módulo y el error aparece más tarde y en otro sitio.
+        const std::filesystem::path modulo_malo = directorio / "modulo_malo.oki";
+        {
+            std::ofstream flujo(modulo_malo, std::ios::binary);
+            flujo << "usar modulo_que_no_existe\n\n"
+                     "funcion principal() -> entero {\n"
+                     "    retornar 0\n"
+                     "}\n";
+        }
+        const Resultado modulo_desconocido =
+            invocar({"verificar", nooki::ruta_a_utf8(modulo_malo)});
+        comprobar(modulo_desconocido.codigo == nooki::cli::DATOS_INCORRECTOS,
+                  "un módulo que no existe es un error");
+        comprobar(contiene(modulo_desconocido.error, "NOK3008"), "y lo dice con su código");
+
+        std::filesystem::remove_all(directorio, ignorado);
+    }
+
+    caso("sin principal");
+    {
+        const std::filesystem::path directorio =
+            std::filesystem::temp_directory_path() / "nooki-sin-principal";
+        std::error_code ignorado;
+        std::filesystem::create_directories(directorio, ignorado);
+        const std::filesystem::path biblioteca = directorio / "solo_modulo.oki";
+        {
+            std::ofstream flujo(biblioteca, std::ios::binary);
+            flujo << "funcion otra() -> vacio {\n}\n";
+        }
+
+        // Un ejecutable necesita punto de entrada: se avisa con su código, no se
+        // deja que falle el enlazador de C.
+        const Resultado sin_entrada = invocar({"compilar", nooki::ruta_a_utf8(biblioteca)});
+        comprobar(sin_entrada.codigo == nooki::cli::DATOS_INCORRECTOS,
+                  "un programa sin principal es un error");
+        comprobar(contiene(sin_entrada.error, "NOK2003"), "y lo dice con su código");
+        comprobar(contiene(sin_entrada.error, "principal"), "nombra lo que falta");
+
+        // Pero verificar no lo exige: una biblioteca no tiene por qué tenerlo.
+        const Resultado verificado = invocar({"verificar", nooki::ruta_a_utf8(biblioteca)});
+        comprobar(verificado.codigo == nooki::cli::EXITO, "verificar no exige «principal»");
+
         std::filesystem::remove_all(directorio, ignorado);
     }
 

@@ -2078,6 +2078,21 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         return resultado;
     }
 
+    // Un ejecutable necesita punto de entrada. Sin esto, el error salía del
+    // enlazador de C («undefined reference to main»), que no dice nada útil.
+    bool hay_principal = false;
+    for (const sintactico::Funcion& funcion : programa.funciones) {
+        if (funcion.nombre == "principal" && funcion.modulo.empty()) {
+            hay_principal = true;
+            break;
+        }
+    }
+    if (!hay_principal) {
+        emisor.error(diagnostico::codigos::SIN_PRINCIPAL, diagnostico::Span{})
+            .ayuda("un programa necesita «funcion principal() -> entero» para poder ejecutarse");
+        return Resultado{1, {}, {}};
+    }
+
     const generador::ResultadoGeneracion generado = generador::generar_c(programa);
     if (!generado.soportado) {
         emisor.error(diagnostico::codigos::BACKEND_NO_SOPORTA, diagnostico::Span{})

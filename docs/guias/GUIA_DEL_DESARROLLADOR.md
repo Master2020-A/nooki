@@ -443,8 +443,13 @@ y `NOK2005` una, el `esperado.txt` tiene que decirlo así.
 
 ### Los que no lo tienen, y por qué
 
-- **No se pueden probar desde el arnés**: `NOK0001` (archivo ilegible), `NOK1006` (UTF-8 no válido), `NOK6001` (no
-  hay compilador de C), `NOK6002` (el compilador de C falla). Son de entorno o de la CLI.
+- **Se prueban en la CLI, no en la conformidad**: `NOK0001` (archivo ilegible), `NOK1006` (UTF-8 no válido),
+  `NOK2003` (sin `principal`), `NOK3008` (módulo no encontrado), `NOK6001` (no hay compilador de C) y `NOK6002`
+  (el compilador de C falla). El arnés de conformidad recorre léxico → sintáctico → semántico y **no carga
+  módulos ni llama al compilador de C**: esas cosas son del conductor, y su sitio es `prueba_cli.cpp`.
+
+  `NOK2003` y `NOK3008` se conectaron en la 1.0.45: antes, un `usar` con una errata y un programa sin `principal`
+  no avisaban.
 - **No se emiten nunca**, y eso sí es un hallazgo:
   - `NOK2001` (falta cerrar un paréntesis): el parser informa `NOK2002` en su lugar.
   - `NOK2003` (sin `principal`): un programa sin `principal` compila; el error sale del enlazador de C.

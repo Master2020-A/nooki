@@ -3,6 +3,39 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.45] — 2026-11-28
+
+### Sprint 173 — Dos diagnósticos que nunca se emitían (2026-11-28)
+
+`NOK2003` («el programa no declara una función principal») y `NOK3008` («no se encontró el módulo») estaban en el
+catálogo y no los emitía nadie. Los dos se conectaron:
+
+- **`NOK2003`**: `nooki compilar` de un archivo sin `principal` generaba C y lo mandaba al compilador, que fallaba
+  con «undefined reference to main». Ahora el conductor lo comprueba antes y dice qué falta:
+
+  ```
+  error[NOK2003]: el programa no declara una función «principal»
+     = ayuda: un programa necesita «funcion principal() -> entero» para poder ejecutarse
+  ```
+
+  `verificar` sigue sin exigirlo: una biblioteca no tiene por qué tener punto de entrada.
+
+- **`NOK3008`**: ya se emitía, pero no tenía dónde probarse. El arnés de conformidad recorre léxico → sintáctico →
+  semántico y **no carga módulos** —eso es del conductor—, así que su sitio es `prueba_cli.cpp`. Ahí está ahora,
+  con un `usar modulo_que_no_existe` que tiene que dar `NOK3008`.
+
+### Por qué importa dónde se prueba
+
+Pasar el caso de `NOK3008` por el arnés de conformidad daba «obtenido: ninguno» y parecía que el código no se
+emitía. Sí se emitía: el arnés no llega a esa fase. Distinguir «no se emite» de «no se prueba aquí» fue la mitad
+del trabajo de esta ronda.
+
+### Estado de la cobertura
+
+De **47** códigos: **31** con caso de conformidad, **2** más en las pruebas de la CLI, **9** que no se emiten
+nunca (documentados en la guía) y **4** que dependen del entorno. `DECISIONES.md` pasa `A-12` a «avanzado» y
+cierra `A-18` (los temporales), que seguía marcado como abierto desde la 1.0.43.
+
 ## [1.0.44] — 2026-11-28
 
 ### Sprint 172 — Diecisiete diagnósticos que no probaba nadie (2026-11-28)
