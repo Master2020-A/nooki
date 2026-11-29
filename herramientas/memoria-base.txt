@@ -1,6 +1,6 @@
 0015-textos|0
 0023-agenda|4
-0029-super|9
+0029-super|0
 0034-biblioteca|6
 0038-propiedad-retorno|9
 0039-compuestos-dueno|6
@@ -10,7 +10,7 @@
 0058-pln|0
 0063-mapa|0
 0072-csv|0
-0076-formato-numeros|9
+0076-formato-numeros|0
 0081-prestamo-llamada|4
 0096-textos|0
 0097-metodos-de-texto|7

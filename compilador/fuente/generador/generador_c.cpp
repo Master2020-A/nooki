@@ -585,6 +585,19 @@ const char* PRELUDIO =
     "    t->propio = 0;\n"
     "}\n"
     "\n"
+    "/* Concatenar soltando el temporal que viene de una llamada. */\n"
+    "static nooki_texto nooki_texto_concatenar_soltando_derecha(nooki_texto a, nooki_texto b) {\n"
+    "    nooki_texto salida = nooki_texto_concatenar(a, b);\n"
+    "    nooki_texto_soltar(&b);\n"
+    "    return salida;\n"
+    "}\n"
+    "\n"
+    "static nooki_texto nooki_texto_concatenar_soltando_izquierda(nooki_texto a, nooki_texto b) {\n"
+    "    nooki_texto salida = nooki_texto_concatenar(a, b);\n"
+    "    nooki_texto_soltar(&a);\n"
+    "    return salida;\n"
+    "}\n"
+    "\n"
 
     "static void nooki_imprimir_texto(nooki_texto t) {\n"
     "    if (t.datos != NULL) {\n"
@@ -6209,6 +6222,17 @@ private:
                 }
                 salida += "}, " + std::to_string(piezas.size()) + ")";
                 return salida;
+            }
+            // `f() + "x"`: el texto que devuelve la llamada es un temporal y, si se
+            // pasa tal cual a `concatenar` (que copia), se queda sin dueño.
+            const bool izquierda_temporal =
+                nodo.izquierda->tipo == sintactico::TipoExpresion::Llamada;
+            const bool derecha_temporal = nodo.derecha->tipo == sintactico::TipoExpresion::Llamada;
+            if (izquierda_temporal != derecha_temporal) {
+                const char* cual = izquierda_temporal ? "nooki_texto_concatenar_soltando_izquierda("
+                                                      : "nooki_texto_concatenar_soltando_derecha(";
+                return std::string(cual) + expresion(*nodo.izquierda) + ", " +
+                       expresion(*nodo.derecha) + ")";
             }
             return "nooki_texto_concatenar(" + expresion(*nodo.izquierda) + ", " +
                    expresion(*nodo.derecha) + ")";

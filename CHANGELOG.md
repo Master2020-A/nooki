@@ -3,6 +3,34 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.51] — 2026-11-29
+
+### Sprint 179 — `f() + "x"` ya no pierde el texto (2026-11-29)
+
+La fuga más repetida de las que quedaban: cuando uno de los lados de una concatenación es una **llamada**, el texto
+que devuelve es un temporal y `concatenar` lo copia sin que nadie lo libere.
+
+```nooki
+imprimir(super.describe() + " cuadrada")   // el resultado de `describe()` se perdía
+```
+
+Ahora, si un lado es una llamada y el otro no, se usan `nooki_texto_concatenar_soltando_izquierda` o `_derecha`,
+que concatenan y sueltan el temporal.
+
+**Batería: 71 → 53 bytes.** Desaparecen de la lista `0029-super` (9) y `0076-formato-numeros` (9).
+
+### Los ayudantes, en el sitio correcto
+
+Los puse primero antes de `concatenar` y luego antes de `nooki_texto_soltar`, y las dos veces el C generado no
+compilaba (`implicit declaration`), con siete suites en rojo. Es un tropiezo que ya me había pasado en esta serie:
+en el preludio, un ayudante tiene que ir **después** de todo lo que usa. Lo dejé detrás de `nooki_texto_soltar`.
+
+### Lo que queda
+
+**53 bytes en 21 casos** (de 4 a 12 cada uno). El mayor es `0115-celda-ficha` (12), que es la copia que devuelve
+`sacar()` de una celda de estructura: la clase de los locales de estructura, que necesita distinguir vistas de
+dueños en el verificador.
+
 ## [1.0.50] — 2026-11-29
 
 ### Sprint 178 — El destructor de una clase libera sus campos (2026-11-29)
