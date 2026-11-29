@@ -461,6 +461,7 @@ const char* PRELUDIO =
     "\n"
     "static long long nooki_texto_comparar(nooki_texto a, nooki_texto b) {\n"
     "    long long minimo = a.largo < b.largo ? a.largo : b.largo;\n"
+    "    if (minimo < 0) {\n        minimo = 0;\n    }\n"
     "    int resultado = memcmp(a.datos, b.datos, (size_t)minimo);\n"
     "    if (resultado != 0) {\n"
     "        return resultado < 0 ? -1 : 1;\n"

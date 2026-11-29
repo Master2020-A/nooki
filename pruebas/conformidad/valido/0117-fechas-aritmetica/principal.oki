@@ -1,0 +1,12 @@
+usar fechas
+usar textos
+
+funcion principal() -> entero {
+    variable d: entero = fechas.a_dias(2026, 11, 28)
+    imprimir(fechas.a_texto(d))
+    imprimir(fechas.nombre_del_dia(d))
+    imprimir(textos.de_entero(fechas.diferencia(fechas.a_dias(2026, 12, 1), d)))
+    variable otra: texto = "2000-01-01" + ""
+    imprimir(textos.de_entero(fechas.diferencia(d, fechas.de_texto(&otra))))
+    retornar 0
+}

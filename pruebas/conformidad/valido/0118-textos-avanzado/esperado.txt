@@ -1,0 +1,8 @@
+contiene mundo
+no contiene adios
+empieza por hola
+no empieza por mundo
+termina con mundo
+no termina con hola
+un prefijo mas largo no cabe
+odnum aloh

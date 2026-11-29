@@ -278,6 +278,18 @@ publico funcion sumar_dias(dias: entero, cantidad: entero) -> entero {
 ```text
 publico funcion dia_de_la_semana(dias: entero) -> entero {
 ```
+```text
+publico funcion nombre_del_dia(dias: entero) -> texto {
+```
+```text
+publico funcion diferencia(despues: entero, antes: entero) -> entero {
+```
+```text
+publico funcion a_texto(dias: entero) -> texto {
+```
+```text
+publico funcion de_texto(fecha: &texto) -> entero {
+```
 
 ### `imagenes`
 
@@ -646,6 +658,18 @@ publico funcion repetir(pieza: &texto, veces: entero) -> texto {
 ```
 ```text
 publico funcion contar(pieza: &texto, aguja: &texto) -> entero {
+```
+```text
+publico funcion contiene(cadena: &texto, aguja: &texto) -> booleano {
+```
+```text
+publico funcion empieza_con(cadena: &texto, prefijo: &texto) -> booleano {
+```
+```text
+publico funcion termina_con(cadena: &texto, sufijo: &texto) -> booleano {
+```
+```text
+publico funcion invertir(cadena: &texto) -> texto {
 ```
 
 ### `ventana`

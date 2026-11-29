@@ -1,0 +1,37 @@
+// Las funciones nuevas de `textos`: buscar dentro, prefijos, sufijos e invertir.
+usar textos
+
+funcion principal() -> entero {
+    variable frase: texto = "hola mundo" + ""
+    variable mundo: texto = "mundo" + ""
+    variable hola: texto = "hola" + ""
+    variable nada: texto = "adios" + ""
+
+    si (textos.contiene(&frase, &mundo)) {
+        imprimir("contiene mundo")
+    }
+    si (!textos.contiene(&frase, &nada)) {
+        imprimir("no contiene adios")
+    }
+    si (textos.empieza_con(&frase, &hola)) {
+        imprimir("empieza por hola")
+    }
+    si (!textos.empieza_con(&frase, &mundo)) {
+        imprimir("no empieza por mundo")
+    }
+    si (textos.termina_con(&frase, &mundo)) {
+        imprimir("termina con mundo")
+    }
+    si (!textos.termina_con(&frase, &hola)) {
+        imprimir("no termina con hola")
+    }
+
+    // Un prefijo más largo que el texto no puede empezar por él.
+    variable largo: texto = "hola mundo entero" + ""
+    si (!textos.empieza_con(&frase, &largo)) {
+        imprimir("un prefijo mas largo no cabe")
+    }
+
+    imprimir(textos.invertir(&frase))
+    retornar 0
+}

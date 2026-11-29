@@ -3,6 +3,36 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.47] — 2026-11-28
+
+### Sprint 175 — Fechas con aritmética y textos que buscan (2026-11-28)
+
+`fechas` ya tenía la aritmética por días (`a_dias`, `a_anio`, `sumar_dias`, `dia_de_la_semana`), pero faltaba lo
+que hace falta para usarla en un programa: pasar de fecha a texto y al revés, saber cuántos días hay entre dos, y
+saber qué día de la semana fue. Cuatro funciones nuevas:
+
+```nooki
+variable d: entero = fechas.a_dias(2026, 11, 28)
+imprimir(fechas.a_texto(d))                    // 2026-11-28
+imprimir(fechas.nombre_del_dia(d))             // sabado
+imprimir(textos.de_entero(fechas.diferencia(fechas.a_dias(2026, 12, 1), d)))   // 3
+imprimir(textos.de_entero(fechas.de_texto(&otra)))                              // 9828 días
+```
+
+Y en `textos`, cuatro más para trabajar con cadenas sin escribir los bucles a mano: `contiene`, `empieza_con`,
+`termina_con` e `invertir`.
+
+### Dos cosas que salieron por el camino
+
+- **`texto` no vale como nombre de parámetro**: es palabra reservada. Las funciones nuevas usan `cadena`, y el
+  error (`NOK2002`, «se esperaba un nombre de parámetro y se encontró `texto`») es claro desde el primer intento.
+- **`memcmp` con un tope que podía ser enorme**: comparar dos textos calcula el mínimo de sus largos; si un largo
+  fuera negativo, el `(size_t)` se convertía en un número gigante. El compilador de C lo avisaba al inlinear
+  `empieza_con`. Se añadió la guarda (`if (minimo < 0) minimo = 0`) y el C generado compila limpio.
+
+Casos `0117-fechas-aritmetica` y `0118-textos-avanzado`. La referencia de la biblioteca se regeneró: **228
+firmas**, y `cobertura-biblioteca.py` sigue en «sin llamar: 0».
+
 ## [1.0.46] — 2026-11-28
 
 ### Sprint 174 — Seis diagnósticos más, y seis que no se pueden probar (2026-11-28)

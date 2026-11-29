@@ -186,6 +186,46 @@ publico funcion contar(pieza: &texto, aguja: &texto) -> entero {
     }
     retornar total
 }
+
+// ¿Aparece la aguja en algún sitio?
+publico funcion contiene(cadena: &texto, aguja: &texto) -> booleano {
+    retornar (*cadena).buscar(aguja) >= 0
+}
+
+// ¿Empieza por ese prefijo?
+publico funcion empieza_con(cadena: &texto, prefijo: &texto) -> booleano {
+    variable largo_prefijo: entero = (*prefijo).largo()
+    si (largo_prefijo > (*cadena).largo()) {
+        retornar falso
+    }
+    variable principio: texto = (*cadena).subtexto(0, largo_prefijo)
+    retornar principio == *prefijo
+}
+
+// ¿Termina con ese sufijo?
+publico funcion termina_con(cadena: &texto, sufijo: &texto) -> booleano {
+    variable largo_cadena: entero = (*cadena).largo()
+    variable largo_sufijo: entero = (*sufijo).largo()
+    si (largo_sufijo > largo_cadena) {
+        retornar falso
+    }
+    variable final: texto = (*cadena).subtexto(largo_cadena - largo_sufijo, largo_sufijo)
+    retornar final == *sufijo
+}
+
+// El texto al revés, carácter a carácter.
+publico funcion invertir(cadena: &texto) -> texto {
+    variable salida: texto = "" + ""
+    variable i: entero = (*cadena).largo() - 1
+    mientras (i >= 0) {
+        // El trozo, en un local: si va directo a la concatenación, el temporal
+        // que devuelve `subtexto` se queda sin dueño (uno por carácter).
+        variable letra: texto = (*cadena).subtexto(i, 1)
+        salida = salida + letra
+        i = i - 1
+    }
+    retornar salida
+}
 )";
     }
     if (modulo == "redes") {
@@ -1729,7 +1769,9 @@ publico funcion promedio(numeros: &Vector<entero>) -> entero {
 )";
     }
     if (modulo == "fechas") {
-        return R"(// Biblioteca estándar: aritmética de calendario.
+        return R"(usar textos
+
+// Biblioteca estándar: aritmética de calendario.
 publico funcion bisiesto(anio: entero) -> booleano {
     si (anio % 400 == 0) {
         retornar verdadero
@@ -1808,6 +1850,61 @@ publico funcion sumar_dias(dias: entero, cantidad: entero) -> entero {
 // 0 = lunes … 6 = domingo. El 1 de enero de 1970 fue jueves.
 publico funcion dia_de_la_semana(dias: entero) -> entero {
     retornar (dias + 3) % 7
+}
+
+// El nombre del día, en español. 0 = lunes.
+publico funcion nombre_del_dia(dias: entero) -> texto {
+    variable cual: entero = dia_de_la_semana(dias)
+    si (cual == 0) {
+        retornar "lunes"
+    }
+    si (cual == 1) {
+        retornar "martes"
+    }
+    si (cual == 2) {
+        retornar "miercoles"
+    }
+    si (cual == 3) {
+        retornar "jueves"
+    }
+    si (cual == 4) {
+        retornar "viernes"
+    }
+    si (cual == 5) {
+        retornar "sabado"
+    }
+    retornar "domingo"
+}
+
+// Días entre dos fechas: positivo si «despues» es posterior.
+publico funcion diferencia(despues: entero, antes: entero) -> entero {
+    retornar despues - antes
+}
+
+// La fecha como «2026-11-28», con dos dígitos para el mes y el día.
+publico funcion a_texto(dias: entero) -> texto {
+    variable mes: entero = a_mes(dias)
+    variable dia: entero = a_dia(dias)
+    variable texto_mes: texto = textos.de_entero(mes)
+    variable texto_dia: texto = textos.de_entero(dia)
+    si (mes < 10) {
+        texto_mes = "0" + texto_mes
+    }
+    si (dia < 10) {
+        texto_dia = "0" + texto_dia
+    }
+    variable texto_anio: texto = textos.de_entero(a_anio(dias))
+    retornar texto_anio + "-" + texto_mes + "-" + texto_dia
+}
+
+// «2026-11-28» a días desde el 1 de enero de 1970.
+publico funcion de_texto(fecha: &texto) -> entero {
+    // Un local por trozo: encadenar `subtexto(...).a_entero()` deja el texto
+    // intermedio sin dueño.
+    variable trozo_anio: texto = (*fecha).subtexto(0, 4)
+    variable trozo_mes: texto = (*fecha).subtexto(5, 2)
+    variable trozo_dia: texto = (*fecha).subtexto(8, 2)
+    retornar a_dias(trozo_anio.a_entero(), trozo_mes.a_entero(), trozo_dia.a_entero())
 }
 )";
     }
