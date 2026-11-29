@@ -3663,6 +3663,9 @@ private:
                 continue;
             }
             salida_ << "struct " << raiz << "_vtabla {\n";
+            // Primera ranura: el destructor del objeto real. Es lo que hace
+            // que liberar por una clase base suelte los campos de la derivada.
+            salida_ << "    void (*soltar)(void*);\n";
             for (const std::string& nombre : metodos) {
                 const sintactico::Funcion* metodo = nullptr;
                 for (const sintactico::Funcion& candidato : tipo->second->metodos) {
@@ -3881,8 +3884,11 @@ private:
             const auto& campos = campos_planos_[nombre_c];
 
             if (tiene_virtuales(nombre_c)) {
+                // La tabla se emite antes del destructor: se declara delante.
+                salida_ << "static void " << nombre_c << "_soltar(void* puntero);\n";
                 salida_ << "static const " << raiz_c(nombre_c) << "_vtabla " << nombre_c
                         << "_tabla = {\n";
+                salida_ << "    (void (*)(void*))" << nombre_c << "_soltar,\n";
                 for (const std::string& metodo : virtuales_de_at(nombre_c)) {
                     // Si la clase no lo redefine, hereda la implementación de su base.
                     salida_ << "    " << implementacion_de(nombre_c, metodo) << "_" << metodo
@@ -3934,6 +3940,17 @@ private:
                 }
             }
             salida_ << "    free(objeto);\n}\n\n";
+
+            if (tiene_virtuales(nombre_c)) {
+                // Liberar por la clase base: se pregunta al objeto cuál es su
+                // destructor antes de soltarlo.
+                const std::string raiz = raiz_c(nombre_c);
+                salida_ << "static void " << nombre_c << "_soltar_virtual(void* puntero) {\n";
+                salida_ << "    if (puntero == NULL) {\n        return;\n    }\n";
+                salida_ << "    " << raiz << "* objeto = (" << raiz << "*)puntero;\n";
+                salida_ << "    objeto->vtabla->soltar(puntero);\n";
+                salida_ << "}\n\n";
+            }
         }
     }
 
@@ -4832,7 +4849,16 @@ private:
             }
             liberar_todo(conservar);
             if (sentencia.expresion) {
-                salida_ << indentacion() << "return " << expresion(*sentencia.expresion) << ";\n";
+                // Devolver una clase derivada donde se espera la base necesita la
+                // conversión: en C los dos tipos son punteros distintos.
+                std::string devuelto = expresion(*sentencia.expresion);
+                const std::string tipo_devuelto = tipo_de(*sentencia.expresion);
+                if (!retorno_actual_.empty() && retorno_actual_.back() == '*' &&
+                    !tipo_devuelto.empty() && tipo_devuelto.back() == '*' &&
+                    tipo_devuelto != retorno_actual_) {
+                    devuelto = "(" + retorno_actual_ + ")" + devuelto;
+                }
+                salida_ << indentacion() << "return " << devuelto << ";\n";
             } else {
                 salida_ << indentacion() << (principal ? "return 0;\n" : "return;\n");
             }
@@ -5153,6 +5179,14 @@ private:
             // `variable p: base = nuevo hija { … }`: el destructor que hay que
             // usar es el del objeto, no el de la variable. No hay destructores
             // virtuales, así que se aprovecha que aquí sí se conoce el tipo real.
+            // Una clase con métodos virtuales sabe su destructor por la tabla: así
+            // se libera bien aunque el objeto se haya recibido como base.
+            if (referencia_de_clase && !tipo.empty() && tipo.back() == '*') {
+                const std::string clase = tipo.substr(0, tipo.size() - 1);
+                if (tiene_virtuales(clase)) {
+                    liberar = clase + "_soltar_virtual";
+                }
+            }
             if (referencia_de_clase && sentencia.expresion &&
                 sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion &&
                 sentencia.expresion->monticulo) {

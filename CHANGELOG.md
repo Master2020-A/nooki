@@ -3,6 +3,35 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.52] — 2026-11-29
+
+### Sprint 180 — El destructor, en la tabla virtual (2026-11-29)
+
+La tabla virtual de una clase lleva ahora una **primera ranura `soltar`**, que apunta al destructor del objeto
+real, y cada clase con métodos virtuales gana un `_soltar_virtual` que pregunta al objeto antes de soltarlo. Es la
+pieza que faltaba para que liberar por una clase base suelte los campos de la derivada.
+
+Y un arreglo que salió al probarlo: **devolver una clase derivada donde se espera la base no compilaba**
+(`incompatible pointer type` en C). Ahora el `retornar` emite la conversión.
+
+```nooki
+funcion fabricar() -> base {
+    retornar nuevo hija { nombre: "Ana" + "", apellido: "Perez" + "" }
+}
+```
+
+### Lo que la ranura **no** cubre, y por qué
+
+Una clase **sin métodos virtuales** no tiene tabla ✓ y por tanto no hay dónde guardar el destructor: si un objeto
+derivado se guarda en una variable de la base **sin pasar por un `nuevo` en esa misma declaración** (por ejemplo,
+recibido de una llamada como la de arriba), se libera con el destructor de la base y el campo de la derivada se
+pierde (6 bytes en el ejemplo). Está anotado: la solución sería dar tabla a toda clase que herede, no solo a las
+que declaran métodos virtuales.
+
+### Verificado
+
+La suite sigue en verde, el caso `0029-super` sigue limpio, y la barrera de memoria en `medidos: 101 · fallos: 0`.
+
 ## [1.0.51] — 2026-11-29
 
 ### Sprint 179 — `f() + "x"` ya no pierde el texto (2026-11-29)
