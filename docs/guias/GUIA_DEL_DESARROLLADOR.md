@@ -449,6 +449,27 @@ Ahora solo `agregar` en un vector vacía el origen (ese sí se queda con el punt
 `0038` y `0039` pasan a limpios.
 ## Tabla virtual para toda clase que herede
 
+**Estado: tres intentos, tres reversiones (1.0.53, 1.0.54, 1.0.57).** Hoy solo tiene tabla virtual una clase con
+métodos virtuales; una jerarquía sin ellos no tiene dónde guardar su destructor, así que un objeto derivado
+guardado en una variable de la base se libera con el destructor de la base y pierde los campos de la derivada.
+
+Lo que se sabe, y sirve para el cuarto intento:
+
+1. **Orden de emisión.** El campo `vtabla` va dentro de la clase (en `emitir_tipos`, antes del bucle de tipos), pero
+   la tabla se define en `generar_cuerpos`, que corre **después**. Cualquier referencia a la tabla desde `_nuevo`
+   dará `unknown type name`. Una declaración adelantada (`static const X_tabla;` + definición con inicializador)
+   **compila** pero deja el puntero apuntando a la definición vacía: el programa revienta al primer despacho.
+2. **El diseño que hay que probar** es el de un envoltorio: `_nuevo` **no** toca `vtabla`, y la construcción
+   (`nuevo hija { … }`) se envuelve en `hija_con_tabla(hija_nuevo(…))`, una función que se emite **después** de la
+   tabla y asigna el puntero. Así no hay ninguna referencia hacia atrás.
+3. **Cuidado con el patrón de reemplazo.** En el tercer intento, buscar el cierre `"};\n\n"; }` para insertar el
+   envoltorio golpeó la **tabla del rasgo** (el mismo patrón aparece dos veces: rasgos y clases) y dejó tres casos
+   de rasgos en rojo (`0041`, `0042`, `0043`). Hay que anclar en el bucle de clases, no en el texto.
+
+Lo siguiente: aplicar el punto 2 con el ancla del punto 3, y comprobar con un programa mínimo
+(`clase base {}` / `clase hija hereda base { publico t: texto }`) **en Windows**, mirando el C generado.
+
+
 **Estado: intentado dos veces y revertido (1.0.53 y 1.0.54).** Hoy solo tiene tabla virtual una clase con
 métodos virtuales; una jerarquía sin ellos no tiene dónde guardar su destructor, así que un objeto derivado
 guardado en una variable de la base se libera con el destructor de la base y pierde los campos de la derivada.

@@ -3,6 +3,20 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.57] — 2026-11-30
+
+### Sprint 185 — Tercer intento de la tabla virtual, y lo que enseñó (2026-11-30)
+
+Probé el diseño del envoltorio (`_nuevo` no toca la tabla; la construcción se envuelve en
+`hija_con_tabla(hija_nuevo(…))`, emitida después de la tabla). El razonamiento era bueno, pero el **ancla del
+parche** estaba mal: busqué el cierre `};\n\n"; }` para insertar el envoltorio y ese patrón aparece **dos veces**
+—la tabla del rasgo y la de la clase—, así que el envoltorio se metió en la de los rasgos y dejó `0041`, `0042` y
+`0043` en rojo.
+
+Revertido. Las tres piezas del diseño quedan escritas en la guía, con el aviso de dónde anclar. Es la tercera
+reversión de esta función, y las tres por motivos distintos —todas de orden de emisión—, así que el cuarto intento
+tiene el camino bastante despejado.
+
 ## [1.0.56] — 2026-11-30
 
 ### Sprint 184 — Dos correcciones, una de ellas mía (2026-11-30)
