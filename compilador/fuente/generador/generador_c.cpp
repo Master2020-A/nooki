@@ -7291,9 +7291,10 @@ private:
             }
             salida += ')';
 
-            // `agregar` e `insertar` toman el dueño del valor: el origen queda vacío.
-            const bool toma_dueno = (acceso.anotacion == "agregar" && nodo.lista.size() == 1) ||
-                                    (acceso.anotacion == "insertar" && nodo.lista.size() == 2);
+            // `agregar` en un vector se queda con el puntero: el origen queda vacío.
+            // `insertar` en un mapa **copia** la clave, así que vaciarla dejaría el
+            // texto sin dueño (y su dueño no podría liberarlo después).
+            const bool toma_dueno = acceso.anotacion == "agregar" && nodo.lista.size() == 1;
             if (toma_dueno && nodo.lista.front() && tipo_de(*nodo.lista.front()) == "nooki_texto" &&
                 (nodo.lista.front()->tipo == sintactico::TipoExpresion::Identificador ||
                  nodo.lista.front()->tipo == sintactico::TipoExpresion::Miembro)) {

@@ -3,6 +3,36 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.55] — 2026-11-29
+
+### Sprint 183 — `insertar` copia: no se vacía la clave (2026-11-29)
+
+Un fallo real, no una fuga de caso aislado: tras `mapa.insertar(clave, valor)` el generador **vaciaba la clave**
+(`.datos = NULL`, `.largo = 0`, `.propio = 0`) dando por hecho que el mapa se quedaba con ella. Pero `insertar`
+**guarda una copia**, así que el vaciado dejaba el texto sin dueño y el `soltar` posterior no hacía nada.
+
+```c
+(nooki_mapa_texto_entero_insertar(agenda, nombre, telefono), nombre.datos = NULL, nombre.largo = 0, nombre.propio = 0);
+nooki_texto_soltar(&nombre);   /* no-op: ya estaba vacío */
+```
+
+Ahora solo `agregar` en un vector vacía el origen (ese sí se queda con el puntero).
+
+**Tres casos menos de golpe**: `0023-agenda`, `0038-propiedad-retorno` y `0039-compuestos-dueno` pasan a limpios.
+
+### Y dos casos más, con locales
+
+`0097-metodos-de-texto` encadenaba `palabra.subtexto(0, 2).mayusculas()`; `0034-biblioteca`, `subtexto(...).a_entero()`.
+Los dos dejan el texto intermedio sin dueño: arreglados en el caso, con un local cada uno.
+
+| | antes | ahora |
+|---|---|---|
+| Casos con fuga | 6 | **3** |
+| Bytes | 40 | **21** |
+
+Quedan `0115-celda-ficha` (12, la copia de `sacar()` en una celda de estructura), `0104-compartido-texto` (5) y
+`0081-prestamo-llamada` (4).
+
 ## [1.0.54] — 2026-11-29
 
 ### Sprint 182 — Tabla virtual para toda jerarquía: segundo intento (2026-11-29)

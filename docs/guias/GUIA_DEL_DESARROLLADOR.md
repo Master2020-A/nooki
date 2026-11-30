@@ -432,6 +432,21 @@ conservar de menos sería un uso después de liberar, así que el error cae del 
 **Batería: 87 → 71 bytes.** Y de paso destapó otro programa mío con uso tras mover: `0100-pasar-cierres` pasaba
 el mismo cierre dos veces.
 
+## Arreglado: `insertar` copia, así que no se vacía el origen
+
+Tras `mapa.insertar(clave, valor)` el generador vaciaba la clave (`.datos = NULL`, `.largo = 0`, `.propio = 0`)
+dando por hecho que el mapa se quedaba con ella. Pero `insertar` **guarda una copia**: el vaciado dejaba el texto
+sin dueño y el `soltar` que venía después no hacía nada.
+
+Se veía así en el C generado, dentro de `nooki_agenda_alta`:
+
+```c
+(nooki_mapa_texto_entero_insertar(agenda, nombre, telefono), nombre.datos = NULL, nombre.largo = 0, nombre.propio = 0);
+nooki_texto_soltar(&nombre);   /* no-op: ya estaba vacío */
+```
+
+Ahora solo `agregar` en un vector vacía el origen (ese sí se queda con el puntero). **Tres casos menos**: `0023`,
+`0038` y `0039` pasan a limpios.
 ## Tabla virtual para toda clase que herede
 
 **Estado: intentado dos veces y revertido (1.0.53 y 1.0.54).** Hoy solo tiene tabla virtual una clase con

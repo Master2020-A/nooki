@@ -23,10 +23,14 @@ funcion principal() -> entero {
     }
 
     // Y encadenado: subtexto y mayúsculas.
-    variable arriba = palabra.subtexto(0, 2).mayusculas()
+    // El trozo, en un local: encadenar sobre `subtexto(...)` deja el
+    // intermedio sin dueño.
+    variable trozo = palabra.subtexto(0, 2)
+    variable arriba = trozo.mayusculas()
     imprimir(arriba)
 
     // El largo de un recorte también es un entero.
-    imprimir(textos.de_entero(palabra.subtexto(1, 3).largo()))
+    variable medio = palabra.subtexto(1, 3)
+    imprimir(textos.de_entero(medio.largo()))
     retornar 0
 }
