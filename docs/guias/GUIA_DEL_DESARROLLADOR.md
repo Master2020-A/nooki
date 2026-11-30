@@ -434,6 +434,27 @@ el mismo cierre dos veces.
 
 ## Tabla virtual para toda clase que herede
 
+**Estado: intentado dos veces y revertido (1.0.53 y 1.0.54).** Hoy solo tiene tabla virtual una clase con
+métodos virtuales; una jerarquía sin ellos no tiene dónde guardar su destructor, así que un objeto derivado
+guardado en una variable de la base se libera con el destructor de la base y pierde los campos de la derivada.
+
+Lo que se aprendió, en orden, para no repetirlo:
+
+1. **El struct de la tabla se emite después de las clases** (en `emitir_tipos`, después del bucle de tipos), pero
+   el campo `vtabla` va **dentro** de la clase. Hay que declarar el `typedef` **y** la tabla
+   (`static const <raiz>_vtabla <clase>_tabla;`) **antes** del bucle de clases. Ese fue el primer fallo
+   (`unknown type name 'nooki_base_vtabla'`).
+2. **Cada clase necesita su propia tabla**, no solo la raíz: el destructor es distinto en cada una.
+3. Con esas tres piezas el C **compilaba y la suite pasaba**, pero el programa reventaba en Windows con
+   violación de acceso (`0xC0000000`… más exacto: `-1073741819`) mientras ASan en Linux lo daba por limpio. Es
+   decir: el cambio de estructura de las clases (un campo más, delante) toca algo que no se vio en esa sesión
+   —probablemente el orden de inicialización en `_nuevo` o el tamaño que asume algún sitio— y necesita depuración
+   propia, no el final de una sesión larga.
+
+Lo siguiente: reproducir el fallo con un programa mínimo (`clase base {}` / `clase hija hereda base {}`), mirar
+el C generado de `_nuevo`, y comprobar con ASan **en Windows** (o con el binario de MSVC), no solo en Linux.
+
+
 **Estado: intentado y revertido (1.0.53).** Hoy solo tiene tabla virtual una clase con métodos virtuales; una
 jerarquía sin ellos no tiene dónde guardar su destructor, así que un objeto derivado guardado en una variable de
 la base se libera con el destructor de la base y pierde los campos de la derivada.

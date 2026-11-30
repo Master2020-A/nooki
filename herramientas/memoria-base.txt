@@ -1,5 +1,4 @@
 0023-agenda|4
-0034-biblioteca|6
 0038-propiedad-retorno|9
 0039-compuestos-dueno|6
 0081-prestamo-llamada|4

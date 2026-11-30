@@ -3,6 +3,28 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.54] — 2026-11-29
+
+### Sprint 182 — Tabla virtual para toda jerarquía: segundo intento (2026-11-29)
+
+Volví al pendiente de dar tabla virtual a **toda** clase que herede, con lo aprendido en el primero. Se llegó
+más lejos: el `typedef` de la tabla, la tabla por **cada** clase y la declaración adelantada antes de las
+estructuras. Con eso **el C compilaba y las 18 suites pasaban**.
+
+Pero el programa reventaba en Windows con violación de acceso (`-1073741819`) mientras ASan en Linux lo daba por
+limpio. Es decir: añadir un campo a todas las clases toca algo que no se vio —probablemente el orden de
+inicialización en `_nuevo` o alguna cuenta de tamaño— y no es cosa de resolver al final de una sesión larga.
+**Revertido entero**; la suite queda en verde.
+
+Los tres obstáculos quedan escritos en la guía, en orden, con el mensaje de error de cada uno. El siguiente
+intento debe empezar por reproducir el fallo con un programa mínimo y comprobar con **ASan en Windows**, no solo
+en Linux.
+
+### Y una fuga menos
+
+`0034-biblioteca` hacía `par.subtexto(corte + 1, 100).a_entero()`: el texto intermedio se quedaba sin dueño.
+Arreglado con un local, como en los demás casos de esta familia. **8 casos → 7, 53 → 47 bytes.**
+
 ## [1.0.53] — 2026-11-29
 
 ### Sprint 181 — La línea base estaba inflada (2026-11-29)

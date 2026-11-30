@@ -8,7 +8,10 @@ funcion principal() -> entero {
     para (par en pares) {
         variable corte = par.buscar(":")
         variable nombre = par.subtexto(0, corte)
-        variable edad = par.subtexto(corte + 1, 100).a_entero()
+        // El trozo, en un local: `subtexto(...).a_entero()` deja el texto
+        // intermedio sin dueño.
+        variable trozo_edad = par.subtexto(corte + 1, 100)
+        variable edad = trozo_edad.a_entero()
         imprimir(nombre.mayusculas())
         imprimir(edad)
     }
