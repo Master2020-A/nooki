@@ -1,0 +1,16 @@
+// Devolver `obtener(i)`, que es una vista del vector (forma 3 de 4).
+//
+// Si una función devuelve una vista, el llamante no puede liberarla: por eso esta
+// forma es la que hay que copiar antes de devolver.
+estructura ficha {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    variable lista = Vector<ficha>.nuevo()
+    lista.agregar(ficha { nombre: "Ana" + "" })
+
+    variable f = lista.obtener(0)
+    imprimir(f.nombre)
+    retornar 0
+}

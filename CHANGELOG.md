@@ -3,6 +3,37 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.58] — 2026-11-30
+
+### Sprint 186 — El modelo de propiedad, por escrito (2026-11-30)
+
+Los últimos arreglos de memoria se han hecho uno a uno, y los dos que quedan chocan siempre con la misma
+pregunta: ¿este valor es una vista o un dueño? Así que antes de tocar el generador otra vez, queda escrito
+`docs/guias/MODELO_DE_PROPIEDAD.md`: las cuatro clases de valor (dueño, vista, temporal, movido), los siete
+invariantes, y el orden en que hay que cambiar las cosas.
+
+### Y la red que faltaba: cuatro casos de devolución de estructura
+
+El documento pedía un caso por cada forma de devolver una estructura **antes** de tocar nada. Están:
+
+| caso | forma | estado |
+|---|---|---|
+| `0123-devolver-estructura` | construida en la función | limpio |
+| `0124-devolver-campo` | un campo de otra estructura | limpio |
+| `0125-devolver-vista` | `lista.obtener(i)` | limpio |
+| `0126-devolver-llamada` | el resultado de otra llamada | **4 B** |
+
+`0126` encontró una fuga real que no conocía: devolver el resultado de otra llamada deja el texto sin dueño.
+
+### El intento de hoy, y por qué no entró
+
+Apliqué el punto 3.1 del documento —copia profunda al devolver— convencido de que bastaba. **No compila**:
+`nooki_ficha_copiar` no existe. `_copiar` y `_liberar` solo se generan para las estructuras **genéricas**
+(`par<texto>`), no para una estructura simple con campos con dueño. Es un hueco del generador que el documento
+ahora señala como paso previo.
+
+Revertido; suite en verde.
+
 ## [1.0.57] — 2026-11-30
 
 ### Sprint 185 — Tercer intento de la tabla virtual, y lo que enseñó (2026-11-30)

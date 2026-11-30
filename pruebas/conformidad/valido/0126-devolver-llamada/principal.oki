@@ -1,0 +1,18 @@
+// Devolver el resultado de otra llamada (forma 4 de 4).
+estructura ficha {
+    publico nombre: texto
+}
+
+funcion crear(nombre: texto) -> ficha {
+    retornar ficha { nombre: nombre }
+}
+
+funcion crear_ana() -> ficha {
+    retornar crear("Ana" + "")
+}
+
+funcion principal() -> entero {
+    variable f = crear_ana()
+    imprimir(f.nombre)
+    retornar 0
+}

@@ -1,0 +1,17 @@
+// Devolver una estructura con un texto, construida dentro de la función.
+//
+// Forma 1 de 4 de la guía `MODELO_DE_PROPIEDAD.md`: es la que tiene que quedar
+// limpia para poder decir que una devolución por valor es dueña.
+estructura ficha {
+    publico nombre: texto
+}
+
+funcion crear(nombre: texto) -> ficha {
+    retornar ficha { nombre: nombre }
+}
+
+funcion principal() -> entero {
+    variable f = crear("Ana" + "")
+    imprimir(f.nombre)
+    retornar 0
+}

@@ -1,0 +1,15 @@
+// Devolver un campo de otra estructura (forma 2 de 4).
+estructura ficha {
+    publico nombre: texto
+}
+
+funcion nombre_de(f: ficha) -> texto {
+    retornar f.nombre
+}
+
+funcion principal() -> entero {
+    variable f = ficha { nombre: "Ana" + "" }
+    variable n = nombre_de(f)
+    imprimir(n)
+    retornar 0
+}
