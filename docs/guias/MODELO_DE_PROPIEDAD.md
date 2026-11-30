@@ -39,6 +39,27 @@ puede decir con seguridad si liberarla.
 
 ## 3. Lo que hay que cambiar, en orden
 
+### 3.0. Los ayudantes de una estructura simple (bloqueante)
+
+Una estructura **simple** con campos con dueño no tiene `_copiar` ni `_soltar`: el C generado solo lleva el
+`typedef`. Los ayudantes existen únicamente para las estructuras **genéricas** (`par<texto>`) y, de refilón, para
+la estructura que aparece dentro de un `Vector<ficha>`: ahí los emite `emitir_copia_de` (que corre en la fase de
+los cuerpos) para poder copiar los elementos del vector.
+
+Por eso no se puede simplemente añadirlos en el bucle de estructuras: **salen duplicados**
+(`redefinition of 'nooki_ficha_copiar'`) en cuanto la estructura se usa en un vector, que es el caso de
+`0089-vector-fichas`, `0105-equipos` y `0113-mapa-en-ficha` — tres casos que hoy están en verde.
+
+Lo que hay que hacer, y es lo único que hace falta para desbloquear todo lo demás:
+
+1. Un conjunto miembro `estructuras_con_ayudantes_` en el generador.
+2. `emitir_copia_de(tipo)` inserta en el conjunto cuando emite.
+3. El bucle de estructuras emite `_soltar` y `_copiar` **solo si el tipo no está** en el conjunto.
+4. Verificar con `0089`, `0105`, `0113` (estructura en vector) **y** con `0123`–`0126` (devolución simple).
+
+Ese es el paso 0 de verdad. Sin él, cualquier intento de copia profunda en la devolución o de registro de
+locales choca con lo mismo.
+
 ### 3.1. Devolver copia profunda (primero)
 
 En `retornar`, si el tipo es una estructura con campos con dueño, envolver en `<tipo>_copiar(...)` y **liberar**

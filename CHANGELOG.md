@@ -3,6 +3,28 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.59] — 2026-11-30
+
+### Sprint 187 — El paso 0, y por qué se para aquí (2026-11-30)
+
+Intenté generar `_copiar` y `_soltar` para estructuras simples, que es lo que bloquea todo lo demás. Se generan…
+**duplicados**: `redefinition of 'nooki_ficha_copiar'`. La razón es que `emitir_copia_de` ya los emite, en la fase
+de los cuerpos, cuando la estructura aparece dentro de un `Vector<ficha>` — y eso es justo `0089-vector-fichas`,
+`0105-equipos` y `0113-mapa-en-ficha`, tres casos que hoy están en verde.
+
+Revertido. El paso 0 queda descrito exactamente en `MODELO_DE_PROPIEDAD.md`: un conjunto
+`estructuras_con_ayudantes_` que compartan las dos rutas de emisión.
+
+### Por qué se para aquí
+
+Es el **cuarto intento** en cuatro rondas, y los cuatro han fallado por el mismo motivo de fondo: la generación
+del C está ordenada en fases (cuerpos antes que tipos) y los ayudantes de las estructuras se emiten en dos sitios
+distintos según quién los pida antes. Cada parche de veinte minutos encuentra una faceta nueva del mismo problema
+y desestabiliza casos que estaban bien — el de estructuras subió la batería de 16 a 51 bytes.
+
+Esto no se arregla a parches: hay que sentarse con el conjunto compartido, el orden de las fases delante, y
+verificar caso por caso. Queda escrito con el detalle suficiente para que la próxima sesión empiece por ahí.
+
 ## [1.0.58] — 2026-11-30
 
 ### Sprint 186 — El modelo de propiedad, por escrito (2026-11-30)
