@@ -1,3 +1,2 @@
 0081-prestamo-llamada|4
-0104-compartido-texto|5
 0115-celda-ficha|12

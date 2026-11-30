@@ -3,6 +3,39 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.56] — 2026-11-30
+
+### Sprint 184 — Dos correcciones, una de ellas mía (2026-11-30)
+
+**`nooki.toml` ya existía.** Llevo dos releases diciendo que estaba «sin empezar» y es falso: hay un
+`compilador/incluir/nooki/manifiesto.hpp` con nombre, versión y dependencias, su lector y su escritor, una prueba
+(`prueba_manifiesto.cpp`) y está **conectado** a la CLI: `cli/compilar.cpp:190` lee el manifiesto y pasa las rutas
+de búsqueda al conductor. Lo comprobé buscando el **archivo** `nooki.toml` en el repositorio, no el **código**, y
+saqué una conclusión de una búsqueda que no era la correcta. Corregido en la guía.
+
+**Y una fuga menos:** `Compartido<texto>.nuevo("hola" + "")` guardaba una copia y dejaba el texto de la
+concatenación sin dueño. Ahora hay `nooki_compartido_texto_nuevo_temporal`, que crea la celda y suelta el
+temporal, y el generador la usa cuando el valor no es una variable ni un literal.
+
+| | antes | ahora |
+|---|---|---|
+| Casos con fuga | 3 | **2** |
+| Bytes | 21 | **16** |
+
+Quedan `0115-celda-ficha` (12) y `0081-prestamo-llamada` (4), las dos de la misma raíz: un valor **prestado a
+partir de un temporal** (`sacar()` de una celda de estructura, y un `&texto` sobre el resultado de una llamada).
+Las dos necesitan que el generador sepa si un valor es vista o dueño, que es el cambio que queda pendiente.
+
+### Y la tabla virtual: tercera vez no
+
+El intento de la 1.0.54 compilaba y pasaba las suites, pero reventaba en Windows. La causa más probable, ahora
+que lo miro con calma: la tabla se **declara** sin inicializador (`static const X_tabla;`) y se **define** después
+con uno; en C eso son dos definiciones, y el puntero puede acabar apuntando a la vacía, con `->soltar` a NULL.
+
+La solución es de orden: emitir las tablas **después** de los métodos pero **antes** de los constructores, o no
+asignar `vtabla` en `_nuevo` y hacerlo en la declaración, donde el tipo real se conoce. Es un cambio de
+arquitectura de la emisión, no un parche, y queda escrito en la guía para una sesión con tiempo.
+
 ## [1.0.55] — 2026-11-29
 
 ### Sprint 183 — `insertar` copia: no se vacía la clave (2026-11-29)

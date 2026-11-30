@@ -1562,6 +1562,13 @@ const char* PRELUDIO =
     "}\n"
     "\n"
     "/* `poner` guarda una copia; si el llamante pasa un temporal, lo suelta. */\n"
+    "/* `nuevo` guarda una copia; si el llamante pasa un temporal, lo suelta. */\n"
+    "static nooki_compartido_texto nooki_compartido_texto_nuevo_temporal(nooki_texto valor) {\n"
+    "    nooki_compartido_texto c = nooki_compartido_texto_nuevo(valor);\n"
+    "    nooki_texto_soltar(&valor);\n"
+    "    return c;\n"
+    "}\n"
+    "\n"
     "static void nooki_compartido_texto_poner_temporal(nooki_compartido_texto* c,\n"
     "                                                  nooki_texto valor) {\n"
     "    nooki_compartido_texto_poner(c, valor);\n"
@@ -6535,6 +6542,16 @@ private:
                 const std::string valor = expresion(*nodo.lista.front());
                 const std::string tipo_valor = tipo_de(*nodo.lista.front());
                 if (tipo_valor == "nooki_texto") {
+                    // Un temporal (una llamada) se suelta: la celda guarda copia.
+                    // Cualquier cosa que no sea una variable ni un literal es un
+                    // temporal: la celda guarda copia y el temporal hay que soltarlo.
+                    const sintactico::TipoExpresion clase_argumento =
+                        nodo.lista.front()->tipo;
+                    if (clase_argumento != sintactico::TipoExpresion::Identificador &&
+                        clase_argumento != sintactico::TipoExpresion::Texto &&
+                        clase_argumento != sintactico::TipoExpresion::Miembro) {
+                        return "nooki_compartido_texto_nuevo_temporal(" + valor + ")";
+                    }
                     return "nooki_compartido_texto_nuevo(" + valor + ")";
                 }
                 if (tipo_valor.rfind("nooki_", 0) == 0 &&
