@@ -3,6 +3,36 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.60] — 2026-11-30
+
+### Sprint 188 — Paso 0 hecho: los ayudantes, una sola vez (2026-11-30)
+
+El bloqueo de las últimas rondas era que `_copiar`/`_soltar` de una estructura simple se emitían en **dos rutas**
+según la fase, y al añadirlos en una salían duplicados (`redefinition of 'nooki_ficha_copiar'`).
+
+Ahora hay registro compartido:
+
+- `copias_emitidas_` lo consultan y lo llenan **las dos** rutas: la de instancias genéricas y el bucle de
+  estructuras.
+- `soltar_de_estructura_` hace lo mismo para `_soltar`, que nadie emitía para una estructura simple.
+- El bucle de estructuras pide antes `emitir_copia_de` de sus campos, para que los vectores y mapas que lleva
+  dentro tengan su copia.
+
+Y con eso, por fin, los dos pasos que estaban esperando:
+
+1. **Devolver una estructura es dueño nuevo**: `retornar` emite `<tipo>_copiar(...)`.
+2. **El llamante registra el local** con `_soltar`, salvo cuando viene de `obtener` (vista).
+
+Un tercer arreglo salió al probarlo: `retornar f.nombre` devolvía una **vista** del parámetro, que se liberaba al
+salir de la función — corrupción del montículo en `0124`. Ahora un texto que sale de un miembro se copia.
+
+| | antes | ahora |
+|---|---|---|
+| Casos con fuga | 3 | 3 |
+| Bytes | 20 | **12** |
+
+`0115-celda-ficha` pasa de 12 a 4 bytes. Quedan `0081-prestamo-llamada` y `0126-devolver-llamada`, las dos de 4.
+
 ## [1.0.59] — 2026-11-30
 
 ### Sprint 187 — El paso 0, y por qué se para aquí (2026-11-30)

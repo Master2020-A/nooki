@@ -3342,6 +3342,55 @@ private:
                 salida_ << "    " << tipo_campo << ' ' << campo << ";\n";
             }
             salida_ << "} " << nombre_c << ";\n\n";
+
+            // Una estructura con campos con dueño sabe liberarse (al salir de su
+            // ámbito) y copiarse (al devolverse por valor). Cada ayudante se emite
+            // una sola vez: el de copia puede haberlo emitido ya `emitir_copia_de`
+            // porque la estructura aparezca dentro de un vector.
+            if (!definicion.es_clase) {
+                bool con_dueno = false;
+                for (const auto& [campo, tipo_campo] : campos_planos_[nombre_c]) {
+                    (void)campo;
+                    if (tipo_campo == "nooki_texto" || tipo_campo == "nooki_caja" ||
+                        tipo_campo.rfind("nooki_vector_", 0) == 0 ||
+                        tipo_campo.rfind("nooki_mapa_", 0) == 0) {
+                        con_dueno = true;
+                    }
+                }
+                if (con_dueno && soltar_de_estructura_.insert(nombre_c).second) {
+                    salida_ << "static void " << nombre_c << "_soltar(" << nombre_c
+                            << "* valor) {\n";
+                    for (const auto& [campo, tipo_campo] : campos_planos_[nombre_c]) {
+                        if (tipo_campo == "nooki_texto" || tipo_campo == "nooki_caja" ||
+                            tipo_campo.rfind("nooki_vector_", 0) == 0 ||
+                            tipo_campo.rfind("nooki_mapa_", 0) == 0) {
+                            salida_ << "    " << tipo_campo << "_soltar(&valor->" << campo
+                                    << ");\n";
+                        }
+                    }
+                    salida_ << "}\n\n";
+                }
+                if (con_dueno) {
+                    // Los campos con dueño necesitan su propia copia antes.
+                    for (const auto& [campo, tipo_campo] : campos_planos_[nombre_c]) {
+                        (void)campo;
+                        emitir_copia_de(tipo_campo);
+                    }
+                }
+                if (con_dueno && copias_emitidas_.insert(nombre_c).second) {
+                    salida_ << "static " << nombre_c << " " << nombre_c << "_copiar("
+                            << nombre_c << " valor) {\n";
+                    for (const auto& [campo, tipo_campo] : campos_planos_[nombre_c]) {
+                        if (tipo_campo == "nooki_texto" || tipo_campo == "nooki_caja" ||
+                            tipo_campo.rfind("nooki_vector_", 0) == 0 ||
+                            tipo_campo.rfind("nooki_mapa_", 0) == 0) {
+                            salida_ << "    valor." << campo << " = " << tipo_campo
+                                    << "_copiar(valor." << campo << ");\n";
+                        }
+                    }
+                    salida_ << "    return valor;\n}\n\n";
+                }
+            }
         }
 
         // Vector de una estructura: se genera uno por cada estructura que se
@@ -3364,6 +3413,9 @@ private:
                     emitir_copia_de(tipo_campo);
                 }
 
+                // Si el `_copiar` ya está emitido (por el bucle de estructuras), no
+                // se repite: `copias_emitidas_` es el registro compartido.
+                if (copias_emitidas_.insert(tipo).second) {
                 salida_ << "static " << tipo << " " << tipo << "_copiar(" << tipo << " valor) {\n";
                 for (const auto& [campo, tipo_campo] : campos) {
                     const std::string destino = "valor." + campo;
@@ -3378,6 +3430,7 @@ private:
                     }
                 }
                 salida_ << "    return valor;\n}\n\n";
+                }
 
                 salida_ << "static " << tipo << " " << tipo << "_vista(" << tipo << " valor) {\n";
                 for (const auto& [campo, tipo_campo] : campos) {
@@ -3828,6 +3881,28 @@ private:
             actual = base->second;
         }
         return actual;
+    }
+
+    /// ¿Es una estructura (no una clase) con algún campo que haya que liberar?
+    [[nodiscard]] bool es_estructura_con_dueno(const std::string& tipo) const {
+        const std::string sin_prefijo =
+            tipo.rfind("nooki_", 0) == 0 ? tipo.substr(6) : tipo;
+        if (clases_.count(sin_prefijo) != 0) {
+            return false;
+        }
+        const auto planos = campos_planos_.find(tipo);
+        if (planos == campos_planos_.end()) {
+            return false;
+        }
+        for (const auto& [campo, tipo_campo] : planos->second) {
+            (void)campo;
+            if (tipo_campo == "nooki_texto" || tipo_campo == "nooki_caja" ||
+                tipo_campo.rfind("nooki_vector_", 0) == 0 ||
+                tipo_campo.rfind("nooki_mapa_", 0) == 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     bool tiene_virtuales(const std::string& nombre) const {
@@ -4860,6 +4935,18 @@ private:
                 // conversión: en C los dos tipos son punteros distintos.
                 std::string devuelto = expresion(*sentencia.expresion);
                 const std::string tipo_devuelto = tipo_de(*sentencia.expresion);
+                // Una devolución por valor es dueña: si la estructura tiene campos
+                // con dueño se devuelve una copia, y el llamante puede liberarla.
+                if (es_estructura_con_dueno(tipo_devuelto)) {
+                    devuelto = tipo_devuelto + "_copiar(" + devuelto + ")";
+                }
+                // Un campo devuelto es una vista de su dueño: si es texto, se copia,
+                // porque el dueño puede morir al salir de la función.
+                if (tipo_devuelto == "nooki_texto" &&
+                    (sentencia.expresion->tipo == sintactico::TipoExpresion::Miembro ||
+                     sentencia.expresion->tipo == sintactico::TipoExpresion::Indice)) {
+                    devuelto = "nooki_texto_copiar(" + devuelto + ")";
+                }
                 if (!retorno_actual_.empty() && retorno_actual_.back() == '*' &&
                     !tipo_devuelto.empty() && tipo_devuelto.back() == '*' &&
                     tipo_devuelto != retorno_actual_) {
@@ -5147,7 +5234,11 @@ private:
         const bool referencia_de_clase =
             !tipo.empty() && tipo.back() == '*' && sentencia.tipo_declarado.rfind("&", 0) != 0;
         const bool compuesto_fresco =
-            compuestos_con_dueno_.count(tipo) != 0 &&
+            (compuestos_con_dueno_.count(tipo) != 0 || es_estructura_con_dueno(tipo)) &&
+            !(sentencia.expresion->tipo == sintactico::TipoExpresion::Llamada &&
+              sentencia.expresion->izquierda &&
+              sentencia.expresion->izquierda->tipo == sintactico::TipoExpresion::Miembro &&
+              sentencia.expresion->izquierda->anotacion == "obtener") &&
             (sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion ||
              sentencia.expresion->tipo == sintactico::TipoExpresion::Llamada);
 
@@ -5179,8 +5270,9 @@ private:
                 liberar = "nooki_caja_soltar";
             } else if (referencia_de_clase) {
                 liberar = tipo.substr(0, tipo.size() - 1) + "_soltar";
-            } else if (tipo.rfind("nooki_vector_", 0) == 0 || tipo.rfind("nooki_mapa_", 0) == 0 ||
-                       compuesto_fresco) {
+            } else if (tipo.rfind("nooki_vector_", 0) == 0 || tipo.rfind("nooki_mapa_", 0) == 0) {
+                liberar = tipo + "_soltar";
+            } else if (compuesto_fresco) {
                 liberar = tipo + "_soltar";
             }
             // `variable p: base = nuevo hija { … }`: el destructor que hay que
@@ -7420,6 +7512,8 @@ private:
     mutable std::map<const sintactico::Expresion*, std::size_t> indice_lambda_;
     /// Tipos de los que ya se emitió la copia profunda.
     std::set<std::string> copias_emitidas_;
+    /// Estructuras cuyo `_soltar` ya se emitió (para no duplicarlo).
+    std::set<std::string> soltar_de_estructura_;
     /// `tipo_de` es const y tiene que poder registrar la lambda que ve.
     mutable std::vector<const sintactico::Expresion*> por_ver_;
     /// Firma de cada variable de tipo cierre: nombre → (vuelta, tipos de los parámetros).
