@@ -3,6 +3,33 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.64] — 2026-12-01
+
+### Sprint 192 — Cero fugas (2026-12-01)
+
+**La batería de memoria está a cero.** 105 casos medidos, **0 bytes**. `herramientas/memoria-base.txt` ya no
+tiene ninguna entrada: cualquier fuga, en cualquier caso, hace fallar `--estricto`.
+
+Los últimos 4 bytes eran `Compartido<ficha>.nuevo((nooki_ficha){ … })`: la celda guarda una copia y el compuesto
+literal moría sin liberar su campo. Se resuelve materializando el temporal con nombre propio, igual que un
+préstamo, y liberándolo al final de la sentencia.
+
+Lo que antes lo impedía era un fallo mío: `liberables_de_sentencia_` **no se limpiaba** después de una
+declaración, así que los temporales de una sentencia se volvían a declarar en la siguiente (tres
+`__nooki_t0` seguidos). Ahora se liberan **y se olvidan** al cerrar la declaración.
+
+El viaje entero, en la guía:
+
+| release | casos | bytes |
+|---|---|---|
+| al empezar la serie | 21+ | ~900 |
+| 1.0.50 | 21 | 71 |
+| 1.0.53 | 8 | 53 |
+| 1.0.55 | 3 | 21 |
+| 1.0.60–1.0.61 | 2 | 8 |
+| 1.0.63 | 1 | 4 |
+| **1.0.64** | **0** | **0** |
+
 ## [1.0.63] — 2026-12-01
 
 ### Sprint 191 — El temporal prestado ya tiene dueño (2026-12-01)

@@ -5354,6 +5354,15 @@ private:
             registrar_liberable(sentencia.nombre, std::move(liberar), referencia_de_clase);
         }
 
+        // Los temporales de la expresión inicial ya no hacen falta: se liberan y se
+        // olvidan, para que no se repitan en la sentencia siguiente.
+        for (const auto& [tipo_temporal, nombre_temporal] : liberables_de_sentencia_) {
+            salida_ << indentacion() << tipo_temporal << "_soltar(&" << nombre_temporal
+                    << ");\n";
+        }
+        temporales_de_sentencia_.clear();
+        liberables_de_sentencia_.clear();
+
         declarar(sentencia.nombre, tipo);
     }
 
@@ -5971,6 +5980,23 @@ private:
     /// llamada: se le da nombre propio para poder liberarlo al final de la
     /// sentencia. Sin esto, el compuesto literal muere sin soltar lo que lleva.
     void recoger_temporales(const sintactico::Expresion& nodo, bool es_argumento) {
+        // `Compartido<T>.nuevo(<construcción>)`: la celda guarda una copia, así que
+        // el temporal con dueño se libera al final de la sentencia.
+        if (nodo.tipo == sintactico::TipoExpresion::Llamada && nodo.izquierda &&
+            nodo.izquierda->tipo == sintactico::TipoExpresion::Miembro &&
+            nodo.izquierda->anotacion == "nuevo" && !nodo.lista.empty() &&
+            nodo.lista.front() &&
+            nodo.lista.front()->tipo == sintactico::TipoExpresion::Construccion &&
+            !nodo.lista.front()->monticulo &&
+            es_estructura_con_dueno(tipo_de(*nodo.lista.front())) &&
+            temporales_de_sentencia_.count(nodo.lista.front().get()) == 0) {
+            const sintactico::Expresion* dentro = nodo.lista.front().get();
+            const std::string tipo = tipo_de(*dentro);
+            const std::string nombre = "__nooki_cc" + std::to_string(siguiente_temporal_++);
+            temporales_de_sentencia_[dentro] = nombre;
+            liberables_de_sentencia_.push_back({tipo, nombre});
+            return;
+        }
         // Solo se materializa lo que va detrás de un `&`: lo que se pasa por valor
         // ya lo libera el destinatario, y liberarlo otra vez corrompe el montículo.
         const bool llamada = nodo.tipo == sintactico::TipoExpresion::Llamada;

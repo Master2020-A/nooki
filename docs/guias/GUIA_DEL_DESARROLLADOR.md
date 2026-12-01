@@ -432,6 +432,28 @@ conservar de menos sería un uso después de liberar, así que el error cae del 
 **Batería: 87 → 71 bytes.** Y de paso destapó otro programa mío con uso tras mover: `0100-pasar-cierres` pasaba
 el mismo cierre dos veces.
 
+## Sin fugas: 0 bytes en 105 casos
+
+**Desde la 1.0.64 la batería de memoria está a cero.** `herramientas/memoria-base.txt` ya no tiene ninguna
+entrada: cualquier fuga, en cualquier caso, hace fallar `verificar-memoria.sh --estricto`. El viaje, para que no
+se pierda:
+
+| release | casos | bytes |
+|---|---|---|
+| al empezar la serie | 21+ | ~900 |
+| 1.0.50 (destructor de clase) | 21 | 71 |
+| 1.0.53 (base depurada) | 8 | 53 |
+| 1.0.55 (`insertar` copia) | 3 | 21 |
+| 1.0.57 (`f() + "x"`) | 3 | 20 |
+| 1.0.60–1.0.61 (paso 0 y copia al devolver) | 2 | 8 |
+| 1.0.63 (temporal prestado) | 1 | 4 |
+| **1.0.64** | **0** | **0** |
+
+Las piezas que lo cerraron, en orden: el destructor de clase libera sus campos; `insertar` copia y no se vacía la
+clave; `f() + "x"` suelta el temporal; los ayudantes `_copiar`/`_soltar` de una estructura se emiten una sola vez
+(`copias_emitidas_`, `soltar_de_estructura_`); devolver una estructura por valor es dueño nuevo; y un temporal
+prestado (`&f()`) tiene nombre propio por sentencia y se libera al final.
+
 ## Arreglado: `insertar` copia, así que no se vacía el origen
 
 Tras `mapa.insertar(clave, valor)` el generador vaciaba la clave (`.datos = NULL`, `.largo = 0`, `.propio = 0`)
