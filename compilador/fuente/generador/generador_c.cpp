@@ -4937,7 +4937,12 @@ private:
                 const std::string tipo_devuelto = tipo_de(*sentencia.expresion);
                 // Una devolución por valor es dueña: si la estructura tiene campos
                 // con dueño se devuelve una copia, y el llamante puede liberarla.
-                if (es_estructura_con_dueno(tipo_devuelto)) {
+                // Una construcción o una llamada ya devuelven algo fresco: copiarlo
+                // otra vez dejaría el original sin dueño.
+                const bool ya_es_fresco =
+                    sentencia.expresion->tipo == sintactico::TipoExpresion::Llamada ||
+                    sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion;
+                if (es_estructura_con_dueno(tipo_devuelto) && !ya_es_fresco) {
                     devuelto = tipo_devuelto + "_copiar(" + devuelto + ")";
                 }
                 // Un campo devuelto es una vista de su dueño: si es texto, se copia,

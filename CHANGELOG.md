@@ -3,6 +3,28 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.61] — 2026-11-30
+
+### Sprint 189 — Una llamada ya devuelve algo fresco (2026-11-30)
+
+`retornar crear("Ana" + "")` copiaba dos veces: la llamada ya devuelve algo con dueño, así que la copia dejaba el
+original sin dueño. Ahora el `_copiar` de la devolución solo se pone cuando el valor **no** viene de una
+construcción ni de una llamada.
+
+**`0126-devolver-llamada` pasa a limpio.** Quedan `0081-prestamo-llamada` (4 B) y `0115-celda-ficha` (4 B).
+
+| | 1.0.59 | 1.0.60 | ahora |
+|---|---|---|---|
+| Casos con fuga | 3 | 3 | **2** |
+| Bytes | 20 | 12 | **8** |
+
+### Y un error mío en el release anterior
+
+La 1.0.60 se publicó con `herramientas/memoria-base.txt` **vacía**: generé el archivo en un proceso de PowerShell y
+escribí la variable en otro, donde no existía. No rompía nada (una base vacía hace que cualquier fuga falle), pero
+dejaba la barrera sin la lista de lo conocido. Regenerada en un solo proceso, y comprobada: `medidos: 105 ·
+fallos: 0`.
+
 ## [1.0.60] — 2026-11-30
 
 ### Sprint 188 — Paso 0 hecho: los ayudantes, una sola vez (2026-11-30)
