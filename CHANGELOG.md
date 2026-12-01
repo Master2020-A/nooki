@@ -3,6 +3,28 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.62] — 2026-12-01
+
+### Sprint 190 — Las dos formas exactas que quedan (2026-12-01)
+
+Con el paso 0 hecho, la batería está en **2 casos y 8 bytes**, y las dos líneas culpables están identificadas en
+el C generado y escritas en `MODELO_DE_PROPIEDAD.md`:
+
+```c
+/* 0115: un temporal de estructura pasado por valor */
+nooki_compartido_ficha c = nooki_compartido_ficha_nuevo(
+    (nooki_ficha){ .nombre = nooki_texto_concatenar(...), .edad = 30 });
+
+/* 0081: un préstamo de una llamada */
+saludar((&((nooki_texto[]){ nooki_nombre() })[0]));
+```
+
+Las dos son el mismo problema —un dueño temporal que sobrevive a su expresión— y las dos se resuelven con el
+pre-paso de 3.3, cuyo sitio exacto (`TipoSentencia::Expresion`) y cuyos cuatro pasos quedan escritos.
+
+No he tocado el generador en esta ronda: ese pre-paso necesita un mapa `Expresion* → nombre` que consulten dos
+funciones y verificación caso por caso, y he preferido dejar el árbol en verde que meterlo a medias.
+
 ## [1.0.61] — 2026-11-30
 
 ### Sprint 189 — Una llamada ya devuelve algo fresco (2026-11-30)

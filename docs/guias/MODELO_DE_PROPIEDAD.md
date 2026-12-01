@@ -96,7 +96,38 @@ Un temporal que aparece como argumento de un `&T` hoy se materializa en un liter
 
 Esto resuelve también `0115` en su forma general y es la pieza que hoy falta.
 
-## 4. La tabla virtual, encima de esto
+### 3.3 bis. Las dos formas exactas que quedan (8 bytes)
+
+Con el paso 0 hecho, lo que fuga son exactamente estas dos líneas del C generado:
+
+**Un temporal de estructura pasado por valor** (`0115-celda-ficha`, 4 B). El texto vive dentro de un compuesto
+literal y lo copia la celda; el literal muere sin liberar su campo:
+
+```c
+nooki_compartido_ficha c = nooki_compartido_ficha_nuevo(
+    (nooki_ficha){ .nombre = nooki_texto_concatenar(nooki_texto_literal("Ana"), nooki_texto_literal("")),
+                   .edad = 30 });
+```
+
+**Un préstamo de una llamada** (`0081-prestamo-llamada`, 4 B). El texto de `nombre()` se materializa en un
+compuesto literal para poder prestarlo, y nadie lo libera:
+
+```c
+saludar((&((nooki_texto[]){ nooki_nombre() })[0]));
+```
+
+Las dos son **el mismo problema**: un dueño temporal que sobrevive a su expresión. Y las dos se resuelven con el
+pre-paso de 3.3, aplicado en `TipoSentencia::Expresion` (`generador_c.cpp`, el `case` de expresión):
+
+1. Recorrer la expresión y anotar los temporales con dueño que necesitan nombre propio (una `Construccion`
+   pasada a algo que copia, una `Llamada` prestada).
+2. Emitir sus declaraciones **antes** de la sentencia.
+3. Emitir la sentencia con esos nombres (hace falta un mapa `Expresion* → nombre` que consulten `construccion()`
+   y `argumento_prestado()`).
+4. Emitir sus liberaciones **después**.
+
+Lo que **no** hace falta: tocar el verificador. Todo esto es presentación del C.
+
 
 Una vez que la propiedad es explícita, la tabla virtual es sencilla: el objeto guarda su destructor y liberar
 por una base es preguntarle al objeto.
