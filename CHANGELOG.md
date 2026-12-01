@@ -3,6 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.65] — 2026-12-01
+
+### Sprint 193 — Tabla virtual, cuarto intento: funcionó y faltó la deduplicación (2026-12-01)
+
+El diseño del **envoltorio** salió por fin: `_nuevo` no toca `vtabla`, y la construcción emite
+`<clase>_con_tabla(<clase>_nuevo(…))`, definida justo después de la tabla. Con eso, el programa mínimo de una
+jerarquía **sin métodos virtuales** (`base` / `hija`) imprimió `Ana` y salió con código 0 — que es justo lo que
+fallaba en la 1.0.54.
+
+Lo que quedó fue la **deduplicación**: `nooki_contador_soltar_virtual` se emitía dos veces (`redefinition`). Y una
+guarda con conjunto de instancia no lo evitaba, así que esa clase se visita dos veces con **objetos generadores
+distintos** y los conjuntos no se comparten.
+
+Revertido. El diagnóstico y los dos caminos (guarda de proceso, o una pasada única
+`emitir_ayudantes_de_clases`) quedan en la guía, junto con los tres tropiezos anteriores.
+
 ## [1.0.64] — 2026-12-01
 
 ### Sprint 192 — Cero fugas (2026-12-01)

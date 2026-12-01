@@ -471,6 +471,33 @@ Ahora solo `agregar` en un vector vacía el origen (ese sí se queda con el punt
 `0038` y `0039` pasan a limpios.
 ## Tabla virtual para toda clase que herede
 
+**Estado: cuatro intentos, cuatro reversiones (1.0.53, 1.0.54, 1.0.57, 1.0.65).** Hoy solo tiene tabla virtual
+una clase con métodos virtuales; una jerarquía sin ellos no tiene dónde guardar su destructor, así que un objeto
+derivado guardado en una variable de la base se libera con el destructor de la base y pierde los campos de la
+derivada.
+
+**El cuarto intento llegó a funcionar**: el diseño del envoltorio (`_nuevo` no toca `vtabla`; la construcción
+emite `<clase>_con_tabla(<clase>_nuevo(…))`, definida justo después de la tabla) compiló, y el programa mínimo de
+jerarquía sin métodos virtuales (`base` / `hija`) **imprimió `Ana` y salió con código 0**.
+
+Lo único que faltaba era la **deduplicación**: `nooki_contador_soltar_virtual` se emitía **dos veces** y el C no
+compilaba (`redefinition`). Y no lo explicaba una guarda con conjunto, que es lo que ya había: por tanto esa clase
+se visita dos veces con **objetos generadores distintos** (dos pasadas de emisión), donde los conjuntos no se
+comparten.
+
+Para el quinto intento, lo que hay que probar, en este orden:
+
+1. La guarda tiene que ser **de proceso**, no de instancia: un `static` en una función o un conjunto externo al
+   generador.
+2. O, mejor, emitir los ayudantes de clase en **una sola pasada** explícita (una función
+   `emitir_ayudantes_de_clases(programa)` llamada una vez), en vez de dentro del bucle de tipos.
+3. Comprobar con `0027-clases-referencia` (que es donde salió el duplicado), `0028`, `0029` y el programa mínimo.
+
+Los otros tres tropiezos, para no repetirlos: referenciar la tabla desde `_nuevo` (`unknown type name`),
+declararla adelantada sin inicializador (puntero a la vacía, violación de acceso) y anclar un parche en el texto
+`"};\n\n"; }`, que aparece también en la tabla del **rasgo**.
+
+
 **Estado: tres intentos, tres reversiones (1.0.53, 1.0.54, 1.0.57).** Hoy solo tiene tabla virtual una clase con
 métodos virtuales; una jerarquía sin ellos no tiene dónde guardar su destructor, así que un objeto derivado
 guardado en una variable de la base se libera con el destructor de la base y pierde los campos de la derivada.
