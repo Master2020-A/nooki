@@ -4889,9 +4889,34 @@ private:
         switch (sentencia.tipo) {
         case TipoSentencia::Expresion:
             if (sentencia.expresion) {
+                // Primero los temporales con nombre: se declaran, se usa la
+                // sentencia y al final se liberan.
+                recoger_temporales(*sentencia.expresion, false);
+                for (const auto& [tipo, nombre] : liberables_de_sentencia_) {
+                    // El inicializador se emite sin el gancho: aún no tiene nombre.
+                    const sintactico::Expresion* cual = nullptr;
+                    for (const auto& [nodo, suyo] : temporales_de_sentencia_) {
+                        if (suyo == nombre) {
+                            cual = nodo;
+                        }
+                    }
+                    if (cual == nullptr) {
+                        continue;
+                    }
+                    temporales_de_sentencia_.erase(cual);
+                    const std::string inicial = expresion(*cual);
+                    temporales_de_sentencia_[cual] = nombre;
+                    salida_ << indentacion() << tipo << ' ' << nombre << " = " << inicial
+                            << ";\n";
+                }
                 salida_ << indentacion() << expresion(*sentencia.expresion) << ";\n";
                 emitir_movimientos_de_llamada(*sentencia.expresion);
                 emitir_movimientos_de_compuesto(*sentencia.expresion);
+                for (const auto& [tipo, nombre] : liberables_de_sentencia_) {
+                    salida_ << indentacion() << tipo << "_soltar(&" << nombre << ");\n";
+                }
+                temporales_de_sentencia_.clear();
+                liberables_de_sentencia_.clear();
             }
             return;
 
@@ -5051,6 +5076,26 @@ private:
         if (!sentencia.expresion) {
             no_soportado("una declaración sin valor inicial");
             return;
+        }
+
+        // Los temporales de la expresión inicial necesitan nombre propio y
+        // liberación: el compuesto literal, si no, muere sin soltar lo que lleva.
+        recoger_temporales(*sentencia.expresion, false);
+        for (const auto& [tipo_temporal, nombre_temporal] : liberables_de_sentencia_) {
+            const sintactico::Expresion* cual = nullptr;
+            for (const auto& [nodo, suyo] : temporales_de_sentencia_) {
+                if (suyo == nombre_temporal) {
+                    cual = nodo;
+                }
+            }
+            if (cual == nullptr) {
+                continue;
+            }
+            temporales_de_sentencia_.erase(cual);
+            const std::string inicial = expresion(*cual);
+            temporales_de_sentencia_[cual] = nombre_temporal;
+            salida_ << indentacion() << tipo_temporal << ' ' << nombre_temporal << " = "
+                    << inicial << ";\n";
         }
 
         // `variable x = f()?`: si la variante no es la del valor, se propaga.
@@ -5922,7 +5967,54 @@ private:
     }
 
     // --- Expresiones -------------------------------------------------------
+    /// Un temporal con contenido con dueño que aparece como argumento de otra
+    /// llamada: se le da nombre propio para poder liberarlo al final de la
+    /// sentencia. Sin esto, el compuesto literal muere sin soltar lo que lleva.
+    void recoger_temporales(const sintactico::Expresion& nodo, bool es_argumento) {
+        // Solo se materializa lo que va detrás de un `&`: lo que se pasa por valor
+        // ya lo libera el destinatario, y liberarlo otra vez corrompe el montículo.
+        const bool llamada = nodo.tipo == sintactico::TipoExpresion::Llamada;
+        if (es_argumento && llamada) {
+            const std::string tipo = tipo_de(nodo);
+            const bool con_dueno = tipo == "nooki_texto";
+            if (con_dueno && temporales_de_sentencia_.count(&nodo) == 0) {
+                const std::string nombre = "__nooki_t" +
+                                           std::to_string(siguiente_temporal_++);
+                temporales_de_sentencia_[&nodo] = nombre;
+                // El inicializador puede a su vez llevar temporales dentro.
+                for (const sintactico::ExpresionPtr& parte : nodo.lista) {
+                    if (parte) {
+                        recoger_temporales(*parte, true);
+                    }
+                }
+                // Se declara al final del mapa: sus dependencias ya están.
+                liberables_de_sentencia_.push_back({tipo, nombre});
+                return;
+            }
+        }
+        for (const sintactico::ExpresionPtr& parte : nodo.lista) {
+            if (parte) {
+                recoger_temporales(*parte, false);
+            }
+        }
+        if (nodo.izquierda && nodo.izquierda->tipo != sintactico::TipoExpresion::Miembro) {
+            // `&f()`: detrás de un `&` hay préstamo, y el que presta no se queda
+            // el valor: si es un temporal, lo libera la sentencia.
+            recoger_temporales(*nodo.izquierda,
+                               nodo.tipo == sintactico::TipoExpresion::Unaria);
+        }
+        if (nodo.derecha) {
+            recoger_temporales(*nodo.derecha, false);
+        }
+    }
+
     std::string expresion(const sintactico::Expresion& nodo) {
+        // Un temporal que la sentencia materializó tiene nombre propio.
+        if (const auto temporal = temporales_de_sentencia_.find(&nodo);
+            temporal != temporales_de_sentencia_.end()) {
+            return temporal->second;
+        }
+
         using sintactico::TipoExpresion;
 
         const GuardiaProfundidad guardia(*this);
@@ -7516,6 +7608,11 @@ private:
     mutable std::vector<InfoLambda> lambdas_;
     mutable std::map<const sintactico::Expresion*, std::size_t> indice_lambda_;
     /// Tipos de los que ya se emitió la copia profunda.
+    /// Temporales con nombre propio de la sentencia en curso (nodo → variable).
+    std::map<const sintactico::Expresion*, std::string> temporales_de_sentencia_;
+    /// Lo que hay que liberar al terminar la sentencia (tipo, variable).
+    std::vector<std::pair<std::string, std::string>> liberables_de_sentencia_;
+    int siguiente_temporal_ = 0;
     std::set<std::string> copias_emitidas_;
     /// Estructuras cuyo `_soltar` ya se emitió (para no duplicarlo).
     std::set<std::string> soltar_de_estructura_;

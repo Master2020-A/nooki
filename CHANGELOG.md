@@ -3,6 +3,37 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.63] — 2026-12-01
+
+### Sprint 191 — El temporal prestado ya tiene dueño (2026-12-01)
+
+`saludar(&nombre())`: el texto que devuelve la llamada se materializaba en un compuesto literal para poder
+prestarlo, y nadie lo liberaba. Ahora la sentencia le da **nombre propio** y lo libera al terminar:
+
+```c
+nooki_texto __nooki_t0 = nooki_nombre();
+nooki_saludar(&__nooki_t0);
+nooki_texto_soltar(&__nooki_t0);
+```
+
+Es el punto 3.3 del modelo de propiedad, en su parte estricta: **solo lo que va detrás de un `&`**. Lo que se pasa
+por valor ya lo libera el destinatario, y liberarlo otra vez corrompía el montículo — lo vi romper `0022`,
+`0028` y `0029` antes de acotarlo.
+
+**`0081-prestamo-llamada` pasa a limpio.**
+
+| | 1.0.59 | 1.0.61 | ahora |
+|---|---|---|---|
+| Casos con fuga | 3 | 2 | **1** |
+| Bytes | 20 | 8 | **4** |
+
+### Lo que queda en `0115` (4 B) y por qué no entró
+
+`Compartido<ficha>.nuevo((nooki_ficha){ … })` sí es un builtin que copia, así que el temporal se puede liberar.
+Lo intenté y el contador de temporales se comparte con una emisión repetida de la declaración: salían **tres
+declaraciones** de `__nooki_t0`. Revertido ese trozo. La solución es que el contador viva en la **sentencia**
+(se reinicie al empezar), no en el generador.
+
 ## [1.0.62] — 2026-12-01
 
 ### Sprint 190 — Las dos formas exactas que quedan (2026-12-01)
