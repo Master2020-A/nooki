@@ -3378,8 +3378,8 @@ private:
                     }
                 }
                 if (con_dueno && copias_emitidas_.insert(nombre_c).second) {
-                    salida_ << "static " << nombre_c << " " << nombre_c << "_copiar("
-                            << nombre_c << " valor) {\n";
+                    salida_ << "static " << nombre_c << " " << nombre_c << "_copiar(" << nombre_c
+                            << " valor) {\n";
                     for (const auto& [campo, tipo_campo] : campos_planos_[nombre_c]) {
                         if (tipo_campo == "nooki_texto" || tipo_campo == "nooki_caja" ||
                             tipo_campo.rfind("nooki_vector_", 0) == 0 ||
@@ -3416,20 +3416,21 @@ private:
                 // Si el `_copiar` ya está emitido (por el bucle de estructuras), no
                 // se repite: `copias_emitidas_` es el registro compartido.
                 if (copias_emitidas_.insert(tipo).second) {
-                salida_ << "static " << tipo << " " << tipo << "_copiar(" << tipo << " valor) {\n";
-                for (const auto& [campo, tipo_campo] : campos) {
-                    const std::string destino = "valor." + campo;
-                    if (tipo_campo == "nooki_texto") {
-                        salida_ << "    " << destino << " = nooki_texto_copiar(" << destino
-                                << ");\n";
-                    } else if (tipo_campo.rfind("nooki_vector_", 0) == 0 ||
-                               tipo_campo.rfind("nooki_mapa_", 0) == 0 ||
-                               tipo_campo == "nooki_caja") {
-                        salida_ << "    " << destino << " = " << tipo_campo << "_copiar(" << destino
-                                << ");\n";
+                    salida_ << "static " << tipo << " " << tipo << "_copiar(" << tipo
+                            << " valor) {\n";
+                    for (const auto& [campo, tipo_campo] : campos) {
+                        const std::string destino = "valor." + campo;
+                        if (tipo_campo == "nooki_texto") {
+                            salida_ << "    " << destino << " = nooki_texto_copiar(" << destino
+                                    << ");\n";
+                        } else if (tipo_campo.rfind("nooki_vector_", 0) == 0 ||
+                                   tipo_campo.rfind("nooki_mapa_", 0) == 0 ||
+                                   tipo_campo == "nooki_caja") {
+                            salida_ << "    " << destino << " = " << tipo_campo << "_copiar("
+                                    << destino << ");\n";
+                        }
                     }
-                }
-                salida_ << "    return valor;\n}\n\n";
+                    salida_ << "    return valor;\n}\n\n";
                 }
 
                 salida_ << "static " << tipo << " " << tipo << "_vista(" << tipo << " valor) {\n";
@@ -3885,8 +3886,7 @@ private:
 
     /// ¿Es una estructura (no una clase) con algún campo que haya que liberar?
     [[nodiscard]] bool es_estructura_con_dueno(const std::string& tipo) const {
-        const std::string sin_prefijo =
-            tipo.rfind("nooki_", 0) == 0 ? tipo.substr(6) : tipo;
+        const std::string sin_prefijo = tipo.rfind("nooki_", 0) == 0 ? tipo.substr(6) : tipo;
         if (clases_.count(sin_prefijo) != 0) {
             return false;
         }
@@ -4906,8 +4906,7 @@ private:
                     temporales_de_sentencia_.erase(cual);
                     const std::string inicial = expresion(*cual);
                     temporales_de_sentencia_[cual] = nombre;
-                    salida_ << indentacion() << tipo << ' ' << nombre << " = " << inicial
-                            << ";\n";
+                    salida_ << indentacion() << tipo << ' ' << nombre << " = " << inicial << ";\n";
                 }
                 salida_ << indentacion() << expresion(*sentencia.expresion) << ";\n";
                 emitir_movimientos_de_llamada(*sentencia.expresion);
@@ -5094,8 +5093,8 @@ private:
             temporales_de_sentencia_.erase(cual);
             const std::string inicial = expresion(*cual);
             temporales_de_sentencia_[cual] = nombre_temporal;
-            salida_ << indentacion() << tipo_temporal << ' ' << nombre_temporal << " = "
-                    << inicial << ";\n";
+            salida_ << indentacion() << tipo_temporal << ' ' << nombre_temporal << " = " << inicial
+                    << ";\n";
         }
 
         // `variable x = f()?`: si la variante no es la del valor, se propaga.
@@ -5357,8 +5356,7 @@ private:
         // Los temporales de la expresión inicial ya no hacen falta: se liberan y se
         // olvidan, para que no se repitan en la sentencia siguiente.
         for (const auto& [tipo_temporal, nombre_temporal] : liberables_de_sentencia_) {
-            salida_ << indentacion() << tipo_temporal << "_soltar(&" << nombre_temporal
-                    << ");\n";
+            salida_ << indentacion() << tipo_temporal << "_soltar(&" << nombre_temporal << ");\n";
         }
         temporales_de_sentencia_.clear();
         liberables_de_sentencia_.clear();
@@ -5984,8 +5982,7 @@ private:
         // el temporal con dueño se libera al final de la sentencia.
         if (nodo.tipo == sintactico::TipoExpresion::Llamada && nodo.izquierda &&
             nodo.izquierda->tipo == sintactico::TipoExpresion::Miembro &&
-            nodo.izquierda->anotacion == "nuevo" && !nodo.lista.empty() &&
-            nodo.lista.front() &&
+            nodo.izquierda->anotacion == "nuevo" && !nodo.lista.empty() && nodo.lista.front() &&
             nodo.lista.front()->tipo == sintactico::TipoExpresion::Construccion &&
             !nodo.lista.front()->monticulo &&
             es_estructura_con_dueno(tipo_de(*nodo.lista.front())) &&
@@ -6004,8 +6001,7 @@ private:
             const std::string tipo = tipo_de(nodo);
             const bool con_dueno = tipo == "nooki_texto";
             if (con_dueno && temporales_de_sentencia_.count(&nodo) == 0) {
-                const std::string nombre = "__nooki_t" +
-                                           std::to_string(siguiente_temporal_++);
+                const std::string nombre = "__nooki_t" + std::to_string(siguiente_temporal_++);
                 temporales_de_sentencia_[&nodo] = nombre;
                 // El inicializador puede a su vez llevar temporales dentro.
                 for (const sintactico::ExpresionPtr& parte : nodo.lista) {
@@ -6026,8 +6022,7 @@ private:
         if (nodo.izquierda && nodo.izquierda->tipo != sintactico::TipoExpresion::Miembro) {
             // `&f()`: detrás de un `&` hay préstamo, y el que presta no se queda
             // el valor: si es un temporal, lo libera la sentencia.
-            recoger_temporales(*nodo.izquierda,
-                               nodo.tipo == sintactico::TipoExpresion::Unaria);
+            recoger_temporales(*nodo.izquierda, nodo.tipo == sintactico::TipoExpresion::Unaria);
         }
         if (nodo.derecha) {
             recoger_temporales(*nodo.derecha, false);
@@ -6760,8 +6755,7 @@ private:
                     // Un temporal (una llamada) se suelta: la celda guarda copia.
                     // Cualquier cosa que no sea una variable ni un literal es un
                     // temporal: la celda guarda copia y el temporal hay que soltarlo.
-                    const sintactico::TipoExpresion clase_argumento =
-                        nodo.lista.front()->tipo;
+                    const sintactico::TipoExpresion clase_argumento = nodo.lista.front()->tipo;
                     if (clase_argumento != sintactico::TipoExpresion::Identificador &&
                         clase_argumento != sintactico::TipoExpresion::Texto &&
                         clase_argumento != sintactico::TipoExpresion::Miembro) {
