@@ -1,0 +1,23 @@
+// Destruir un objeto derivado a través de una variable de la clase base, en una
+// jerarquía **sin** métodos virtuales.
+//
+// La clase base tiene tabla —toda clase que herede la tiene— y ahí va su
+// destructor, así que al liberar por la base se sueltan también los campos de la
+// derivada.
+clase base {
+    publico nombre: texto
+}
+
+clase hija hereda base {
+    publico apellido: texto
+}
+
+funcion fabricar() -> base {
+    retornar nuevo hija { nombre: "Ana" + "", apellido: "Perez" + "" }
+}
+
+funcion principal() -> entero {
+    variable g: base = fabricar()
+    imprimir(g.nombre)
+    retornar 0
+}

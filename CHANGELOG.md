@@ -3,6 +3,42 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.66] — 2026-12-01
+
+### Sprint 194 — Tabla virtual para toda clase que herede (2026-12-01)
+
+**Sale.** Después de cinco intentos, la última pieza del modelo de memoria: una clase **sin métodos virtuales**
+pero dentro de una jerarquía ya tiene tabla, y liberar por la base suelta también los campos de la derivada.
+
+```nooki
+clase base { publico nombre: texto }
+clase hija hereda base { publico apellido: texto }
+
+funcion fabricar() -> base {
+    retornar nuevo hija { nombre: "Ana" + "", apellido: "Perez" + "" }
+}
+
+variable g: base = fabricar()   // al morir `g` se libera `apellido`
+```
+
+El diseño que funcionó, y por qué:
+
+1. `_nuevo` **no** toca `vtabla`. Referenciar la tabla desde ahí fue el primer fallo (`unknown type name`), y
+   declararla adelantada fue el segundo (el puntero acababa en la definición vacía, y reventaba en Windows).
+2. La construcción envuelve: `nuevo hija { … }` emite `nooki_hija_con_tabla(nooki_hija_nuevo(…))`, y ese
+   envoltorio se emite **después** de la tabla, donde ya existe.
+3. El `typedef` y el struct de la tabla se emiten para **toda raíz** de jerarquía, no solo para las que declaran
+   métodos virtuales.
+4. Al liberar, si la clase necesita tabla, se pregunta al objeto: `_soltar_virtual`.
+
+### El duplicado que costó el quinto intento
+
+`nooki_contador_soltar_virtual` salía dos veces. No era un problema de fases: era que **el bloque viejo de la
+1.0.52 seguía en el archivo** y mi parche añadió otro al lado. Los dos eran correctos; sobraba uno. Con el viejo
+fuera, todo encajó.
+
+Caso nuevo `0127-destruccion-polimorfica`. **Cero fugas** siguen: `medidos: 105 · fallos: 0`.
+
 ## [1.0.65] — 2026-12-01
 
 ### Sprint 193 — Tabla virtual, cuarto intento: funcionó y faltó la deduplicación (2026-12-01)

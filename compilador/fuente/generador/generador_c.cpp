@@ -3323,8 +3323,13 @@ private:
         // Tablas virtuales: una por raíz de jerarquía, con un hueco por método suyo.
         // Se declaran antes de las estructuras (que solo guardan un puntero) y se
         // definen después, porque sus firmas pueden nombrar tipos ya definidos.
-        for (const auto& [raiz, metodos] : virtuales_de_) {
-            if (!metodos.empty() && por_c_.count(raiz) != 0) {
+        std::set<std::string> raices_declaradas;
+        for (const auto& [nombre_cual, definicion] : por_c_) {
+            if (!definicion->es_clase) {
+                continue;
+            }
+            const std::string raiz = raiz_c(nombre_cual);
+            if (por_c_.count(raiz) != 0 && raices_declaradas.insert(raiz).second) {
                 salida_ << "typedef struct " << raiz << "_vtabla " << raiz << "_vtabla;\n";
             }
         }
@@ -3335,7 +3340,7 @@ private:
             salida_ << "typedef struct " << nombre_c << " {\n";
 
             // Las clases llevan la tabla virtual delante, para poder despachar.
-            if (definicion.es_clase && tiene_virtuales(nombre_c)) {
+            if (definicion.es_clase && necesita_tabla(nombre_c)) {
                 salida_ << "    const " << raiz_c(nombre_c) << "_vtabla* vtabla;\n";
             }
             for (const auto& [campo, tipo_campo] : campos_planos_[nombre_c]) {
@@ -3715,9 +3720,16 @@ private:
         }
 
         // Definición de las tablas virtuales, ya con todos los tipos disponibles.
-        for (const auto& [raiz, metodos] : virtuales_de_) {
-            if (metodos.empty()) {
-                continue;
+        std::set<std::string> raices_con_tabla;
+        for (const auto& [nombre_cual, definicion] : por_c_) {
+            if (definicion->es_clase) {
+                raices_con_tabla.insert(raiz_c(nombre_cual));
+            }
+        }
+        for (const auto& raiz : raices_con_tabla) {
+            std::vector<std::string> metodos;
+            if (const auto virtuales = virtuales_de_.find(raiz); virtuales != virtuales_de_.end()) {
+                metodos = virtuales->second;
             }
             const auto tipo = por_c_.find(raiz);
             if (tipo == por_c_.end()) {
@@ -3905,6 +3917,21 @@ private:
         return false;
     }
 
+    /// ¿La clase necesita tabla? Toda clase que herede o sea base de alguien la
+    /// necesita: ahí va su destructor, y así liberar por la base suelta los campos
+    /// de la derivada aunque no haya métodos virtuales.
+    bool necesita_tabla(const std::string& nombre) const {
+        if (tiene_virtuales(nombre)) {
+            return true;
+        }
+        for (const auto& [clase, base] : base_de_) {
+            if (clase == nombre || base == nombre) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     bool tiene_virtuales(const std::string& nombre) const {
         const auto virtuales = virtuales_de_.find(raiz_c(nombre));
         return virtuales != virtuales_de_.end() && !virtuales->second.empty();
@@ -3965,7 +3992,7 @@ private:
             const std::string nombre_c = tipo_estructura(definicion);
             const auto& campos = campos_planos_[nombre_c];
 
-            if (tiene_virtuales(nombre_c)) {
+            if (necesita_tabla(nombre_c)) {
                 // La tabla se emite antes del destructor: se declara delante.
                 salida_ << "static void " << nombre_c << "_soltar(void* puntero);\n";
                 salida_ << "static const " << raiz_c(nombre_c) << "_vtabla " << nombre_c
@@ -3977,6 +4004,13 @@ private:
                             << ",\n";
                 }
                 salida_ << "};\n\n";
+                // La tabla se asigna al construir: el constructor no tiene que
+                // nombrarla antes de que exista.
+                salida_ << "static " << nombre_c << "* " << nombre_c << "_con_tabla(" << nombre_c
+                        << "* objeto) {\n";
+                salida_ << "    if (objeto != NULL) {\n        objeto->vtabla = &" << nombre_c
+                        << "_tabla;\n    }\n";
+                salida_ << "    return objeto;\n}\n\n";
             }
 
             salida_ << "static " << nombre_c << "* " << nombre_c << "_nuevo(";
@@ -3994,9 +4028,6 @@ private:
             salida_ << "    " << nombre_c << "* objeto = (" << nombre_c << "*)malloc(sizeof("
                     << nombre_c << "));\n";
             salida_ << "    if (objeto == NULL) {\n        return NULL;\n    }\n";
-            if (tiene_virtuales(nombre_c)) {
-                salida_ << "    objeto->vtabla = &" << nombre_c << "_tabla;\n";
-            }
             for (const auto& [campo, tipo_campo] : campos) {
                 salida_ << "    objeto->" << campo << " = " << campo << ";\n";
             }
@@ -4022,8 +4053,7 @@ private:
                 }
             }
             salida_ << "    free(objeto);\n}\n\n";
-
-            if (tiene_virtuales(nombre_c)) {
+            if (necesita_tabla(nombre_c)) {
                 // Liberar por la clase base: se pregunta al objeto cuál es su
                 // destructor antes de soltarlo.
                 const std::string raiz = raiz_c(nombre_c);
@@ -5331,7 +5361,7 @@ private:
             // se libera bien aunque el objeto se haya recibido como base.
             if (referencia_de_clase && !tipo.empty() && tipo.back() == '*') {
                 const std::string clase = tipo.substr(0, tipo.size() - 1);
-                if (tiene_virtuales(clase)) {
+                if (necesita_tabla(clase)) {
                     liberar = clase + "_soltar_virtual";
                 }
             }
@@ -6154,6 +6184,11 @@ private:
                 }
             }
             salida += ')';
+            // Una clase con tabla la recibe al construirse: el constructor no puede
+            // nombrarla porque la tabla se define más tarde.
+            if (necesita_tabla(tipo)) {
+                salida = tipo + "_con_tabla(" + salida + ")";
+            }
             return salida;
         }
 
