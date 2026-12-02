@@ -52,6 +52,19 @@ std::string_view marca_de(const sintactico::DefinicionTipo& tipo) {
     return "estructura";
 }
 
+/// ¿Hay algo que documentar de este tipo? Él mismo, o alguno de sus miembros.
+bool tiene_publicos(const sintactico::DefinicionTipo& tipo) {
+    if (tipo.publico) {
+        return true;
+    }
+    if (std::any_of(tipo.campos.begin(), tipo.campos.end(),
+                    [](const sintactico::Campo& campo) { return campo.publico; })) {
+        return true;
+    }
+    return std::any_of(tipo.metodos.begin(), tipo.metodos.end(),
+                       [](const sintactico::Funcion& metodo) { return metodo.publico; });
+}
+
 /// Añade la documentación de un archivo al flujo.
 void documentar_archivo(const std::string& nombre, const sintactico::Programa& programa,
                         std::ostream& salida) {
@@ -59,7 +72,7 @@ void documentar_archivo(const std::string& nombre, const sintactico::Programa& p
         std::any_of(programa.funciones.begin(), programa.funciones.end(),
                     [](const sintactico::Funcion& f) { return f.publico; }) ||
         std::any_of(programa.tipos.begin(), programa.tipos.end(),
-                    [](const sintactico::DefinicionTipo& t) { return t.publico; }) ||
+                    [](const sintactico::DefinicionTipo& t) { return tiene_publicos(t); }) ||
         std::any_of(programa.enumeraciones.begin(), programa.enumeraciones.end(),
                     [](const sintactico::Enumeracion& e) { return e.publico; });
     if (!hay_algo) {
@@ -70,7 +83,7 @@ void documentar_archivo(const std::string& nombre, const sintactico::Programa& p
 
     std::vector<const sintactico::DefinicionTipo*> tipos_publicos;
     for (const sintactico::DefinicionTipo& tipo : programa.tipos) {
-        if (tipo.publico) {
+        if (tiene_publicos(tipo)) {
             tipos_publicos.push_back(&tipo);
         }
     }
@@ -83,7 +96,16 @@ void documentar_archivo(const std::string& nombre, const sintactico::Programa& p
             }
             salida << "\n";
             for (const sintactico::Campo& campo : tipo->campos) {
+                if (!campo.publico) {
+                    continue;
+                }
                 salida << "  - `" << campo.nombre << "`: " << campo.tipo << "\n";
+            }
+            for (const sintactico::Funcion& metodo : tipo->metodos) {
+                if (!metodo.publico) {
+                    continue;
+                }
+                salida << "  - `" << firma_de(metodo) << "`\n";
             }
         }
         salida << "\n";

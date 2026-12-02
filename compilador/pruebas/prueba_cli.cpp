@@ -68,6 +68,15 @@ int main() {
                      "}\n\n"
                      "funcion privada() -> entero {\n"
                      "    retornar 0\n"
+                     "}\n\n"
+                     "publico clase contador {\n"
+                     "    publico valor: entero\n\n"
+                     "    publico funcion incrementar() -> entero {\n"
+                     "        retornar este.valor + 1\n"
+                     "    }\n\n"
+                     "    funcion oculto() -> entero {\n"
+                     "        retornar 0\n"
+                     "    }\n"
                      "}\n";
         }
 
@@ -81,6 +90,10 @@ int main() {
                       contiene(resultado.salida, "sumar(a: entero, b: entero) -> entero"),
                   "incluye la función pública");
         comprobar(!contiene(resultado.salida, "privada"), "deja fuera lo que no es público");
+        // Los métodos de una clase también se documentan (y solo los públicos).
+        comprobar(contiene(resultado.salida, "incrementar"), "incluye los métodos públicos");
+        comprobar(!contiene(resultado.salida, "oculto"), "deja fuera los métodos privados");
+        comprobar(contiene(resultado.salida, "contador"), "incluye la clase");
 
         std::filesystem::remove_all(directorio, ignorado);
     }

@@ -112,7 +112,7 @@ Resueltas para poder escribir la gramática. **Tienen valor por defecto y se pue
 | A-03 | Infraestructura del registro de paquetes | 🟡 Parcial: búsqueda en `biblioteca/` y biblioteca integrada (S45, S52). Falta un registro público | Fase de paquetes |
 | A-04 | Política de seguridad y divulgación de vulnerabilidades | ⬜ Abierto | S91 |
 | A-05 | Financiación (becas, patrocinio, fundación) | ⬜ Abierto | Antes de S52 |
-| A-06 | Incorporar el texto completo de Apache-2.0 (`LICENSE-APACHE`) | ⬜ Abierto | Antes de la primera publicación (S94) |
+| A-06 | Incorporar el texto completo de Apache-2.0 (`LICENSE-APACHE`) | ✅ Hecho: `LICENSE-APACHE` y `LICENSE-MIT` (nombres canónicos, junto a los `LICENCIA-*.txt` en español) | — |
 | A-07 | Conectar el repositorio a GitHub y comprobar la primera ejecución de CI | 🟡 Preparado (S68): pasos exactos en `PUBLICAR.md` y CI revisada. Falta ejecutarla | Antes de anunciar el proyecto |
 | A-08 | **¿`-2 ** 2` debe ser `(-2)**2` o `-(2**2)`?** La especificación dice lo primero; Python y Ruby dicen lo segundo | ⬜ Abierto (RFC) | Antes de la v1.0 |
 | A-16 | **Un programa con ventana lanzado desde `cmd /c` terminaba con `0xC0000005`** | ✅ Cerrado (S84): la cola de eventos no se inicializaba al crear la ventana; `cuenta` quedaba con basura del montículo. Encontrado con ASan + Xvfb | — |
@@ -153,15 +153,21 @@ Resueltas para poder escribir la gramática. **Tienen valor por defecto y se pue
 Lo que la 1.0 **no** incluye, con su tamaño y lo que desbloquea. Nada de esto es un defecto: son
 características planificadas.
 
-| Pendiente | Tamaño | Qué desbloquea |
+| Pendiente | Tamaño | Estado |
 |---|---|---|
-| ~~Tiempos de vida completos~~ | hecho (1.0.49) | `&Clase` guardado en una variable; el dueño no se mueve mientras (`NOK5007`) |
-| **Paquetes con manifiesto** (`nooki.toml`) y dependencias | medio | compartir código entre proyectos |
-| **Biblioteca estándar amplia**: `archivo`, `texto` avanzado, `fecha` con aritmética | medio | programas sin escribir lo básico |
-| **Casos para los 10 códigos de integración** (A-12) | pequeño | confianza en las rutas de la CLI y del backend |
-| **Interfaz gráfica nativa** | grande | aplicaciones de escritorio |
-| **Bibliotecas de IA** (equivalente a pandas y PyTorch) | grande | análisis de datos y modelos |
-| **`inseguro` y `asm!`** | grande | control de hardware y sistemas |
-| **Conectar el repositorio a GitHub y ejecutar la CI** (A-07) | pequeño | que el proyecto exista fuera de una máquina |
+| Tiempos de vida completos | — | **hecho** (1.0.49) |
+| Paquetes con manifiesto (`nooki.toml`) y dependencias | — | **hecho**: `Manifiesto` + `nooki nuevo/construir/probar/verificar` |
+| Biblioteca estándar amplia | — | **hecho**: `fechas` con aritmética, `textos` avanzado, 230 firmas |
+| Casos para los códigos de integración (A-12) | — | **hecho**: 41 de 47 con caso; los 6 restantes, con su causa escrita |
+| Conectar el repositorio a GitHub y ejecutar la CI (A-07) | — | **hecho**: cinco trabajos en verde |
+| Tabla virtual para toda clase que herede | — | **hecho** (1.0.66) |
+| Fugas de memoria del código generado | — | **hecho** (1.0.64): 0 bytes en 106 casos |
+| Métodos de clase en `nooki documentar` | pequeño | abierto |
+| Manifiesto en `verificar` y `probar` | pequeño | abierto |
+| Tipos opcionales (`texto?`): hoy no parsean | medio | abierto |
+| LSP: módulos, hover, rename, workspace symbols | medio | abierto |
+| **`inseguro` y `asm!`** | grande | abierto: es la promesa de «control de hardware» |
+| **Bibliotecas de IA** | grande | **parcial**: `tensor` (matrices de enteros), `autograd`, `redes` y `tabla` existen y funcionan; falta flotante y el alcance de pandas |
+| **Interfaz gráfica nativa** | grande | **parcial**: `ventana`, `imagenes` y `sonido` en Windows y Linux; falta PNG, recolocación y cursor. macOS, aparcado |
 
-El orden recomendado es el de la tabla: primero lo pequeño que cierra huecos, después lo grande.
+El orden recomendado: primero lo pequeño que cierra huecos, después `inseguro`/`asm!`.

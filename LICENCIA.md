@@ -8,9 +8,13 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 
 Puedes elegir, para cada uso, la licencia que prefieras:
 
-- **MIT** ([texto completo](LICENCIA-MIT.txt)): permisiva y simple.
-- **Apache-2.0** ([texto completo](LICENCIA-APACHE.txt)): permisiva con concesión explícita de
-  patentes, preferida por muchas empresas.
+- **MIT** ([texto completo](LICENCIA-MIT.txt), y en [inglés canónico](LICENSE-MIT)): permisiva y simple.
+- **Apache-2.0** ([texto completo](LICENCIA-APACHE.txt), y en [inglés canónico](LICENSE-APACHE)):
+  permisiva con concesión explícita de patentes, preferida por muchas empresas.
+
+Los archivos `LICENSE-MIT` y `LICENSE-APACHE` llevan el texto **original en inglés**, que es el que
+comparan las herramientas de licencias (SPDX, `cargo`, los escáneres de dependencias). Las versiones
+`LICENCIA-*.txt` son la traducción al español, para leer.
 
 ## Excepción de runtime
 

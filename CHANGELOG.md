@@ -3,6 +3,40 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.67] — 2026-12-01
+
+### Sprint 195 — La documentación dice la verdad (2026-12-01)
+
+Tres de las entradas de la tabla de huecos de la guía **ya no eran verdad**, y el inventario de pendientes daba
+por pendientes cuatro cosas terminadas. Comprobado contra el binario antes de tocarlo:
+
+| Decía | Es |
+|---|---|
+| Los escapes `\n`, `\t` se conservan literales | **funcionan** |
+| `Caja<texto>` genera C inválido | diagnóstico limpio: `NOK2004` |
+| `Vector<flotante>` se trata como enteros | **funciona** (`1,5`) |
+| Paquetes con manifiesto: pendiente | hecho, con `nooki nuevo/construir/probar/verificar` |
+| Casos para 10 códigos: pendiente | 41 de 47, con la causa de los 6 restantes |
+| Conectar GitHub y la CI: pendiente | cinco trabajos en verde |
+| Temporales de expresión: fuga | cerrado (1.0.63–1.0.64) |
+
+Y en `DECISIONES.md` el inventario pasa a tener **estado** por fila, con lo hecho marcado y lo parcial dicho
+como parcial: las bibliotecas de IA son `tensor`/`autograd`/`redes`/`tabla` **con matrices de enteros**, no el
+alcance de pandas.
+
+### `nooki documentar` y los métodos de clase
+
+No los incluía, y el mensaje decía «ningún archivo expone nada con `publico`» aunque hubiera una clase con
+métodos públicos. El motivo era más profundo que el comando: **el parser nunca marcaba los métodos como
+públicos** — leía el `publico` en una variable local y `analizar_funcion()` no lo heredaba. Ahora sí, y el
+comando los lista (y sigue dejando fuera los privados).
+
+### Licencias canónicas (A-06)
+
+El texto de Apache-2.0 ya estaba como `LICENCIA-APACHE.txt` (en español). Se añaden `LICENSE-APACHE` y
+`LICENSE-MIT` con el texto **original en inglés**, que es el que comparan las herramientas (SPDX, `cargo`,
+escáneres de dependencias). `LICENCIA.md` lo explica.
+
 ## [1.0.66] — 2026-12-01
 
 ### Sprint 194 — Tabla virtual para toda clase que herede (2026-12-01)

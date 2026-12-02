@@ -329,9 +329,13 @@ DefinicionTipo Parser::analizar_definicion_tipo(bool es_clase) {
             avanzar();
         }
 
-        // Un método se analiza con el mismo código que una función.
+        // Un método se analiza con el mismo código que una función, pero la
+        // visibilidad la pone el `publico`/`privado` que se acaba de leer: sin esto
+        // todos los métodos quedaban privados y `nooki documentar` no los veía.
         if (actual().es(TipoToken::PalabraClave) && actual().lexema == "funcion") {
-            definicion.metodos.push_back(analizar_funcion());
+            Funcion metodo = analizar_funcion();
+            metodo.publico = campo.publico;
+            definicion.metodos.push_back(std::move(metodo));
             continue;
         }
 

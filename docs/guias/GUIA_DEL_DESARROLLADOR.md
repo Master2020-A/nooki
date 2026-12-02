@@ -658,11 +658,14 @@ Los patrones que se cerraron por el camino, todos en el generador salvo donde se
 1. imprimir(<temporal>) (1.0.27) y los parámetros con dueño que el llamante no vaciaba (1.0.28).
 2. Compuestos que se copiaban en vez de moverse, y su temporal pasado a gregar (1.0.32, 1.0.33).
 3. insertar/poner con textos temporales (1.0.32, 1.0.39).
-4. El etornar final, que no liberaba porque la lista se vaciaba al emitir el primero (1.0.38).
-5. Los esultado/lectura y el valor examinado de un coincide (1.0.35, 1.0.40).
+4. El 
+etornar final, que no liberaba porque la lista se vaciaba al emitir el primero (1.0.38).
+5. Los 
+esultado/lectura y el valor examinado de un coincide (1.0.35, 1.0.40).
 6. Los parámetros con dueño de un cierre (1.0.39).
 7. Las cadenas de ` + ` de textos, con un intermedio por cada suma (1.0.41).
-8. Qué se conserva al etornar: solo lo que viaja dentro del valor (1.0.42).
+8. Qué se conserva al 
+etornar: solo lo que viaja dentro del valor (1.0.42).
 ### 3 quinquies. Nota sobre las medidas
 
 Los totales de la batería **bailan** entre ejecuciones (509, 525, 554 con el mismo código: algún caso
@@ -1252,10 +1255,10 @@ reales que un desarrollador debe conocer:
 
 | Hueco | Estado | Dónde |
 |---|---|---|
-| `Caja<texto>` genera C inválido | no soportado | `generador_c.cpp`, runtime `nooki_caja` |
+| `Caja<texto>` | da diagnóstico limpio (`NOK2004`), no C inválido | `verificaciones.cpp` |
 | Métodos/herencia en estructuras | soporte parcial; llamar a un método heredado desde la hija puede generar `NOK6002` | `parser.cpp`, `generador_c.cpp` |
-| `Vector<flotante>` se trata como vector de enteros | no soportado | `tipo_c()` elige `vector_entero` si no contiene `texto` |
-| Escapes `\n`, `\t`, `\\`, `\"` se conservan literales | comportamiento actual | `escapar_c()` duplica la barra |
+| `Vector<flotante>` | **funciona** (comprueba `1,5` en la 1.0.66) | `tipo_c()` |
+| Escapes `\n`, `\t`, `\\`, `\"` | **funcionan** (comprobado en la 1.0.66) | `escapar_c()` |
 | `??` y `?.` se parsean pero el backend no los traduce | `NOK6003` | `generador_c.cpp` |
 | `caracter` y literales `'a'` | lexados, backend no | `NOK6003` |
 | `nulo` | literal, sin tipo opcional | semántica |
@@ -1263,26 +1266,25 @@ reales que un desarrollador debe conocer:
 | `constructor`, `destructor`, `propiedad`, `estatico` | reservadas, sin parser | `parser.cpp` |
 | Macros, `async`, `await` | reservadas | lexer |
 | Tiempos de vida completos | hecho (1.0.49) | `variable d: &Clase = &p` con `NOK5007` |
-| Temporales de expresión no se liberan | fuga menor A-18 | generador |
+| ~~Temporales de expresión no se liberan~~ | hecho (1.0.63–1.0.64): la batería está en 0 bytes | generador |
 | `nooki probar`/`verificar` no cargan dependencias del manifiesto | limitación | `cli/proyecto.cpp`, `cli/verificar.cpp` |
 | `nooki documentar` no incluye métodos de clase | limitación | `cli/documentar.cpp` |
 | LSP sin módulos, hover, rename ni workspace symbols | limitación | `lsp/servidor.cpp` |
 | UI macOS (sin Cocoa; el enlace añade `-lX11`), PNG, recolocación, cursor | pendiente | `runtime_ui.cpp`, `conductor/compilar.cpp` |
-| 6 códigos NOK sin caso | deuda A-12 | `DECISIONES.md` |
+| 6 códigos NOK sin caso | deuda A-12, con causa escrita para cada uno | `DECISIONES.md` |
 
 ### 11.2 Dónde empezar
 
-Por orden de esfuerzo/beneficio:
+Lo que queda, por esfuerzo/beneficio. **Los puntos 1–4 de la lista anterior ya están hechos** (casos de
+diagnóstico, `Caja<texto>` con diagnóstico limpio, escapes, y tiempos de vida), así que la lista es esta:
 
-1. Casos para los códigos sin prueba (A-12).
-2. Cerrar `Caja<texto>` y `Vector<flotante>` con diagnóstico claro o implementación.
-3. Arreglar la decodificación de escapes y añadir pruebas.
-4. Cargar el manifiesto en `verificar` y `probar`.
-5. Incluir métodos en `nooki documentar`.
-6. LSP: módulos, hover y rename.
-7. Tiempos de vida completos.
-8. UI macOS y PNG.
-9. Paquetes con manifiesto y registro.
+1. Incluir métodos de clase en `nooki documentar` (y su mensaje no debe decir que no hay nada público cuando sí).
+2. Cargar el manifiesto en `verificar` y `probar`.
+3. Tipos opcionales (`texto?`): hoy no parsean — `NOK2002` en el `?`.
+4. LSP: módulos, hover y rename.
+5. `inseguro` y `asm!`: el control de hardware de la visión original.
+6. UI: PNG, recolocación y cursor (macOS, aparcado).
+7. Paquetes con manifiesto y registro.
 
 ### 11.3 Documentos de referencia
 
