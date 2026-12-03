@@ -1,0 +1,21 @@
+funcion principal() -> entero {
+    variable precio: flotante? = nulo
+    variable descuento: flotante? = 2.5
+
+    imprimir(precio ?? 0.0)
+    imprimir(descuento ?? 0.0)
+
+    variable activo: booleano? = nulo
+    variable visible: booleano? = verdadero
+
+    si (activo ?? falso) {
+        imprimir("activo")
+    } sino {
+        imprimir("inactivo")
+    }
+    si (visible ?? falso) {
+        imprimir("visible")
+    }
+
+    retornar 0
+}

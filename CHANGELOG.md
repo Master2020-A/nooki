@@ -3,6 +3,36 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.71] — 2026-12-03
+
+### Sprint 199 — Los cuatro opcionales primitivos (2026-12-03)
+
+```nooki
+variable precio: flotante? = nulo
+variable descuento: flotante? = 2.5
+imprimir(precio ?? 0.0)        // 0
+imprimir(descuento ?? 0.0)     // 2,5
+
+variable activo: booleano? = nulo
+si (activo ?? falso) { ... }   // inactivo
+```
+
+`flotante?` y `booleano?` entran en el mismo molde que `texto?` y `entero?`: un `typedef` con `{ hay, valor }`,
+su función `_o` para `??`, y el mapeo del tipo de dentro en el generador. Caso nuevo `0129-opcionales-numericos`.
+
+**Los cuatro tipos primitivos ya tienen opcional.** Queda `?.`.
+
+### `?.`: comprobado, no entra todavía
+
+```nooki
+variable p: persona? = nulo
+imprimir(p?.nombre ?? "sin nombre")   // NOK6003
+```
+
+El parser lo acepta, pero el generador no lo traduce, y el motivo es de fondo: `?.` **solo tiene sentido sobre un
+opcional de estructura** (`persona?`), y los opcionales solo existen para los cuatro primitivos. Mientras eso no
+exista, `??` cubre el caso de «valor o defecto». Queda escrito en la guía con esa dependencia.
+
 ## [1.0.70] — 2026-12-02
 
 ### Sprint 198 — Tipos opcionales, de verdad (2026-12-02)

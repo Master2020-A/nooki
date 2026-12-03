@@ -1261,7 +1261,8 @@ reales que un desarrollador debe conocer:
 | Escapes `\n`, `\t`, `\\`, `\"` | **funcionan** (comprobado en la 1.0.66) | `escapar_c()` |
 | `??` y `?.` se parsean pero el backend no los traduce | `NOK6003` | `generador_c.cpp` |
 | `caracter` y literales `'a'` | lexados, backend no | `NOK6003` |
-| Tipos opcionales `texto?` | **funcionan** (`texto?` y `entero?`): `nulo`, `??`, `== nulo`; `flotante?`/`booleano?` pendientes | `generador_c.cpp`, `verificador` |
+| Tipos opcionales | **funcionan** los cuatro: `texto?`, `entero?`, `flotante?`, `booleano?`, con `nulo`, `??` y `== nulo` | `generador_c.cpp`, `verificador` |
+| `?.` (acceso seguro) | `NOK6003` claro; necesita opcionales de estructuras, que no hay | `generador_c.cpp` |
 | `tipo`, `interfaz`, `modulo`, `importar`, `exportar`, `implementar` | reservadas, sin parser | `parser.cpp` |
 | `constructor`, `destructor`, `propiedad`, `estatico` | reservadas, sin parser | `parser.cpp` |
 | Macros, `async`, `await` | reservadas | lexer |
@@ -1280,9 +1281,8 @@ diagnóstico, `Caja<texto>` con diagnóstico limpio, escapes, y tiempos de vida)
 
 1. Incluir métodos de clase en `nooki documentar` (y su mensaje no debe decir que no hay nada público cuando sí).
 2. Cargar el manifiesto en `verificar` y `probar`.
-3. Tipos opcionales: `texto?` y `entero?` ya funcionan de punta a punta (1.0.70), con `nulo`, `??` y
-   `== nulo`/`!= nulo`. Falta lo mismo para `flotante?` y `booleano?` — es el mismo molde— y el operador
-   `?.`.
+3. `?.` (acceso seguro): lo que falta de los opcionales. Necesita opcionales de **estructuras**
+   (`persona?`), que hoy no existen; `??` cubre mientras tanto el caso de «valor o defecto».
 4. LSP: módulos, hover y rename.
 5. `inseguro` y `asm!`: el control de hardware de la visión original.
 6. UI: PNG, recolocación y cursor (macOS, aparcado).
