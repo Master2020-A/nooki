@@ -1561,6 +1561,15 @@ std::string_view Parser::analizar_tipo_texto() {
         }
     }
 
+    // `texto?`: los tipos opcionales están en la especificación, pero el backend
+    // todavía no los representa. Mejor decirlo que fallar con «se esperaba =».
+    if (actual().lexema == "?") {
+        emisor_.error(diagnostico::codigos::NO_SOPORTADO, actual().span)
+            .parametro("construccion", "un tipo opcional")
+            .ayuda("`texto?` significa «un texto o nada»; por ahora se escribe "
+                   "`texto` y se comprueba antes de usarlo");
+        avanzar();
+    }
     const std::string_view contenido = fuentes_.contenido(archivo_);
     if (fin <= contenido.size() && inicio < fin) {
         return contenido.substr(inicio, fin - inicio);

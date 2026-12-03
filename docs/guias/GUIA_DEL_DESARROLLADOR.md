@@ -1261,7 +1261,7 @@ reales que un desarrollador debe conocer:
 | Escapes `\n`, `\t`, `\\`, `\"` | **funcionan** (comprobado en la 1.0.66) | `escapar_c()` |
 | `??` y `?.` se parsean pero el backend no los traduce | `NOK6003` | `generador_c.cpp` |
 | `caracter` y literales `'a'` | lexados, backend no | `NOK6003` |
-| `nulo` | literal, sin tipo opcional | semántica |
+| Tipos opcionales `texto?` | dan `NOK2004` claro con su ayuda; soporte real pendiente | `parser.cpp` |
 | `tipo`, `interfaz`, `modulo`, `importar`, `exportar`, `implementar` | reservadas, sin parser | `parser.cpp` |
 | `constructor`, `destructor`, `propiedad`, `estatico` | reservadas, sin parser | `parser.cpp` |
 | Macros, `async`, `await` | reservadas | lexer |
@@ -1280,11 +1280,9 @@ diagnóstico, `Caja<texto>` con diagnóstico limpio, escapes, y tiempos de vida)
 
 1. Incluir métodos de clase en `nooki documentar` (y su mensaje no debe decir que no hay nada público cuando sí).
 2. Cargar el manifiesto en `verificar` y `probar`.
-3. Tipos opcionales (`texto?`): hoy dan `NOK2002` («se esperaba «=»») en el `?`. Intenté darles un
-   diagnóstico claro (`NOK2004`) en `analizar_tipo_texto` y en `analizar_tipo`, y **no llega**: el `?`
-   queda sin consumir cuando el tipo ya se ha leído y el error salta en la declaración. Antes de
-   reintentarlo, mirar el orden de tokens de `analizar_declaracion` (el `:` y el tipo), porque el sitio
-   donde se comprueba el `?` no es el que se ejecuta.
+3. Tipos opcionales (`texto?`): el diagnóstico ya es claro (`NOK2004` con su ayuda, 1.0.69), pero el
+   **soporte real** no está: falta un tipo que represente «valor o nada» en el verificador, el generador
+   y el runtime. Es la última promesa del lenguaje que queda.
 4. LSP: módulos, hover y rename.
 5. `inseguro` y `asm!`: el control de hardware de la visión original.
 6. UI: PNG, recolocación y cursor (macOS, aparcado).

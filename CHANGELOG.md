@@ -3,6 +3,30 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.69] — 2026-12-02
+
+### Sprint 197 — Un tipo opcional ya se explica (2026-12-02)
+
+`variable t: texto? = nulo` daba `NOK2002: se esperaba «=» y se encontró «?»`, que no dice nada. Ahora:
+
+```
+error[NOK2004]: «un tipo opcional» todavía no está soportado
+  --> programa.oki:2:22
+  = ayuda: `texto?` significa «un texto o nada»; por ahora se escribe `texto` y se
+           comprueba antes de usarlo
+```
+
+**Cómo salió, después de fallar dos veces:** puse la comprobación donde creía que pasaba el tipo y no se
+ejecutaba. La clave fue **instrumentar**: una marca que emitía un error incondicional al final de
+`analizar_tipo_texto` demostró que la función sí corría, y que en ese punto el token actual era el `?`. Con la
+comprobación pegada a la marca, funcionó. Dos lecciones: la posición del `?` no era la que suponía, y un error
+de plantilla (`«{construccion}»`) se arregla con `emisor_.error(...).parametro(...)`, no con `error_en`.
+
+Caso nuevo `0044-tipo-opcional`.
+
+**El soporte real sigue pendiente**: falta un tipo «valor o nada» en el verificador, el generador y el runtime.
+Es la última promesa del lenguaje que queda, y ahora está anotada como tal.
+
 ## [1.0.68] — 2026-12-02
 
 ### Sprint 196 — El manifiesto, también en `verificar` y `compilar` (2026-12-02)

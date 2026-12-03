@@ -164,7 +164,7 @@ características planificadas.
 | Fugas de memoria del código generado | — | **hecho** (1.0.64): 0 bytes en 106 casos |
 | Métodos de clase en `nooki documentar` | pequeño | abierto |
 | Manifiesto en `verificar` y `probar` | pequeño | abierto |
-| Tipos opcionales (`texto?`): hoy no parsean | medio | abierto |
+| Tipos opcionales (`texto?`): diagnóstico claro, sin soporte real | medio | abierto |
 | LSP: módulos, hover, rename, workspace symbols | medio | abierto |
 | **`inseguro` y `asm!`** | grande | abierto: es la promesa de «control de hardware» |
 | **Bibliotecas de IA** | grande | **parcial**: `tensor` (matrices de enteros), `autograd`, `redes` y `tabla` existen y funcionan; falta flotante y el alcance de pandas |
