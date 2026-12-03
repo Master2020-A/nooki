@@ -1,6 +1,0 @@
-// Un tipo opcional: la especificación lo incluye, el backend todavía no.
-funcion principal() -> entero {
-    variable t: texto? = nulo
-    imprimir(t ?? "vacio")
-    retornar 0
-}

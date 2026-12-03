@@ -3,6 +3,40 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.70] — 2026-12-02
+
+### Sprint 198 — Tipos opcionales, de verdad (2026-12-02)
+
+```nooki
+variable ninguno: texto? = nulo
+variable lleno: texto? = "Ana" + ""
+
+imprimir(ninguno ?? "sin nombre")   // sin nombre
+imprimir(lleno ?? "sin nombre")     // Ana
+
+si (ninguno == nulo) { imprimir("no hay valor") }
+
+funcion buscar(pista: texto) -> texto? { ... }
+```
+
+`texto?` y `entero?` funcionan de punta a punta: `nulo`, `??`, `== nulo` y `!= nulo`, en variables, parámetros
+y devoluciones. En C son una estructura `{ hay, valor }`, y el opcional de texto es dueño de su valor cuando lo
+hay. **Batería de memoria: 107 casos, 0 bytes.**
+
+### Lo que costó, y el patrón que se repitió
+
+Siete tropiezos, y **tres del mismo tipo**: el registro de liberación se ponía en una rama que luego otra
+sobrescribía, o en un bloque que no se ejecutaba porque el tipo no estaba en la condición de entrada. Es el mismo
+error que me costó cinco intentos con la tabla virtual. La lección, escrita en el CHANGELOG y en la guía: en
+`emitir_declaracion` hay **una cadena de condiciones** para elegir quién libera, y cualquier tipo nuevo tiene que
+entrar al final **y** en la condición de entrada.
+
+Caso nuevo `0128-tipos-opcionales`.
+
+### Lo que falta de esto
+
+`flotante?` y `booleano?` (es el mismo molde: un `typedef` y su `_o`), y el operador `?.`.
+
 ## [1.0.69] — 2026-12-02
 
 ### Sprint 197 — Un tipo opcional ya se explica (2026-12-02)

@@ -1261,7 +1261,7 @@ reales que un desarrollador debe conocer:
 | Escapes `\n`, `\t`, `\\`, `\"` | **funcionan** (comprobado en la 1.0.66) | `escapar_c()` |
 | `??` y `?.` se parsean pero el backend no los traduce | `NOK6003` | `generador_c.cpp` |
 | `caracter` y literales `'a'` | lexados, backend no | `NOK6003` |
-| Tipos opcionales `texto?` | dan `NOK2004` claro con su ayuda; soporte real pendiente | `parser.cpp` |
+| Tipos opcionales `texto?` | **funcionan** (`texto?` y `entero?`): `nulo`, `??`, `== nulo`; `flotante?`/`booleano?` pendientes | `generador_c.cpp`, `verificador` |
 | `tipo`, `interfaz`, `modulo`, `importar`, `exportar`, `implementar` | reservadas, sin parser | `parser.cpp` |
 | `constructor`, `destructor`, `propiedad`, `estatico` | reservadas, sin parser | `parser.cpp` |
 | Macros, `async`, `await` | reservadas | lexer |
@@ -1280,9 +1280,9 @@ diagnóstico, `Caja<texto>` con diagnóstico limpio, escapes, y tiempos de vida)
 
 1. Incluir métodos de clase en `nooki documentar` (y su mensaje no debe decir que no hay nada público cuando sí).
 2. Cargar el manifiesto en `verificar` y `probar`.
-3. Tipos opcionales (`texto?`): el diagnóstico ya es claro (`NOK2004` con su ayuda, 1.0.69), pero el
-   **soporte real** no está: falta un tipo que represente «valor o nada» en el verificador, el generador
-   y el runtime. Es la última promesa del lenguaje que queda.
+3. Tipos opcionales: `texto?` y `entero?` ya funcionan de punta a punta (1.0.70), con `nulo`, `??` y
+   `== nulo`/`!= nulo`. Falta lo mismo para `flotante?` y `booleano?` — es el mismo molde— y el operador
+   `?.`.
 4. LSP: módulos, hover y rename.
 5. `inseguro` y `asm!`: el control de hardware de la visión original.
 6. UI: PNG, recolocación y cursor (macOS, aparcado).

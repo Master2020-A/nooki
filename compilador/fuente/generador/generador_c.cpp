@@ -585,6 +585,35 @@ const char* PRELUDIO =
     "    t->propio = 0;\n"
     "}\n"
     "\n"
+    "/* Opcional: un valor que puede no estar (`texto?`, `entero?`). */\n"
+    "typedef struct {\n"
+    "    int hay;\n"
+    "    nooki_texto valor;\n"
+    "} nooki_opcional_texto;\n"
+    "\n"
+    "typedef struct {\n"
+    "    int hay;\n"
+    "    long long valor;\n"
+    "} nooki_opcional_entero;\n"
+    "\n"
+    "/* `t ?? otro`: el valor si lo hay, y si no el otro (copia, para que sea)\n"
+    "   dueño y se pueda liberar. */\n"
+    "static nooki_texto nooki_opcional_texto_o(nooki_opcional_texto a, nooki_texto otro) {\n"
+    "    return a.hay ? nooki_texto_copiar(a.valor) : nooki_texto_copiar(otro);\n"
+    "}\n"
+    "\n"
+    "static long long nooki_opcional_entero_o(nooki_opcional_entero a, long long otro) {\n"
+    "    return a.hay ? a.valor : otro;\n"
+    "}\n"
+    "\n"
+    "static void nooki_opcional_texto_soltar(nooki_opcional_texto* a) {\n"
+    "    if (a->hay) {\n"
+    "        nooki_texto_soltar(&a->valor);\n"
+    "    }\n"
+    "    a->hay = 0;\n"
+    "}\n"
+    "\n"
+
     "/* Concatenar soltando el temporal que viene de una llamada. */\n"
     "static nooki_texto nooki_texto_concatenar_soltando_derecha(nooki_texto a, nooki_texto b) {\n"
     "    nooki_texto salida = nooki_texto_concatenar(a, b);\n"
@@ -4590,6 +4619,16 @@ private:
         return salida;
     }
     std::string tipo_declarado_c(std::string_view escrito) const {
+        // `texto?`: un opcional tiene su propia representación con «hay valor».
+        if (!escrito.empty() && escrito.back() == '?') {
+            const std::string base(escrito.substr(0, escrito.size() - 1));
+            return "nooki_opcional_" + (base.rfind("nooki_", 0) == 0 ? base.substr(6) : base);
+        }
+        // `texto?`: un opcional tiene su propia representación con «hay valor».
+        if (!escrito.empty() && escrito.back() == '?') {
+            const std::string base(escrito.substr(0, escrito.size() - 1));
+            return "nooki_opcional_" + (base.rfind("nooki_", 0) == 0 ? base.substr(6) : base);
+        }
         // `Compartido<MiEstructura>`: se genera una celda por estructura.
         if (escrito.rfind("Compartido<", 0) == 0) {
             const std::size_t abre = escrito.find('<');
@@ -4977,8 +5016,15 @@ private:
                 const std::string tipo_retorno =
                     (retorno_actual_.empty() || retorno_actual_ == "void") ? "long long"
                                                                            : retorno_actual_;
-                salida_ << indentacion() << tipo_retorno << " " << temporal << " = "
-                        << expresion(*sentencia.expresion) << ";\n";
+                std::string devuelto = expresion(*sentencia.expresion);
+                if (tipo_retorno.rfind("nooki_opcional_", 0) == 0) {
+                    devuelto =
+                        sentencia.expresion->tipo == sintactico::TipoExpresion::Nulo
+                            ? "(" + tipo_retorno + "){ .hay = 0 }"
+                            : "(" + tipo_retorno + "){ .hay = 1, .valor = " + devuelto + " }";
+                }
+                salida_ << indentacion() << tipo_retorno << " " << temporal << " = " << devuelto
+                        << ";\n";
                 liberar_todo(conservar);
                 salida_ << indentacion() << "return " << temporal << ";\n";
                 return;
@@ -4989,6 +5035,15 @@ private:
                 // conversión: en C los dos tipos son punteros distintos.
                 std::string devuelto = expresion(*sentencia.expresion);
                 const std::string tipo_devuelto = tipo_de(*sentencia.expresion);
+                // Devolver un opcional: `nulo` es «no hay», y un valor es «hay».
+                if (retorno_actual_.rfind("nooki_opcional_", 0) == 0) {
+                    devuelto =
+                        sentencia.expresion->tipo == sintactico::TipoExpresion::Nulo
+                            ? "(" + retorno_actual_ + "){ .hay = 0 }"
+                            : "(" + retorno_actual_ + "){ .hay = 1, .valor = " + devuelto + " }";
+                    salida_ << indentacion() << "return " << devuelto << ";\n";
+                    return;
+                }
                 // Una devolución por valor es dueña: si la estructura tiene campos
                 // con dueño se devuelve una copia, y el llamante puede liberarla.
                 // Una construcción o una llamada ya devuelven algo fresco: copiarlo
@@ -5247,6 +5302,12 @@ private:
         // Un puntero derivado puede guardarse en una variable de tipo base: se
         // convierte explícitamente, porque la estructura base está al principio.
         std::string valor = expresion(*sentencia.expresion);
+        // `variable t: texto? = nulo` es el opcional vacío; con un valor, «hay».
+        if (tipo.rfind("nooki_opcional_", 0) == 0 && tipo_de(*sentencia.expresion) != tipo) {
+            valor = sentencia.expresion->tipo == sintactico::TipoExpresion::Nulo
+                        ? "(" + tipo + "){ .hay = 0 }"
+                        : "(" + tipo + "){ .hay = 1, .valor = " + valor + " }";
+        }
         const std::string tipo_expresion = tipo_de(*sentencia.expresion);
         if (tipo != tipo_expresion && !tipo.empty() && tipo.back() == '*' &&
             !tipo_expresion.empty() && tipo_expresion.back() == '*') {
@@ -5327,8 +5388,8 @@ private:
             (sentencia.expresion->tipo == sintactico::TipoExpresion::Llamada ||
              sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion);
         if (tipo == "nooki_caja" || tipo == "nooki_texto" || tipo.rfind("nooki_vector_", 0) == 0 ||
-            tipo.rfind("nooki_mapa_", 0) == 0 || compuesto_fresco || referencia_de_clase ||
-            resultado_fresco) {
+            tipo.rfind("nooki_mapa_", 0) == 0 || tipo == "nooki_opcional_texto" ||
+            compuesto_fresco || referencia_de_clase || resultado_fresco) {
             // Asignar un valor con dueño transfiere la propiedad: el origen queda vacío.
             if (sentencia.expresion->tipo == sintactico::TipoExpresion::Identificador) {
                 const std::string& origen = std::string(sentencia.expresion->lexema);
@@ -5379,6 +5440,11 @@ private:
                 if (!tipo_real.empty() && tipo_real != tipo_declarado) {
                     liberar = tipo_real + "_soltar";
                 }
+            }
+            // El opcional de texto es dueño de su valor cuando lo hay. Va al
+            // final para que no lo pise la cadena de arriba.
+            if (tipo == "nooki_opcional_texto") {
+                liberar = "nooki_opcional_texto_soltar";
             }
             registrar_liberable(sentencia.nombre, std::move(liberar), referencia_de_clase);
         }
@@ -5976,6 +6042,24 @@ private:
         }
         case TipoExpresion::Binaria: {
             const std::string_view operador = expresion.lexema;
+            // `t ?? otro` da el tipo de dentro del opcional.
+            if (operador == "??" && expresion.izquierda) {
+                const std::string opcional = tipo_de(*expresion.izquierda);
+                if (opcional.rfind("nooki_opcional_", 0) == 0) {
+                    const std::string dentro =
+                        opcional.substr(std::string("nooki_opcional_").size());
+                    if (dentro == "entero") {
+                        return "long long";
+                    }
+                    if (dentro == "flotante") {
+                        return "double";
+                    }
+                    if (dentro == "booleano") {
+                        return "int";
+                    }
+                    return "nooki_" + dentro;
+                }
+            }
             const bool comparacion = operador == "==" || operador == "!=" || operador == "<" ||
                                      operador == ">" || operador == "<=" || operador == ">=" ||
                                      operador == "&&" || operador == "||";
@@ -6491,6 +6575,17 @@ private:
         const std::string tipo_izquierda = tipo_de(*nodo.izquierda);
         const std::string tipo_derecha = tipo_de(*nodo.derecha);
         const bool ambos_texto = tipo_izquierda == "nooki_texto" && tipo_derecha == "nooki_texto";
+
+        // `t ?? otro`: el valor si lo hay, y si no el otro.
+        if (operador == "??" && tipo_izquierda.rfind("nooki_opcional_", 0) == 0) {
+            return tipo_izquierda + "_o(" + expresion(*nodo.izquierda) + ", " +
+                   expresion(*nodo.derecha) + ")";
+        }
+        // `t == nulo` / `t != nulo`: se pregunta si hay valor.
+        if ((operador == "==" || operador == "!=") &&
+            tipo_izquierda.rfind("nooki_opcional_", 0) == 0 && tipo_derecha == "nooki_nulo") {
+            return "(" + expresion(*nodo.izquierda) + ".hay " + std::string(operador) + " 0)";
+        }
 
         if (ambos_texto && operador == "+") {
             // `a + " " + b` se emitía como concatenaciones anidadas, y cada

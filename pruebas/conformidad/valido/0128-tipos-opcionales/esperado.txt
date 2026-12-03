@@ -1,0 +1,7 @@
+sin nombre
+Ana
+no hay valor
+si hay valor
+Ana
+no esta
+18

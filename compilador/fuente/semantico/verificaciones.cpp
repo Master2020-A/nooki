@@ -750,6 +750,11 @@ private:
         } else if (base.rfind("&", 0) == 0) {
             base.remove_prefix(1);
         }
+        // `texto?`: el opcional se comprueba por dentro; el tipo de dentro es el
+        // que tiene que existir.
+        if (!base.empty() && base.back() == '?') {
+            base.remove_suffix(1);
+        }
         const std::size_t angulo = base.find('<');
         if (angulo != std::string_view::npos) {
             base = base.substr(0, angulo);

@@ -1,0 +1,31 @@
+funcion buscar(pista: texto) -> texto? {
+    si (pista == "ana") {
+        retornar "Ana" + ""
+    }
+    retornar nulo
+}
+
+funcion principal() -> entero {
+    variable ninguno: texto? = nulo
+    variable lleno: texto? = "Ana" + ""
+
+    imprimir(ninguno ?? "sin nombre")
+    imprimir(lleno ?? "sin nombre")
+
+    si (ninguno == nulo) {
+        imprimir("no hay valor")
+    }
+    si (lleno != nulo) {
+        imprimir("si hay valor")
+    }
+
+    variable encontrado = buscar("ana")
+    imprimir(encontrado ?? "no esta")
+    variable otro = buscar("bea")
+    imprimir(otro ?? "no esta")
+
+    variable edad: entero? = nulo
+    imprimir(edad ?? 18)
+
+    retornar 0
+}
