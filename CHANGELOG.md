@@ -3,6 +3,27 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.68] — 2026-12-02
+
+### Sprint 196 — El manifiesto, también en `verificar` y `compilar` (2026-12-02)
+
+`nooki verificar` no leía `nooki.toml`, así que un programa que usaba una dependencia daba `NOK3008` («no se
+encontró el módulo») aunque `nooki construir` lo compilara sin problema.
+
+Ahora los tres comandos comparten la búsqueda: `buscar_manifiesto()` sube desde el archivo **y sus carpetas
+padre** hasta encontrar el `nooki.toml`, y sus dependencias entran en la búsqueda de módulos. Se usa en
+`verificar`, en `compilar` (y con él en `probar`).
+
+Caso de CLI nuevo: un proyecto con `app/principal.oki` que hace `usar saludos` y un `nooki.toml` que declara la
+dependencia en otra carpeta. Sin el manifiesto fallaría; ahora verifica bien.
+
+### Y un intento que no entró: el diagnóstico de `texto?`
+
+Quise que un tipo opcional diera `NOK2004` («no soportado») en vez del confuso `NOK2002`. Lo puse en los dos
+parsers de tipo y **no llega**: el `?` queda sin consumir cuando el tipo ya se ha leído, y el error salta en la
+declaración. Revertido, con la pista escrita en la guía: hay que mirar el orden de tokens de
+`analizar_declaracion`, porque el sitio donde se comprueba el `?` no es el que se ejecuta.
+
 ## [1.0.67] — 2026-12-01
 
 ### Sprint 195 — La documentación dice la verdad (2026-12-01)

@@ -13,6 +13,7 @@
 #include "nooki/diagnostico/render.hpp"
 #include "nooki/diagnostico/terminal.hpp"
 #include "nooki/lexico/lexer.hpp"
+#include "nooki/manifiesto.hpp"
 #include "nooki/rutas.hpp"
 #include "nooki/semantico/verificaciones.hpp"
 #include "nooki/sintactico/parser.hpp"
@@ -42,6 +43,18 @@ int comando_verificar(std::span<const std::string_view> argumentos, std::ostream
     conductor::Opciones opciones;
     opciones.fuente = fuente;
     opciones.solo_verificar = true;
+
+    // Y el manifiesto aporta las dependencias, como en `nooki compilar`: sus
+    // carpetas entran en la búsqueda de módulos.
+    std::filesystem::path raiz = fuente.parent_path();
+    if (raiz.empty()) {
+        raiz = std::filesystem::current_path();
+    }
+    nooki::Manifiesto manifiesto;
+    std::string motivo;
+    if (nooki::buscar_manifiesto(raiz, manifiesto, motivo)) {
+        opciones.rutas_de_modulos = manifiesto.rutas_de_busqueda();
+    }
 
     diagnostico::GestorFuentes fuentes;
     diagnostico::Emisor emisor;

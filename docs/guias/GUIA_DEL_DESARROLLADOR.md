@@ -1280,7 +1280,11 @@ diagnóstico, `Caja<texto>` con diagnóstico limpio, escapes, y tiempos de vida)
 
 1. Incluir métodos de clase en `nooki documentar` (y su mensaje no debe decir que no hay nada público cuando sí).
 2. Cargar el manifiesto en `verificar` y `probar`.
-3. Tipos opcionales (`texto?`): hoy no parsean — `NOK2002` en el `?`.
+3. Tipos opcionales (`texto?`): hoy dan `NOK2002` («se esperaba «=»») en el `?`. Intenté darles un
+   diagnóstico claro (`NOK2004`) en `analizar_tipo_texto` y en `analizar_tipo`, y **no llega**: el `?`
+   queda sin consumir cuando el tipo ya se ha leído y el error salta en la declaración. Antes de
+   reintentarlo, mirar el orden de tokens de `analizar_declaracion` (el `:` y el tipo), porque el sitio
+   donde se comprueba el `?` no es el que se ejecuta.
 4. LSP: módulos, hover y rename.
 5. `inseguro` y `asm!`: el control de hardware de la visión original.
 6. UI: PNG, recolocación y cursor (macOS, aparcado).

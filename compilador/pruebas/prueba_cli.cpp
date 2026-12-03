@@ -98,6 +98,50 @@ int main() {
         std::filesystem::remove_all(directorio, ignorado);
     }
 
+    caso("verificar con manifiesto");
+    {
+        // El módulo vive en otro proyecto, declarado en `nooki.toml`: sin el
+        // manifiesto, `verificar` daría «no existe el módulo».
+        const std::filesystem::path raiz =
+            std::filesystem::temp_directory_path() / "nooki-verificar-manifiesto";
+        std::error_code ignorado;
+        std::filesystem::remove_all(raiz, ignorado);
+        std::filesystem::create_directories(raiz / "app", ignorado);
+        std::filesystem::create_directories(raiz / "util", ignorado);
+
+        {
+            std::ofstream flujo(raiz / "nooki.toml", std::ios::binary);
+            flujo << "[proyecto]\n"
+                     "nombre = \"app\"\n"
+                     "version = \"0.1.0\"\n\n"
+                     "[dependencias]\n"
+                     "util = { ruta = \"util\" }\n";
+        }
+        {
+            std::ofstream flujo(raiz / "util" / "saludos.oki", std::ios::binary);
+            flujo << "publico funcion hola() -> texto {\n"
+                     "    retornar \"hola\" + \"\"\n"
+                     "}\n";
+        }
+        {
+            std::ofstream flujo(raiz / "app" / "principal.oki", std::ios::binary);
+            flujo << "usar saludos\n\n"
+                     "funcion principal() -> entero {\n"
+                     "    imprimir(saludos.hola())\n"
+                     "    retornar 0\n"
+                     "}\n";
+        }
+
+        const Resultado resultado =
+            invocar({"verificar", (raiz / "app" / "principal.oki").string()});
+        comprobar(resultado.codigo == nooki::cli::EXITO,
+                  "verificar encuentra el módulo de la dependencia");
+        comprobar(!contiene(resultado.salida + resultado.error, "NOK3002"),
+                  "no se queja de que falte el módulo");
+
+        std::filesystem::remove_all(raiz, ignorado);
+    }
+
     caso("verificar");
     {
         const std::filesystem::path directorio =

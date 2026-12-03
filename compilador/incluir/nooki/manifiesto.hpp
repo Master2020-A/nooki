@@ -31,6 +31,13 @@ struct Manifiesto {
 bool leer_manifiesto(const std::filesystem::path& directorio, Manifiesto& manifiesto,
                      std::string& error);
 
+/// Busca `nooki.toml` en una carpeta y, si no está, en sus padres.
+///
+/// Devuelve `false` con el motivo si no aparece ninguno. Sirve para que un
+/// programa dentro de `app/` encuentre el manifiesto del proyecto.
+bool buscar_manifiesto(const std::filesystem::path& desde, Manifiesto& manifiesto,
+                       std::string& error);
+
 /// Escribe un `nooki.toml` mínimo para un proyecto nuevo.
 bool escribir_manifiesto(const std::filesystem::path& directorio, const std::string& nombre,
                          std::string& error);

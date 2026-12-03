@@ -128,6 +128,24 @@ bool leer_manifiesto(const std::filesystem::path& directorio, Manifiesto& manifi
     return true;
 }
 
+bool buscar_manifiesto(const std::filesystem::path& desde, Manifiesto& manifiesto,
+                       std::string& error) {
+    std::error_code ignorado;
+    std::filesystem::path directorio = std::filesystem::absolute(desde, ignorado);
+    for (int subidas = 0; subidas < 32; ++subidas) {
+        if (std::filesystem::exists(directorio / ARCHIVO)) {
+            return leer_manifiesto(directorio, manifiesto, error);
+        }
+        const std::filesystem::path padre = directorio.parent_path();
+        if (padre.empty() || padre == directorio) {
+            break;
+        }
+        directorio = padre;
+    }
+    error = "no se encontró «nooki.toml» ni en la carpeta ni en sus padres";
+    return false;
+}
+
 bool escribir_manifiesto(const std::filesystem::path& directorio, const std::string& nombre,
                          std::string& error) {
     const std::filesystem::path ruta = directorio / ARCHIVO;

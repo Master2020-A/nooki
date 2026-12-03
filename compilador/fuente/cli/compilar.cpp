@@ -110,7 +110,22 @@ int compilar_archivo(std::span<const std::string_view> argumentos, std::ostream&
 
 int comando_compilar(std::span<const std::string_view> argumentos, std::ostream& salida,
                      std::ostream& error) {
-    return compilar_archivo(argumentos, salida, error, false);
+    // El manifiesto del proyecto aporta las dependencias también aquí, para que
+    // `compilar` (y `probar`, que lo usa) resuelva los módulos igual que
+    // `construir`.
+    std::vector<std::filesystem::path> rutas;
+    if (!argumentos.empty()) {
+        std::filesystem::path raiz = ruta_desde_utf8(argumentos.front()).parent_path();
+        if (raiz.empty()) {
+            raiz = std::filesystem::current_path();
+        }
+        nooki::Manifiesto manifiesto;
+        std::string motivo;
+        if (nooki::buscar_manifiesto(raiz, manifiesto, motivo)) {
+            rutas = manifiesto.rutas_de_busqueda();
+        }
+    }
+    return compilar_archivo(argumentos, salida, error, false, rutas);
 }
 
 /// Compila con carpetas de módulos adicionales (las dependencias del manifiesto).
