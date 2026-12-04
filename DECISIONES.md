@@ -162,8 +162,8 @@ características planificadas.
 | Conectar el repositorio a GitHub y ejecutar la CI (A-07) | — | **hecho**: cinco trabajos en verde |
 | Tabla virtual para toda clase que herede | — | **hecho** (1.0.66) |
 | Fugas de memoria del código generado | — | **hecho** (1.0.64): 0 bytes en 106 casos |
-| Métodos de clase en `nooki documentar` | pequeño | abierto |
-| Manifiesto en `verificar` y `probar` | pequeño | abierto |
+| Métodos de clase en `nooki documentar` | — | **hecho** (1.0.67) |
+| Manifiesto en `verificar` y `probar` | — | **hecho** (1.0.68) |
 | Tipos opcionales (`texto?`): diagnóstico claro, sin soporte real | medio | abierto |
 | LSP: módulos, hover, rename, workspace symbols | medio | abierto |
 | `inseguro` y `asm!` | — | **hecho**: la aritmética deja de comprobarse dentro y `asm!` emite ensamblador (GCC/Clang/MinGW) |

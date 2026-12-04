@@ -1259,7 +1259,8 @@ reales que un desarrollador debe conocer:
 | Métodos/herencia en estructuras | soporte parcial; llamar a un método heredado desde la hija puede generar `NOK6002` | `parser.cpp`, `generador_c.cpp` |
 | `Vector<flotante>` | **funciona** (comprueba `1,5` en la 1.0.66) | `tipo_c()` |
 | Escapes `\n`, `\t`, `\\`, `\"` | **funcionan** (comprobado en la 1.0.66) | `escapar_c()` |
-| `??` y `?.` se parsean pero el backend no los traduce | `NOK6003` | `generador_c.cpp` |
+| `??` | **funciona** (1.0.70) | `generador_c.cpp` |
+| `?.` | `NOK6003` claro; necesita opcionales de estructuras | `generador_c.cpp` |
 | `caracter` y literales `'a'` | lexados, backend no | `NOK6003` |
 | Tipos opcionales | **funcionan** los cuatro: `texto?`, `entero?`, `flotante?`, `booleano?`, con `nulo`, `??` y `== nulo` | `generador_c.cpp`, `verificador` |
 | `?.` (acceso seguro) | `NOK6003` claro; necesita opcionales de estructuras, que no hay | `generador_c.cpp` |
@@ -1270,26 +1271,28 @@ reales que un desarrollador debe conocer:
 | Macros, `async`, `await` | reservadas | lexer |
 | Tiempos de vida completos | hecho (1.0.49) | `variable d: &Clase = &p` con `NOK5007` |
 | ~~Temporales de expresión no se liberan~~ | hecho (1.0.63–1.0.64): la batería está en 0 bytes | generador |
-| `nooki probar`/`verificar` no cargan dependencias del manifiesto | limitación | `cli/proyecto.cpp`, `cli/verificar.cpp` |
-| `nooki documentar` no incluye métodos de clase | limitación | `cli/documentar.cpp` |
+| `nooki probar`/`verificar` y el manifiesto | **hecho** (1.0.68): `buscar_manifiesto()` sube por los padres | `cli/verificar.cpp` |
+| `nooki documentar` y los métodos | **hecho** (1.0.67), y el parser ya marca `publico` en los métodos | `cli/documentar.cpp`, `parser.cpp` |
 | LSP sin módulos, hover, rename ni workspace symbols | limitación | `lsp/servidor.cpp` |
 | UI macOS (sin Cocoa; el enlace añade `-lX11`), PNG, recolocación, cursor | pendiente | `runtime_ui.cpp`, `conductor/compilar.cpp` |
-| 6 códigos NOK sin caso | deuda A-12, con causa escrita para cada uno | `DECISIONES.md` |
+| 5 códigos NOK sin caso (`NOK2001`, `NOK2005`, `NOK3013`, `NOK6001`, `NOK6002`) | deuda A-12; 42 de 47 con caso | `DECISIONES.md` |
 
 ### 11.2 Dónde empezar
 
-Lo que queda, por esfuerzo/beneficio. **Los puntos 1–4 de la lista anterior ya están hechos** (casos de
-diagnóstico, `Caja<texto>` con diagnóstico limpio, escapes, y tiempos de vida), así que la lista es esta:
+Lo que queda, por esfuerzo/beneficio. **Se revisó contra el binario en la 1.0.73**: casi todo lo que había
+aquí está hecho, y esta lista es lo que de verdad falta.
 
-1. Incluir métodos de clase en `nooki documentar` (y su mensaje no debe decir que no hay nada público cuando sí).
-2. Cargar el manifiesto en `verificar` y `probar`.
-3. `?.` (acceso seguro): lo que falta de los opcionales. Necesita opcionales de **estructuras**
-   (`persona?`), que hoy no existen; `??` cubre mientras tanto el caso de «valor o defecto».
-4. LSP: módulos, hover y rename.
-5. **Punteros crudos** `*T` dentro de `inseguro`: el resto de la válvula de escape (`inseguro` y `asm!`
+1. **Punteros crudos** `*T` dentro de `inseguro`: el resto de la válvula de escape (`inseguro` y `asm!`
    ya funcionan). Es lo que falta para el control de hardware de la visión original.
-6. UI: PNG, recolocación y cursor (macOS, aparcado).
-7. Paquetes con manifiesto y registro.
+2. `?.` (acceso seguro): necesita opcionales de **estructuras** (`persona?`), que hoy no existen; `??`
+   cubre mientras tanto el caso de «valor o defecto».
+3. LSP: módulos, hover y rename.
+4. UI: PNG, recolocación y cursor (macOS, aparcado).
+5. Paquetes con manifiesto y registro.
+
+Esta lista se revisó **contra el binario** en la 1.0.73: lo que había antes —casos de diagnóstico,
+`Caja<texto>`, escapes, tiempos de vida, manifiesto en la CLI, métodos en `documentar`, tipos opcionales— ya
+está hecho y no debe volver a esta lista.
 
 ### 11.3 Documentos de referencia
 

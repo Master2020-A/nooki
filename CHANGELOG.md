@@ -3,6 +3,27 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.73] — 2026-12-03
+
+### Sprint 201 — La tabla de deuda, revisada contra el binario (2026-12-03)
+
+Tres veces en esta serie fui a implementar algo que la tabla daba por pendiente y ya estaba. Así que la revisé
+entera, **probando cada fila** con un programa pequeño:
+
+| La tabla decía | Realidad |
+|---|---|
+| `??` no se traduce | **funciona** (1.0.70) |
+| `nulo` sin tipo opcional | **funciona** con los cuatro opcionales |
+| `nooki probar`/`verificar` no cargan el manifiesto | **hecho** (1.0.68) |
+| `nooki documentar` sin métodos | **hecho** (1.0.67) |
+| 6 códigos NOK sin caso | **5**: `NOK2001`, `NOK2005`, `NOK3013`, `NOK6001`, `NOK6002` (42 de 47 con caso) |
+
+Y lo que **sí** es cierto, confirmado con programas que fallan como está escrito: `caracter` y `'a'` (no),
+`interfaz`/`modulo`/`constructor`/`propiedad`/`estatico` (no, `NOK2002`), método heredado en una estructura (falla
+en el C generado), `?.` (no).
+
+La lista de «dónde empezar» queda en cinco puntos de verdad, y los dos primeros son los punteros crudos y `?.`.
+
 ## [1.0.72] — 2026-12-03
 
 ### Sprint 200 — `inseguro` y `asm!` ya estaban (2026-12-03)
