@@ -3,6 +3,30 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.72] — 2026-12-03
+
+### Sprint 200 — `inseguro` y `asm!` ya estaban (2026-12-03)
+
+Iba a implementarlos y me encontré con que **ya funcionan, con casos**:
+
+- `0048-inseguro`: dentro de `inseguro { }` la aritmética **deja de comprobarse**; `9223372036854775807 + 1`
+  se envuelve en vez de detener el programa.
+- `0018-asm-fuera-de-inseguro`: `asm!` fuera de `inseguro` es un error.
+- `asm!("nop")` emite `__asm__ __volatile__("nop");` en GCC, Clang y MinGW, y un `#error` claro en los demás.
+
+La tabla de deuda decía «`inseguro` y `asm!` | grande | abierto». **Era falso**, y es la tercera entrada obsoleta
+que encuentro en esta serie.
+
+### Lo que sí falta: punteros crudos
+
+```nooki
+variable p: *entero = &x   // NOK3003: no existe ningún tipo «*entero»
+```
+
+La especificación dice que `*T` es el tipo de puntero crudo «solo en `inseguro`». Hoy **no existe**, ni dentro ni
+fuera. Es lo único que queda de la válvula de escape, y ahora está anotado como tal en vez de mezclado con
+`inseguro`/`asm!`.
+
 ## [1.0.71] — 2026-12-03
 
 ### Sprint 199 — Los cuatro opcionales primitivos (2026-12-03)

@@ -1264,6 +1264,8 @@ reales que un desarrollador debe conocer:
 | Tipos opcionales | **funcionan** los cuatro: `texto?`, `entero?`, `flotante?`, `booleano?`, con `nulo`, `??` y `== nulo` | `generador_c.cpp`, `verificador` |
 | `?.` (acceso seguro) | `NOK6003` claro; necesita opcionales de estructuras, que no hay | `generador_c.cpp` |
 | `tipo`, `interfaz`, `modulo`, `importar`, `exportar`, `implementar` | reservadas, sin parser | `parser.cpp` |
+| `inseguro` y `asm!` | **funcionan** (casos `0048` y `0018`): dentro de `inseguro` la aritmética no se comprueba y `asm!` emite ensamblador en GCC/Clang/MinGW | `generador_c.cpp` |
+| Punteros crudos `*T` | `NOK3003`: no existen, ni dentro de `inseguro` | `verificaciones.cpp` |
 | `constructor`, `destructor`, `propiedad`, `estatico` | reservadas, sin parser | `parser.cpp` |
 | Macros, `async`, `await` | reservadas | lexer |
 | Tiempos de vida completos | hecho (1.0.49) | `variable d: &Clase = &p` con `NOK5007` |
@@ -1284,7 +1286,8 @@ diagnóstico, `Caja<texto>` con diagnóstico limpio, escapes, y tiempos de vida)
 3. `?.` (acceso seguro): lo que falta de los opcionales. Necesita opcionales de **estructuras**
    (`persona?`), que hoy no existen; `??` cubre mientras tanto el caso de «valor o defecto».
 4. LSP: módulos, hover y rename.
-5. `inseguro` y `asm!`: el control de hardware de la visión original.
+5. **Punteros crudos** `*T` dentro de `inseguro`: el resto de la válvula de escape (`inseguro` y `asm!`
+   ya funcionan). Es lo que falta para el control de hardware de la visión original.
 6. UI: PNG, recolocación y cursor (macOS, aparcado).
 7. Paquetes con manifiesto y registro.
 
