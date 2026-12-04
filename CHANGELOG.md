@@ -3,6 +3,37 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.74] — 2026-12-03
+
+### Sprint 202 — El control de hardware ya estaba (2026-12-03)
+
+Iba a implementar los punteros crudos `*T` y el caso `0086-punteros` ya los cubre con otra forma:
+
+```nooki
+inseguro {
+    variable p = reservar(64)
+    escribir_en(p, 0, 42)
+    escribir_flotante_en(p, 16, 2.5)
+    variable posicion = direccion_de(p)
+    variable q = desde_direccion(posicion)
+    escribir_en(q, 0, 1)        // y se ve por la otra referencia
+}
+```
+
+Reservar memoria, escribir y leer enteros y flotantes por desplazamiento, tomar la dirección y volver a usarla con
+**aritmética de punteros real**. Eso es el control de hardware que prometía la visión del proyecto, y está hecho y
+probado desde antes de la 1.0.0.
+
+Lo que falta es **azúcar sintáctico**: escribir `*entero` en vez de `Puntero`. No una capacidad.
+
+### Cuarta corrección de la misma tabla
+
+Van cuatro: los escapes, `Vector<flotante>`, `inseguro`/`asm!` y ahora los punteros. La tabla se escribió en la
+1.0.0 y nunca se revisó; la auditoría del sprint anterior la arregló a medias y **me quedé corto** en esta fila
+porque leí «punteros crudos `*T`» y asumí que no había memoria manual.
+
+La lista real queda en cinco puntos, y el primero ya no es de hardware.
+
 ## [1.0.73] — 2026-12-03
 
 ### Sprint 201 — La tabla de deuda, revisada contra el binario (2026-12-03)

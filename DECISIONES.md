@@ -167,7 +167,8 @@ características planificadas.
 | Tipos opcionales (`texto?`): diagnóstico claro, sin soporte real | medio | abierto |
 | LSP: módulos, hover, rename, workspace symbols | medio | abierto |
 | `inseguro` y `asm!` | — | **hecho**: la aritmética deja de comprobarse dentro y `asm!` emite ensamblador (GCC/Clang/MinGW) |
-| **Punteros crudos `*T`** dentro de `inseguro` | grande | abierto: es lo que falta del «control de hardware» |
+| Memoria manual (`Puntero`, `reservar`, `leer_en`, `escribir_en`) | — | **hecho** (caso `0086-punteros`): control de hardware real |
+| Azúcar `*T` para punteros tipados | pequeño | abierto: sintaxis, no capacidad |
 | **Bibliotecas de IA** | grande | **parcial**: `tensor` (matrices de enteros), `autograd`, `redes` y `tabla` existen y funcionan; falta flotante y el alcance de pandas |
 | **Interfaz gráfica nativa** | grande | **parcial**: `ventana`, `imagenes` y `sonido` en Windows y Linux; falta PNG, recolocación y cursor. macOS, aparcado |
 

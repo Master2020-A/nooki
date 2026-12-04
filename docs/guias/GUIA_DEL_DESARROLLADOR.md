@@ -1266,7 +1266,8 @@ reales que un desarrollador debe conocer:
 | `?.` (acceso seguro) | `NOK6003` claro; necesita opcionales de estructuras, que no hay | `generador_c.cpp` |
 | `tipo`, `interfaz`, `modulo`, `importar`, `exportar`, `implementar` | reservadas, sin parser | `parser.cpp` |
 | `inseguro` y `asm!` | **funcionan** (casos `0048` y `0018`): dentro de `inseguro` la aritmética no se comprueba y `asm!` emite ensamblador en GCC/Clang/MinGW | `generador_c.cpp` |
-| Punteros crudos `*T` | `NOK3003`: no existen, ni dentro de `inseguro` | `verificaciones.cpp` |
+| Memoria manual | **funciona** (caso `0086-punteros`): `Puntero` con `reservar`, `leer_en`, `escribir_en`, `direccion_de`, `desde_direccion` | `generador_c.cpp` |
+| Azúcar `*T` para punteros tipados | `NOK3003`: no existe; la capacidad ya está en `Puntero` | `verificaciones.cpp` |
 | `constructor`, `destructor`, `propiedad`, `estatico` | reservadas, sin parser | `parser.cpp` |
 | Macros, `async`, `await` | reservadas | lexer |
 | Tiempos de vida completos | hecho (1.0.49) | `variable d: &Clase = &p` con `NOK5007` |
@@ -1282,10 +1283,10 @@ reales que un desarrollador debe conocer:
 Lo que queda, por esfuerzo/beneficio. **Se revisó contra el binario en la 1.0.73**: casi todo lo que había
 aquí está hecho, y esta lista es lo que de verdad falta.
 
-1. **Punteros crudos** `*T` dentro de `inseguro`: el resto de la válvula de escape (`inseguro` y `asm!`
-   ya funcionan). Es lo que falta para el control de hardware de la visión original.
-2. `?.` (acceso seguro): necesita opcionales de **estructuras** (`persona?`), que hoy no existen; `??`
+1. `?.` (acceso seguro): necesita opcionales de **estructuras** (`persona?`), que hoy no existen; `??`
    cubre mientras tanto el caso de «valor o defecto».
+2. Azúcar `*T` para punteros tipados: la **capacidad** de memoria manual ya está en `Puntero` (caso
+   `0086-punteros`); esto sería sintaxis, no una función que falte.
 3. LSP: módulos, hover y rename.
 4. UI: PNG, recolocación y cursor (macOS, aparcado).
 5. Paquetes con manifiesto y registro.
