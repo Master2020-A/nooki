@@ -1287,6 +1287,10 @@ aquí está hecho, y esta lista es lo que de verdad falta.
    cubre mientras tanto el caso de «valor o defecto».
 2. Azúcar `*T` para punteros tipados: la **capacidad** de memoria manual ya está en `Puntero` (caso
    `0086-punteros`); esto sería sintaxis, no una función que falte.
+   > **Intento de `?.` (1.0.75):** el opcional por estructura (`typedef { int hay; nooki_persona valor; }`)
+   > y el ternario de `p?.campo` funcionan; lo que no llega es el **tipo** de `p?.campo` al manejador de
+   > `imprimir`, que sospecha de una segunda función de tipos (`tipo_de` frente a `tipo_c_de`). Antes de
+   > reintentarlo, comprobar cuál de las dos consulta el generador al elegir cómo imprimir.
 3. LSP: módulos, hover y rename.
 4. UI: PNG, recolocación y cursor (macOS, aparcado).
 5. Paquetes con manifiesto y registro.

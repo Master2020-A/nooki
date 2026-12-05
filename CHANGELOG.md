@@ -3,6 +3,25 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.75] — 2026-12-05
+
+### Sprint 203 — `?.`: dos tercios, y el tercero identificado (2026-12-05)
+
+El intento de `?.` avanzó dos de sus tres piezas:
+
+1. **Opcional por estructura**: `persona?` ya tiene representación (`typedef { int hay; nooki_persona valor; }`),
+   emitida para cada estructura declarada.
+2. **La expresión**: `p?.campo` se emite como un ternario que devuelve el opcional del campo,
+   `(p.hay ? (nooki_opcional_entero){ 1, p.valor.edad } : (nooki_opcional_entero){ 0 })`, con copia cuando el
+   campo es un texto.
+
+Lo que falló: el **tipo** de `p?.campo` no llega al manejador de `imprimir`, que se queja de que no sabe imprimir
+el valor. La sospecha es que hay **dos funciones de tipos** en el generador (`tipo_de` y `tipo_c_de`) y la que
+consulta el `imprimir` no es la que amplié.
+
+Revertido, con la pista escrita en la guía. Es la misma clase de problema que la tabla virtual y los opcionales:
+el generador decide el tipo en más de un sitio, y hay que tocar **todos**.
+
 ## [1.0.74] — 2026-12-03
 
 ### Sprint 202 — El control de hardware ya estaba (2026-12-03)
