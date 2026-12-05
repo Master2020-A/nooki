@@ -454,6 +454,26 @@ clave; `f() + "x"` suelta el temporal; los ayudantes `_copiar`/`_soltar` de una 
 (`copias_emitidas_`, `soltar_de_estructura_`); devolver una estructura por valor es dueño nuevo; y un temporal
 prestado (`&f()`) tiene nombre propio por sentencia y se libera al final.
 
+## Las cinco funciones de tipo del generador
+
+El generador decide tipos en **cinco** sitios, y confundirlos ha costado tres intentos fallidos (tabla virtual,
+opcionales, `?.`). Este es el mapa, sacado del código:
+
+| función | qué recibe | qué devuelve | quién la usa |
+|---|---|---|---|
+| `tipo_de(Expresion)` | un nodo del AST | el tipo **C** de esa expresión (`long long`, `nooki_texto`, `nooki_opcional_entero`…) | **83 sitios**, entre ellos el despacho de `imprimir` |
+| `tipo_declarado_c(string_view)` | un tipo **escrito** por el usuario (`texto?`, `&persona`, `Caja<entero>`) | el tipo C correspondiente | 40 sitios: declaraciones, parámetros, devoluciones |
+| `tipo_de_parametro_c(string_view)` | un tipo escrito, en posición de parámetro | como el anterior, con los ajustes de paso | 15 sitios |
+| `tipo_c(string_view)` | un tipo escrito, en la **tabla del runtime** | el tipo C del runtime | 5 sitios |
+| `tipo_estructura(string_view)` | un nombre de tipo declarado | su nombre en C (`nooki_persona`) | 18 sitios |
+
+**Regla práctica:** si un tipo nuevo viene del **usuario** (una anotación), hay que tocar `tipo_declarado_c`; si
+viene de una **expresión**, `tipo_de`. Casi siempre hay que tocar las dos, porque el valor nace en una y se usa en
+la otra.
+
+**El despacho de `imprimir`** consulta `tipo_de` (línea ~7192) y solo reconoce `nooki_texto`, `long long`, `int` y
+`double`: cualquier tipo nuevo que quiera imprimirse pasa por ahí.
+
 ## Arreglado: `insertar` copia, así que no se vacía el origen
 
 Tras `mapa.insertar(clave, valor)` el generador vaciaba la clave (`.datos = NULL`, `.largo = 0`, `.propio = 0`)
@@ -1287,10 +1307,12 @@ aquí está hecho, y esta lista es lo que de verdad falta.
    cubre mientras tanto el caso de «valor o defecto».
 2. Azúcar `*T` para punteros tipados: la **capacidad** de memoria manual ya está en `Puntero` (caso
    `0086-punteros`); esto sería sintaxis, no una función que falte.
-   > **Intento de `?.` (1.0.75):** el opcional por estructura (`typedef { int hay; nooki_persona valor; }`)
-   > y el ternario de `p?.campo` funcionan; lo que no llega es el **tipo** de `p?.campo` al manejador de
-   > `imprimir`, que sospecha de una segunda función de tipos (`tipo_de` frente a `tipo_c_de`). Antes de
-   > reintentarlo, comprobar cuál de las dos consulta el generador al elegir cómo imprimir.
+   > **Intentos de `?.` (1.0.75 y 1.0.76):** con el mapa de tipos delante se hizo la mitad más, y sigue sin
+   > cerrar. Lo que ya está claro: (1) el `typedef` del opcional por estructura; (2) el ternario que emite
+   > `p?.campo`; (3) `MiembroOpcional` tiene que enrutarse a `miembro()` en el despachador de expresiones, no solo
+   > existir como caso de tipo. Lo que queda: el tipo que **deduce** una declaración sin anotación
+   > (`variable e = p?.campo`) no es el que luego ve `??`, así que `imprimir(e ?? 7)` no encuentra cómo imprimir.
+   > Antes de seguir: volcar el C de una declaración de ese tipo y mirar qué `tipo_de` devuelve en cada paso.
 3. LSP: módulos, hover y rename.
 4. UI: PNG, recolocación y cursor (macOS, aparcado).
 5. Paquetes con manifiesto y registro.

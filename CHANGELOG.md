@@ -3,6 +3,32 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.76] — 2026-12-05
+
+### Sprint 204 — El mapa de las funciones de tipo (2026-12-05)
+
+Antes de reintentar `?.` hice lo que debí hacer hace tres sesiones: **mapear** cómo decide el generador los tipos.
+Son **cinco** funciones, y confundirlas ha costado tres intentos fallidos.
+
+| función | qué recibe | quién la usa |
+|---|---|---|
+| `tipo_de(Expresion)` | un nodo del AST | **83 sitios**, entre ellos el despacho de `imprimir` |
+| `tipo_declarado_c(string_view)` | un tipo **escrito** (`texto?`, `&persona`) | 40 sitios: declaraciones, parámetros, devoluciones |
+| `tipo_de_parametro_c(string_view)` | un tipo escrito, en posición de parámetro | 15 sitios |
+| `tipo_c(string_view)` | un tipo escrito, en la tabla del runtime | 5 sitios |
+| `tipo_estructura(string_view)` | un nombre declarado | 18 sitios |
+
+**Regla:** si el tipo viene del **usuario** (anotación), es `tipo_declarado_c`; si viene de una **expresión**, es
+`tipo_de`. Casi siempre hay que tocar las dos.
+
+### `?.`: la mitad que faltaba, y el punto exacto donde se atasca
+
+Con el mapa se avanzó una pieza más: `MiembroOpcional` hay que **enrutarlo a `miembro()`** en el despachador de
+expresiones, no solo añadirlo como caso de tipo.
+
+Lo que sigue trabando: el tipo que **deduce** una declaración sin anotación (`variable e = p?.campo`) no es el que
+luego ve `??`, así que `imprimir(e ?? 7)` no encuentra cómo imprimir. Revertido, con el punto exacto escrito.
+
 ## [1.0.75] — 2026-12-05
 
 ### Sprint 203 — `?.`: dos tercios, y el tercero identificado (2026-12-05)
