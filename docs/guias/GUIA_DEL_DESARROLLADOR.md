@@ -1307,12 +1307,16 @@ aquí está hecho, y esta lista es lo que de verdad falta.
    cubre mientras tanto el caso de «valor o defecto».
 2. Azúcar `*T` para punteros tipados: la **capacidad** de memoria manual ya está en `Puntero` (caso
    `0086-punteros`); esto sería sintaxis, no una función que falte.
-   > **Intentos de `?.` (1.0.75 y 1.0.76):** con el mapa de tipos delante se hizo la mitad más, y sigue sin
-   > cerrar. Lo que ya está claro: (1) el `typedef` del opcional por estructura; (2) el ternario que emite
-   > `p?.campo`; (3) `MiembroOpcional` tiene que enrutarse a `miembro()` en el despachador de expresiones, no solo
-   > existir como caso de tipo. Lo que queda: el tipo que **deduce** una declaración sin anotación
-   > (`variable e = p?.campo`) no es el que luego ve `??`, así que `imprimir(e ?? 7)` no encuentra cómo imprimir.
-   > Antes de seguir: volcar el C de una declaración de ese tipo y mirar qué `tipo_de` devuelve en cada paso.
+   > **Intentos de `?.` (1.0.75, 1.0.76 y 1.0.77):** tres intentos, y cada uno dejó una pieza. Lo que ya está
+   > resuelto y comprobado: (1) el `typedef` del opcional por estructura; (2) el ternario que emite `p?.campo`;
+   > (3) `MiembroOpcional` hay que enrutarlo a `miembro()`; (4) el tipo del campo sale de `campos_planos_` y hay
+   > que traducir los tipos C a su opcional (`long long` → `nooki_opcional_entero`, no `nooki_opcional_long long`).
+   > Con esas cuatro, el caso `0086`-style de `p?.edad ?? 0` y `p?.nombre ?? "x"` ya funcionaba.
+   >
+   > Lo que falta, y es lo último: el opcional de una **estructura con texto** tiene que liberar su valor
+   > (`nooki_opcional_ficha_soltar`), y ese `_soltar` se define **después** del `typedef` del opcional, así que hay
+   > que **declararlo delante** (`static void nooki_ficha_soltar(nooki_ficha* valor);`) — sin eso, el C no compila
+   > en `0089`, `0105`, `0113` y `0115`. Y las clases y las enumeraciones no llevan opcional.
 3. LSP: módulos, hover y rename.
 4. UI: PNG, recolocación y cursor (macOS, aparcado).
 5. Paquetes con manifiesto y registro.

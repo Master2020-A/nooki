@@ -3,6 +3,39 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.77] — 2026-12-05
+
+### Sprint 205 — `?.` funcionó, y luego se paró en el `_soltar` (2026-12-05)
+
+Con el mapa de tipos delante y el volcado del C de una declaración inferida, `?.` **funcionó**:
+
+```
+variable ana: persona? = persona { edad: 30 }
+imprimir(ana?.edad ?? 0)                  // 30
+imprimir(ana?.nombre ?? "sin nombre")     // Ana
+imprimir(nadie?.nombre ?? "sin nombre")   // sin nombre
+si (nadie?.edad == nulo) { ... }          // no hay edad
+```
+
+Cuatro piezas eran necesarias, y esta vez salieron todas:
+
+1. El `typedef` del opcional por estructura.
+2. El ternario que emite `p?.campo`.
+3. Enrutar `MiembroOpcional` a `miembro()` en el despachador de expresiones.
+4. **La que faltaba desde el principio:** traducir el tipo C del campo a su opcional —
+   `long long` → `nooki_opcional_entero`, no `nooki_opcional_long long`. Sin eso, el C generado era inválido y el
+   diagnóstico culpaba a `imprimir`.
+
+### Y dónde se paró
+
+Con texto de por medio queda un liberable: el opcional de una estructura con `texto` debe soltar su valor, y su
+`_soltar` se define **después** del `typedef` del opcional. Hace falta una **declaración adelantada**
+(`static void nooki_ficha_soltar(nooki_ficha* valor);`); sin ella el C no compila en `0089`, `0105`, `0113` y
+`0115`. Además, las clases y las enumeraciones no deben llevar opcional.
+
+Revertido al estado de la 1.0.76, con todo eso escrito. Es la tercera reversión de `?.`, pero ya no queda
+ninguna pieza por descubrir: queda una declaración adelantada y un filtro.
+
 ## [1.0.76] — 2026-12-05
 
 ### Sprint 204 — El mapa de las funciones de tipo (2026-12-05)
