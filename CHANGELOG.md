@@ -3,6 +3,38 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.78] — 2026-12-05
+
+### Sprint 206 — `?.` hecho (2026-12-05)
+
+```nooki
+estructura persona {
+    publico nombre: texto
+    publico edad: entero
+}
+
+variable nadie: persona? = nulo
+variable ana: persona? = persona { nombre: "Ana" + "", edad: 30 }
+
+imprimir(nadie?.edad ?? 0)                // 0
+imprimir(ana?.edad ?? 0)                  // 30
+imprimir(ana?.nombre ?? "sin nombre")     // Ana
+si (nadie?.edad == nulo) { ... }          // no hay edad
+```
+
+**Seis piezas**, y las dos que faltaban eran las que la sesión anterior dejó escritas: la **declaración
+adelantada** del `_soltar` de la estructura (para que el opcional pueda liberar su valor) y la **guarda de
+propiedad** que solo incluye los opcionales con memoria de verdad —texto y estructuras con dueño, **no** los
+numéricos, que no tienen nada que liberar.
+
+Caso nuevo `0130-acceso-opcional`. **Batería: 108 casos, 0 bytes.**
+
+### El patrón, una vez más
+
+La guarda de propiedad (`emitir_declaracion`) ha sido el tropiezo en **cuatro** funciones distintas: la tabla
+virtual, los opcionales, el `?.` y otra vez el `?.`. Siempre lo mismo: el tipo nuevo no estaba en la condición de
+entrada, o su rama se añadía antes de la cadena que la sobrescribe.
+
 ## [1.0.77] — 2026-12-05
 
 ### Sprint 205 — `?.` funcionó, y luego se paró en el `_soltar` (2026-12-05)

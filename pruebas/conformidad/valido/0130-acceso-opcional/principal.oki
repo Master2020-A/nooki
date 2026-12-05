@@ -1,0 +1,26 @@
+// `?.`: acceso a un campo de un opcional de estructura.
+//
+// `p?.campo` da el opcional del campo: «hay» solo si `p` lo tenía. Se combina con
+// `??` para el valor por defecto, y con `== nulo` para preguntar si está.
+estructura persona {
+    publico nombre: texto
+    publico edad: entero
+}
+
+funcion principal() -> entero {
+    variable nadie: persona? = nulo
+    variable ana: persona? = persona { nombre: "Ana" + "", edad: 30 }
+
+    imprimir(nadie?.edad ?? 0)
+    imprimir(ana?.edad ?? 0)
+    imprimir(ana?.nombre ?? "sin nombre")
+    imprimir(nadie?.nombre ?? "sin nombre")
+
+    si (nadie?.edad == nulo) {
+        imprimir("no hay edad")
+    }
+    si (ana?.edad != nulo) {
+        imprimir("si hay edad")
+    }
+    retornar 0
+}

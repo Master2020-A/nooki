@@ -3395,6 +3395,32 @@ private:
             }
             salida_ << "} " << nombre_c << ";\n\n";
 
+            // El opcional de esta estructura: `persona?`. Solo para estructuras con
+            // campos: las enumeraciones y las clases tienen otra representación.
+            if (campos_planos_.count(nombre_c) != 0 && !definicion.es_clase) {
+                const std::string base_opcional =
+                    nombre_c.rfind("nooki_", 0) == 0 ? nombre_c.substr(6) : nombre_c;
+                const bool con_dueno = es_estructura_con_dueno(nombre_c);
+                if (con_dueno) {
+                    // Su `_soltar` se define más abajo: se declara delante.
+                    salida_ << "static void " << nombre_c << "_soltar(" << nombre_c
+                            << "* valor);\n";
+                }
+                salida_ << "typedef struct {\n"
+                        << "    int hay;\n"
+                        << "    " << nombre_c << " valor;\n"
+                        << "} nooki_opcional_" << base_opcional << ";\n\n";
+                if (con_dueno) {
+                    salida_ << "static void nooki_opcional_" << base_opcional
+                            << "_soltar(nooki_opcional_" << base_opcional << "* a) {\n"
+                            << "    if (a->hay) {\n"
+                            << "        " << nombre_c << "_soltar(&a->valor);\n"
+                            << "    }\n"
+                            << "    a->hay = 0;\n"
+                            << "}\n\n";
+                }
+            }
+
             // Una estructura con campos con dueño sabe liberarse (al salir de su
             // ámbito) y copiarse (al devolverse por valor). Cada ayudante se emite
             // una sola vez: el de copia puede haberlo emitido ya `emitir_copia_de`
@@ -5407,6 +5433,9 @@ private:
              sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion);
         if (tipo == "nooki_caja" || tipo == "nooki_texto" || tipo.rfind("nooki_vector_", 0) == 0 ||
             tipo.rfind("nooki_mapa_", 0) == 0 || tipo == "nooki_opcional_texto" ||
+            (tipo.rfind("nooki_opcional_", 0) == 0 &&
+             es_estructura_con_dueno("nooki_" +
+                                     tipo.substr(std::string("nooki_opcional_").size()))) ||
             compuesto_fresco || referencia_de_clase || resultado_fresco) {
             // Asignar un valor con dueño transfiere la propiedad: el origen queda vacío.
             if (sentencia.expresion->tipo == sintactico::TipoExpresion::Identificador) {
@@ -5463,6 +5492,12 @@ private:
             // final para que no lo pise la cadena de arriba.
             if (tipo == "nooki_opcional_texto") {
                 liberar = "nooki_opcional_texto_soltar";
+            } else if (tipo.rfind("nooki_opcional_", 0) == 0) {
+                // El opcional de una estructura con dueño libera su valor.
+                const std::string base = tipo.substr(std::string("nooki_opcional_").size());
+                if (es_estructura_con_dueno("nooki_" + base)) {
+                    liberar = tipo + "_soltar";
+                }
             }
             registrar_liberable(sentencia.nombre, std::move(liberar), referencia_de_clase);
         }
@@ -6058,6 +6093,25 @@ private:
             }
             return "long long";
         }
+        case TipoExpresion::MiembroOpcional: {
+            // `p?.campo` con `p: persona?` es el opcional del campo.
+            if (expresion.izquierda) {
+                const std::string tipo_objeto = tipo_de(*expresion.izquierda);
+                if (tipo_objeto.rfind("nooki_opcional_", 0) == 0) {
+                    const std::string base =
+                        tipo_objeto.substr(std::string("nooki_opcional_").size());
+                    if (const auto planos = campos_planos_.find("nooki_" + base);
+                        planos != campos_planos_.end()) {
+                        for (const auto& [campo, suyo] : planos->second) {
+                            if (campo == expresion.anotacion) {
+                                return opcional_de_c(suyo);
+                            }
+                        }
+                    }
+                }
+            }
+            return "long long";
+        }
         case TipoExpresion::Binaria: {
             const std::string_view operador = expresion.lexema;
             // `t ?? otro` da el tipo de dentro del opcional.
@@ -6229,6 +6283,7 @@ private:
         case TipoExpresion::Este:
             return "(*este)";
         case TipoExpresion::Miembro:
+        case TipoExpresion::MiembroOpcional:
             return miembro(nodo);
         case TipoExpresion::Unaria:
             return unaria(nodo);
@@ -6465,10 +6520,52 @@ private:
         return {};
     }
 
+    /// Nombre del opcional para un tipo C: `long long` → `nooki_opcional_entero`.
+    static std::string opcional_de_c(const std::string& tipo) {
+        if (tipo == "long long") {
+            return "nooki_opcional_entero";
+        }
+        if (tipo == "double") {
+            return "nooki_opcional_flotante";
+        }
+        if (tipo == "int") {
+            return "nooki_opcional_booleano";
+        }
+        if (tipo == "nooki_texto") {
+            return "nooki_opcional_texto";
+        }
+        return "nooki_opcional_" + (tipo.rfind("nooki_", 0) == 0 ? tipo.substr(6) : tipo);
+    }
+
     std::string miembro(const sintactico::Expresion& nodo) {
         if (!nodo.izquierda) {
             no_soportado("un acceso a miembro sin objeto");
             return "0";
+        }
+        // `p?.campo` con `p: persona?`: el opcional del campo, «hay» solo si `p` lo
+        // tenía. Es un ternario, así que `p` se evalúa dos veces: se limita a nombres
+        // y a campos para no ejecutar nada dos veces. El texto es una vista: su dueño
+        // es `p`, y `??` copia cuando hay que quedárselo.
+        if (nodo.tipo == sintactico::TipoExpresion::MiembroOpcional) {
+            const std::string tipo_objeto = tipo_de(*nodo.izquierda);
+            if (tipo_objeto.rfind("nooki_opcional_", 0) == 0 &&
+                (nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador ||
+                 nodo.izquierda->tipo == sintactico::TipoExpresion::Miembro)) {
+                const std::string base = tipo_objeto.substr(std::string("nooki_opcional_").size());
+                if (const auto planos = campos_planos_.find("nooki_" + base);
+                    planos != campos_planos_.end()) {
+                    for (const auto& [campo, suyo] : planos->second) {
+                        if (campo != nodo.anotacion) {
+                            continue;
+                        }
+                        const std::string opcional = opcional_de_c(suyo);
+                        const std::string objeto = expresion(*nodo.izquierda);
+                        return "(" + objeto + ".hay ? (" + opcional + "){ 1, " + objeto +
+                               ".valor." + std::string(nodo.anotacion) + " } : (" + opcional +
+                               "){ 0 })";
+                    }
+                }
+            }
         }
         if (nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador) {
             const auto enumeracion = enumeraciones_.find(std::string(nodo.izquierda->lexema));

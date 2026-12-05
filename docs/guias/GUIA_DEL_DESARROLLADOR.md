@@ -1280,7 +1280,7 @@ reales que un desarrollador debe conocer:
 | `Vector<flotante>` | **funciona** (comprueba `1,5` en la 1.0.66) | `tipo_c()` |
 | Escapes `\n`, `\t`, `\\`, `\"` | **funcionan** (comprobado en la 1.0.66) | `escapar_c()` |
 | `??` | **funciona** (1.0.70) | `generador_c.cpp` |
-| `?.` | `NOK6003` claro; necesita opcionales de estructuras | `generador_c.cpp` |
+| `?.` | **funciona** (1.0.78) sobre opcionales de estructura, con `??` y `== nulo` | `generador_c.cpp` |
 | `caracter` y literales `'a'` | lexados, backend no | `NOK6003` |
 | Tipos opcionales | **funcionan** los cuatro: `texto?`, `entero?`, `flotante?`, `booleano?`, con `nulo`, `??` y `== nulo` | `generador_c.cpp`, `verificador` |
 | `?.` (acceso seguro) | `NOK6003` claro; necesita opcionales de estructuras, que no hay | `generador_c.cpp` |
@@ -1307,19 +1307,11 @@ aquí está hecho, y esta lista es lo que de verdad falta.
    cubre mientras tanto el caso de «valor o defecto».
 2. Azúcar `*T` para punteros tipados: la **capacidad** de memoria manual ya está en `Puntero` (caso
    `0086-punteros`); esto sería sintaxis, no una función que falte.
-   > **Intentos de `?.` (1.0.75, 1.0.76 y 1.0.77):** tres intentos, y cada uno dejó una pieza. Lo que ya está
-   > resuelto y comprobado: (1) el `typedef` del opcional por estructura; (2) el ternario que emite `p?.campo`;
-   > (3) `MiembroOpcional` hay que enrutarlo a `miembro()`; (4) el tipo del campo sale de `campos_planos_` y hay
-   > que traducir los tipos C a su opcional (`long long` → `nooki_opcional_entero`, no `nooki_opcional_long long`).
-   > Con esas cuatro, el caso `0086`-style de `p?.edad ?? 0` y `p?.nombre ?? "x"` ya funcionaba.
-   >
-   > Lo que falta, y es lo último: el opcional de una **estructura con texto** tiene que liberar su valor
-   > (`nooki_opcional_ficha_soltar`), y ese `_soltar` se define **después** del `typedef` del opcional, así que hay
-   > que **declararlo delante** (`static void nooki_ficha_soltar(nooki_ficha* valor);`) — sin eso, el C no compila
-   > en `0089`, `0105`, `0113` y `0115`. Y las clases y las enumeraciones no llevan opcional.
-3. LSP: módulos, hover y rename.
-4. UI: PNG, recolocación y cursor (macOS, aparcado).
-5. Paquetes con manifiesto y registro.
+   > **`?.` está hecho (1.0.78).** Tres intentos y seis piezas: el `typedef` del opcional por
+> estructura, el ternario de `p?.campo`, enrutar `MiembroOpcional` a `miembro()`, traducir el tipo C del
+> campo a su opcional (`long long` → `nooki_opcional_entero`), la **declaración adelantada** del `_soltar`
+> de la estructura, y la guarda de propiedad que solo incluye los opcionales que de verdad tienen memoria
+> (texto y estructuras con dueño, no los numéricos).
 
 Esta lista se revisó **contra el binario** en la 1.0.73: lo que había antes —casos de diagnóstico,
 `Caja<texto>`, escapes, tiempos de vida, manifiesto en la CLI, métodos en `documentar`, tipos opcionales— ya
