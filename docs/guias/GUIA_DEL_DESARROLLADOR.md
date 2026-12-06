@@ -1285,7 +1285,9 @@ reales que un desarrollador debe conocer:
 | Tipos opcionales | **funcionan** los cuatro: `texto?`, `entero?`, `flotante?`, `booleano?`, con `nulo`, `??` y `== nulo` | `generador_c.cpp`, `verificador` |
 | `?.` (acceso seguro) | `NOK6003` claro; necesita opcionales de estructuras, que no hay | `generador_c.cpp` |
 | `interfaz` | **funciona** (1.0.79): sinónimo de `rasgo` (ADR-013) | `parser.cpp` |
-| `tipo`, `modulo`, `importar`, `exportar`, `implementar` | reservadas, sin parser | `parser.cpp` |
+| `importar` | **funciona** (1.0.80): como `usar`, con `modulo.{a, b}`; `como` da `NOK2004` claro | `parser.cpp` |
+| `exportar` | **funciona** (1.0.80): forma de la especificación para `publico` | `parser.cpp` |
+| `tipo`, `modulo`, `implementar` | reservadas, sin parser | `parser.cpp` |
 | `inseguro` y `asm!` | **funcionan** (casos `0048` y `0018`): dentro de `inseguro` la aritmética no se comprueba y `asm!` emite ensamblador en GCC/Clang/MinGW | `generador_c.cpp` |
 | Memoria manual | **funciona** (caso `0086-punteros`): `Puntero` con `reservar`, `leer_en`, `escribir_en`, `direccion_de`, `desde_direccion` | `generador_c.cpp` |
 | Azúcar `*T` para punteros tipados | `NOK3003`: no existe; la capacidad ya está en `Puntero` | `verificaciones.cpp` |

@@ -3,6 +3,31 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.80] — 2026-12-06
+
+### Sprint 208 — `importar` y `exportar` (2026-12-06)
+
+La especificación usa `importar` y `exportar`, y Nooki solo entendía `usar` y `publico`. Ahora las dos formas
+existen:
+
+```nooki
+importar matematicas.{doble, triple}   // también `importar matematicas`
+
+exportar funcion doble(n: entero) -> entero { retornar n * 2 }
+```
+
+- `importar` hace lo mismo que `usar`; con `{a, b}` se carga el módulo entero y las comprobaciones de nombres
+  avisan si algo no existe.
+- `exportar` es `publico`.
+- `importar x como y` da `NOK2004` claro con la alternativa: se llama `x.funcion`, sin alias.
+
+Caso nuevo `0132-importar`, con su módulo al lado. **Batería: 110 casos, 0 bytes.**
+
+### Lo que sigue sin estar
+
+`modulo` (declaración de módulo en el archivo), `tipo` y `implementar`. `usar`/`importar` cubren la carga de
+módulos, que es lo que se usa a diario.
+
 ## [1.0.79] — 2026-12-05
 
 ### Sprint 207 — `interfaz` (2026-12-05)

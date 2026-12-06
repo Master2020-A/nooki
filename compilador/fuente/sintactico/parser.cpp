@@ -168,18 +168,51 @@ Programa Parser::analizar() {
         if (token.es(TipoToken::FinDeArchivo)) {
             break;
         }
-        if (token.es(TipoToken::PalabraClave) && token.lexema == "usar") {
+        // `usar` e `importar` hacen lo mismo; `importar` es la forma que describe
+        // la especificación y admite `modulo.{a, b}`.
+        if (token.es(TipoToken::PalabraClave) &&
+            (token.lexema == "usar" || token.lexema == "importar")) {
             avanzar();
             if (const Token& modulo = actual(); modulo.es(TipoToken::Identificador)) {
                 programa.usos.push_back(modulo.lexema);
                 avanzar();
+                // `importar modulo.{a, b}`: se carga el módulo entero y las
+                // comprobaciones de nombres avisan si algo no existe.
+                if (actual().lexema == ".") {
+                    avanzar();
+                    if (actual().lexema == "{") {
+                        int profundidad = 0;
+                        while (!actual().es(TipoToken::FinDeArchivo)) {
+                            if (actual().lexema == "{") {
+                                ++profundidad;
+                            } else if (actual().lexema == "}") {
+                                --profundidad;
+                            }
+                            avanzar();
+                            if (profundidad == 0) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                // `importar x como y` todavía no: se dice por qué.
+                if (actual().lexema == "como") {
+                    emisor_.error(diagnostico::codigos::NO_SOPORTADO, actual().span)
+                        .parametro("construccion", "«importar … como …»")
+                        .ayuda("se importa con su nombre y se llama «modulo.funcion»");
+                    avanzar();
+                    if (actual().es(TipoToken::Identificador)) {
+                        avanzar();
+                    }
+                }
             } else {
                 error_en(modulo, diagnostico::codigos::TOKEN_INESPERADO, "un nombre de módulo");
             }
             continue;
         }
-        if (token.lexema == "publico" || token.lexema == "privado") {
-            const bool publico = token.lexema == "publico";
+        // `exportar` es la forma de la especificación para `publico`.
+        if (token.lexema == "publico" || token.lexema == "privado" || token.lexema == "exportar") {
+            const bool publico = token.lexema != "privado";
             avanzar();
             if (actual().lexema == "funcion") {
                 Funcion funcion = analizar_funcion();

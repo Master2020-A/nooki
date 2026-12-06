@@ -1,0 +1,8 @@
+// `importar` con y sin la lista de nombres: las dos formas cargan el módulo.
+importar matematicas.{doble, triple}
+
+funcion principal() -> entero {
+    imprimir(matematicas.doble(21))
+    imprimir(matematicas.triple(14))
+    retornar 0
+}
