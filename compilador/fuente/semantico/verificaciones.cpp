@@ -765,7 +765,7 @@ private:
 
         // Primitivos que el lenguaje implementa de verdad.
         if (base == "entero" || base == "flotante" || base == "booleano" || base == "texto" ||
-            base == "vacio" || base == "nulo") {
+            base == "caracter" || base == "vacio" || base == "nulo") {
             return;
         }
         // `Puntero` es un tipo del lenguaje, aunque su uso esté limitado a

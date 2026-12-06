@@ -3,6 +3,30 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.82] — 2026-12-06
+
+### Sprint 210 — `caracter` (2026-12-06)
+
+```nooki
+variable letra: caracter = 'a'
+variable nueva_linea = '\n'
+
+imprimir(letra)          // 97
+imprimir(nueva_linea)    // 10
+si (letra == 'a') { ... }
+```
+
+Un carácter es su **punto de código**, y `imprimir` saca el número. Así no hay que escapar nada al generar el C,
+y se compara y se opera como un entero. Caben los escapes (`\n`, `\t`, `\r`, `\0`, `\\`, `\'`).
+
+Caso nuevo `0133-caracter`. **Batería: 112 casos, 0 bytes.**
+
+### Un detalle de la prueba que había que cambiar
+
+`prueba_compilador` tenía un caso que **esperaba el fallo** (`NOK6003`) con el comentario «todavía no se traduce».
+Ahora comprueba que compila y enlaza. Es la primera vez en la serie que una prueba tenía que cambiar porque la
+funcionalidad **llegó**, no porque estuviera mal.
+
 ## [1.0.81] — 2026-12-06
 
 ### Sprint 209 — Dos diagnósticos más con caso (2026-12-06)

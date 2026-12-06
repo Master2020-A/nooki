@@ -4663,6 +4663,10 @@ private:
         return salida;
     }
     std::string tipo_declarado_c(std::string_view escrito) const {
+        // `caracter` es un punto de código, como un entero.
+        if (escrito == "caracter") {
+            return "long long";
+        }
         // `texto?`: un opcional tiene su propia representación con «hay valor».
         if (!escrito.empty() && escrito.back() == '?') {
             const std::string base(escrito.substr(0, escrito.size() - 1));
@@ -5631,6 +5635,7 @@ private:
         case TipoExpresion::Texto:
             return "nooki_texto";
         case TipoExpresion::Entero:
+        case TipoExpresion::Caracter:
             return "long long";
         case TipoExpresion::Flotante:
             return "double";
@@ -6230,6 +6235,36 @@ private:
             return "nooki_texto_literal(\"" + escapar_c(desescapar(nodo.lexema)) + "\")";
         case TipoExpresion::Entero:
             return limpiar_separadores(nodo.lexema);
+        case TipoExpresion::Caracter: {
+            // `'a'` es un punto de código: 97. Así no hay que escapar nada.
+            const std::string_view escrito = nodo.lexema;
+            long long codigo = 0;
+            if (escrito.size() == 1) {
+                codigo = static_cast<unsigned char>(escrito[0]);
+            } else if (escrito.size() == 2 && escrito[0] == '\\') {
+                switch (escrito[1]) {
+                case 'n':
+                    codigo = 10;
+                    break;
+                case 't':
+                    codigo = 9;
+                    break;
+                case 'r':
+                    codigo = 13;
+                    break;
+                case '0':
+                    codigo = 0;
+                    break;
+                case '\\':
+                    codigo = 92;
+                    break;
+                default:
+                    codigo = static_cast<unsigned char>(escrito[1]);
+                    break;
+                }
+            }
+            return std::to_string(codigo);
+        }
         case TipoExpresion::Flotante:
             return limpiar_separadores(nodo.lexema);
         case TipoExpresion::Como:

@@ -1281,7 +1281,7 @@ reales que un desarrollador debe conocer:
 | Escapes `\n`, `\t`, `\\`, `\"` | **funcionan** (comprobado en la 1.0.66) | `escapar_c()` |
 | `??` | **funciona** (1.0.70) | `generador_c.cpp` |
 | `?.` | **funciona** (1.0.78) sobre opcionales de estructura, con `??` y `== nulo` | `generador_c.cpp` |
-| `caracter` y literales `'a'` | lexados, backend no | `NOK6003` |
+| `caracter` y literales `'a'` | **funcionan** (1.0.82): un carácter es su punto de código (`'a'` es 97) | `generador_c.cpp` |
 | Tipos opcionales | **funcionan** los cuatro: `texto?`, `entero?`, `flotante?`, `booleano?`, con `nulo`, `??` y `== nulo` | `generador_c.cpp`, `verificador` |
 | `?.` (acceso seguro) | `NOK6003` claro; necesita opcionales de estructuras, que no hay | `generador_c.cpp` |
 | `interfaz` | **funciona** (1.0.79): sinónimo de `rasgo` (ADR-013) | `parser.cpp` |

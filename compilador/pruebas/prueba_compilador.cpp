@@ -176,7 +176,7 @@ int main() {
         }
     }
 
-    // Un literal de carácter todavía no se traduce al C: NOKK6003.
+    // Un literal de carácter es un punto de código: `'a'` es 97 (1.0.82).
     caso("literal de carácter");
     {
         const std::filesystem::path directorio =
@@ -191,8 +191,13 @@ int main() {
 #else
         opciones.salida = directorio / "caracter";
 #endif
-        escribir(opciones.fuente,
-                 "funcion principal() -> entero {\n    variable letra = 'a'\n    retornar 0\n}\n");
+        escribir(opciones.fuente, "funcion principal() -> entero {\n"
+                                  "    variable letra: caracter = 'a'\n"
+                                  "    variable otra = 'b'\n"
+                                  "    imprimir(letra)\n"
+                                  "    imprimir(otra)\n"
+                                  "    retornar 0\n"
+                                  "}\n");
 
         diagnostico::GestorFuentes fuentes;
         diagnostico::Emisor emisor;
@@ -200,14 +205,7 @@ int main() {
         std::ostringstream error;
 
         const auto resultado = conductor::compilar(opciones, fuentes, emisor, salida, error);
-        comprobar(resultado.codigo != 0, "la compilación falla");
-        bool encontrado = false;
-        for (const auto& diagnostico : emisor.diagnosticos()) {
-            if (diagnostico.codigo() == diagnostico::codigos::BACKEND_NO_SOPORTA) {
-                encontrado = true;
-            }
-        }
-        comprobar(encontrado, "avisa con NOK6003");
+        comprobar(resultado.codigo == 0, "un literal de carácter compila y enlaza");
 
         std::filesystem::remove_all(directorio, ignorado);
     }

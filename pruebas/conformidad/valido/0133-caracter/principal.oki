@@ -1,0 +1,19 @@
+// `caracter` es un punto de código: `'a'` es 97. Así no hay que escapar nada al
+// generar el C, y un carácter se compara y se opera como un entero.
+funcion principal() -> entero {
+    variable letra: caracter = 'a'
+    variable nueva_linea = '\n'
+    variable letra_b = 'b'
+
+    imprimir(letra)
+    imprimir(nueva_linea)
+    imprimir(letra_b)
+
+    si (letra == 'a') {
+        imprimir("es la a")
+    }
+    si (letra_b > letra) {
+        imprimir("la b va despues")
+    }
+    retornar 0
+}
