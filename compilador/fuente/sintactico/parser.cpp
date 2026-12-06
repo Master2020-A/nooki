@@ -221,7 +221,10 @@ Programa Parser::analizar() {
             programa.enumeraciones.push_back(analizar_enumeracion());
             continue;
         }
-        if (token.es(TipoToken::PalabraClave) && token.lexema == "rasgo") {
+        // `interfaz` y `rasgo` son sinónimos (ADR-013): el mismo nodo y las mismas
+        // comprobaciones.
+        if (token.es(TipoToken::PalabraClave) &&
+            (token.lexema == "rasgo" || token.lexema == "interfaz")) {
             programa.rasgos.push_back(analizar_rasgo());
             continue;
         }

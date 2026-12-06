@@ -3,6 +3,36 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.79] — 2026-12-05
+
+### Sprint 207 — `interfaz` (2026-12-05)
+
+La especificación dice, en el apartado 9.4, que **`rasgo` e `interfaz` son sinónimos** (ADR-013). `rasgo` ya
+funcionaba; `interfaz` daba `NOK2002`. Ahora son la misma cosa:
+
+```nooki
+interfaz saludable {
+    funcion saludar() -> texto
+}
+
+clase persona implementa saludable {
+    publico nombre: texto
+
+    publico funcion saludar() -> texto {
+        retornar "hola " + este.nombre
+    }
+}
+
+variable s: &saludable = &p
+imprimir(s.saludar())     // hola Ana
+```
+
+Caso nuevo `0131-interfaz`. Todo el aparato de rasgos (tablas, `implementa`, referencias `&Rasgo`) sirve igual,
+porque es el mismo nodo.
+
+**Nota:** la tabla de deuda listaba `interfaz` con `modulo`, `importar` y `exportar` como «reservadas, sin
+parser». Era cierto para esas tres; para `interfaz` era un sinónimo a medio conectar.
+
 ## [1.0.78] — 2026-12-05
 
 ### Sprint 206 — `?.` hecho (2026-12-05)
