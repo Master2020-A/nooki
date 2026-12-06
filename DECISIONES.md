@@ -158,7 +158,7 @@ características planificadas.
 | Tiempos de vida completos | — | **hecho** (1.0.49) |
 | Paquetes con manifiesto (`nooki.toml`) y dependencias | — | **hecho**: `Manifiesto` + `nooki nuevo/construir/probar/verificar` |
 | Biblioteca estándar amplia | — | **hecho**: `fechas` con aritmética, `textos` avanzado, 230 firmas |
-| Casos para los códigos de integración (A-12) | — | **hecho**: 41 de 47 con caso; los 6 restantes, con su causa escrita |
+| Casos para los códigos de integración (A-12) | — | **hecho**: 44 de 47 con caso; los 3 restantes tienen causa (uno no se emite, dos dependen del entorno) |
 | Conectar el repositorio a GitHub y ejecutar la CI (A-07) | — | **hecho**: cinco trabajos en verde |
 | Tabla virtual para toda clase que herede | — | **hecho** (1.0.66) |
 | Fugas de memoria del código generado | — | **hecho** (1.0.64): 0 bytes en 106 casos |

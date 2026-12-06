@@ -1,0 +1,7 @@
+// Un rango no se puede encadenar: `a..b..c` no significa nada.
+funcion principal() -> entero {
+    para (i en 1..2..3) {
+        imprimir(i)
+    }
+    retornar 0
+}

@@ -1299,7 +1299,7 @@ reales que un desarrollador debe conocer:
 | `nooki documentar` y los métodos | **hecho** (1.0.67), y el parser ya marca `publico` en los métodos | `cli/documentar.cpp`, `parser.cpp` |
 | LSP sin módulos, hover, rename ni workspace symbols | limitación | `lsp/servidor.cpp` |
 | UI macOS (sin Cocoa; el enlace añade `-lX11`), PNG, recolocación, cursor | pendiente | `runtime_ui.cpp`, `conductor/compilar.cpp` |
-| 5 códigos NOK sin caso (`NOK2001`, `NOK2005`, `NOK3013`, `NOK6001`, `NOK6002`) | deuda A-12; 42 de 47 con caso | `DECISIONES.md` |
+| 3 códigos NOK sin caso (`NOK2001`, `NOK6001`, `NOK6002`) | 44 de 47 con caso. `NOK2001` nunca se emite (el parser da `NOK2002`); `NOK6001` depende de la máquina y `NOK6002` es un fallo del C generado | `DECISIONES.md` |
 
 ### 11.2 Dónde empezar
 

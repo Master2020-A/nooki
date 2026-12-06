@@ -1,0 +1,5 @@
+// La memoria manual solo dentro de `inseguro { }`.
+funcion principal() -> entero {
+    variable p = reservar(8)
+    retornar 0
+}

@@ -3,6 +3,28 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.81] — 2026-12-06
+
+### Sprint 209 — Dos diagnósticos más con caso (2026-12-06)
+
+La cobertura de diagnósticos pasa de **42 a 44 de 47**:
+
+- `0045-rango-encadenado`: `para (i en 1..2..3)` da `NOK2005`.
+- `0046-puntero-fuera-de-inseguro`: `reservar(8)` fuera de `inseguro` da `NOK3013`.
+
+El caso del rango emite **cinco** códigos —`NOK2005` y cuatro de cascada—, y la conformidad compara el multiset
+exacto, así que `esperado.txt` los lleva todos. Es el mismo detalle que ya me mordió con `0038`.
+
+### Los tres que quedan, y por qué
+
+| código | por qué no tiene caso |
+|---|---|
+| `NOK2001` (`PARENTESIS_SIN_CERRAR`) | **nunca se emite**: un `)` que falta sale como `NOK2002`. El código existe pero el parser no lo usa |
+| `NOK6001` (`SIN_COMPILADOR_C`) | depende de la máquina: hace falta un entorno sin `cc` |
+| `NOK6002` (`FALLO_COMPILADOR_C`) | es un fallo del C generado: solo se dispara con un bug, y probarlo exigiría inyectar uno |
+
+Ninguno se puede cubrir con un caso de conformidad honesto.
+
 ## [1.0.80] — 2026-12-06
 
 ### Sprint 208 — `importar` y `exportar` (2026-12-06)
