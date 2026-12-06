@@ -3,6 +3,30 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.83] — 2026-12-06
+
+### Sprint 211 — `implementar` (2026-12-06)
+
+La especificación lista **las dos** formas, `implementar` (entre las declaraciones) e `implementa` (entre las de
+OOP), y el parser solo aceptaba la segunda:
+
+```nooki
+clase persona implementar saludable {
+    publico funcion saludar() -> texto { retornar "hola" + "" }
+}
+```
+
+Ahora son sinónimos. Caso nuevo `0134-implementar`.
+
+### Y un alto en el camino: `estatico` no es pequeño
+
+Empecé por `estatico` (lo puse como el más pequeño de los que quedan) y me encontré con que no es un cambio de
+parser: `Clase.metodo()` exige que el generador distinga **un receptor que es un nombre de clase** de uno que es
+una variable, que es exactamente el enredo que costó tres sesiones con `?.`. Lo dejo para una sesión propia, sin
+tocar nada.
+
+`implementar` sí era de una línea, y es lo que ha entrado.
+
 ## [1.0.82] — 2026-12-06
 
 ### Sprint 210 — `caracter` (2026-12-06)

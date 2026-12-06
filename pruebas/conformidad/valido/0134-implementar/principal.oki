@@ -1,0 +1,16 @@
+interfaz saludable {
+    funcion saludar() -> texto
+}
+
+clase persona implementar saludable {
+    publico funcion saludar() -> texto {
+        retornar "hola" + ""
+    }
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona {}
+    variable s: &saludable = &p
+    imprimir(s.saludar())
+    retornar 0
+}

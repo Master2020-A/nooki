@@ -304,7 +304,7 @@ DefinicionTipo Parser::analizar_definicion_tipo(bool es_clase) {
     }
 
     // Rasgos: `clase persona implementa Describible, Comparable`.
-    while (actual().lexema == "implementa") {
+    while (actual().lexema == "implementa" || actual().lexema == "implementar") {
         avanzar();
         for (;;) {
             if (const Token& rasgo = actual();
@@ -333,7 +333,9 @@ DefinicionTipo Parser::analizar_definicion_tipo(bool es_clase) {
             error_en(base, diagnostico::codigos::TOKEN_INESPERADO, "un nombre de clase");
         }
         // Y los rasgos, si vienen después.
-        while (actual().lexema == "implementa") {
+        // `implementar` e `implementa` están los dos en la especificación; el
+        // segundo es el que se usa al escribir.
+        while (actual().lexema == "implementa" || actual().lexema == "implementar") {
             avanzar();
             for (;;) {
                 if (const Token& rasgo = actual();
