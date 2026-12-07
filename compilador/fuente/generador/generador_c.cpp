@@ -2663,6 +2663,7 @@ public:
         std::vector<std::pair<std::string, std::string>> capturas;
     };
     std::string generar(const sintactico::Programa& programa) {
+        constantes_ = &programa.constantes;
         registrar(programa);
 
         // Los cuerpos se generan primero en un búfer aparte para descubrir las
@@ -2696,6 +2697,34 @@ public:
         }
 
         salida_ << PRELUDIO;
+
+        // Constantes de nivel superior: son globales y no se pueden cambiar.
+        for (const sintactico::Constante& constante : programa.constantes) {
+            const std::string nombre(constante.nombre);
+            if (constante.tipo == "texto") {
+                // Un literal es estático: el global apunta a él y no se libera. Hay que
+                // quitar las comillas del fuente y contar el largo ya desescapado.
+                std::string dentro(constante.valor);
+                if (dentro.size() >= 2 && dentro.front() == '"' && dentro.back() == '"') {
+                    dentro = dentro.substr(1, dentro.size() - 2);
+                }
+                const std::string texto = desescapar(dentro);
+                salida_ << "static const nooki_texto nooki_const_" << nombre << " = { (char*)\""
+                        << escapar_c(texto) << "\", " << texto.size() << ", 0 };\n";
+            } else {
+                const char* tipo_c = constante.tipo == "flotante"   ? "double"
+                                     : constante.tipo == "booleano" ? "int"
+                                                                    : "long long";
+                salida_ << "static const " << tipo_c << " nooki_const_" << nombre << " = ";
+                if (constante.tipo == "booleano") {
+                    salida_ << (constante.valor == "verdadero" ? "1" : "0");
+                } else {
+                    salida_ << limpiar_separadores(constante.valor);
+                }
+                salida_ << ";\n";
+            }
+        }
+        salida_ << '\n';
         emitir_enumeraciones(programa);
         emitir_tipos(programa);
 
@@ -4385,6 +4414,13 @@ private:
     }
 
     std::string buscar(std::string_view nombre) const {
+        if (constantes_ != nullptr) {
+            for (const sintactico::Constante& constante : *constantes_) {
+                if (constante.nombre == nombre) {
+                    return tipo_c_de_constante(constante);
+                }
+            }
+        }
         for (auto it = ambitos_.rbegin(); it != ambitos_.rend(); ++it) {
             const auto encontrado = it->tipos.find(std::string(nombre));
             if (encontrado != it->tipos.end()) {
@@ -4775,6 +4811,25 @@ private:
             return salida;
         }
         return tipo_declarado_c(escrito);
+    }
+
+    static std::string tipo_c_de_constante(const sintactico::Constante& constante) {
+        if (constante.tipo == "texto") {
+            return "nooki_texto";
+        }
+        if (constante.tipo == "flotante") {
+            return "double";
+        }
+        if (constante.tipo == "booleano") {
+            return "int";
+        }
+        return "long long";
+    }
+
+    static std::string nombre_de_constante(const sintactico::Constante& constante) {
+        std::string salida = "nooki_const_";
+        salida += constante.nombre;
+        return salida;
     }
 
     std::string indentacion() const {
@@ -6342,6 +6397,14 @@ private:
             return "NULL";
         case TipoExpresion::Identificador: {
             const std::string nombre = std::string(nodo.lexema);
+            // Una constante de nivel superior es un global con prefijo.
+            if (constantes_ != nullptr) {
+                for (const sintactico::Constante& constante : *constantes_) {
+                    if (constante.nombre == nodo.lexema) {
+                        return nombre_de_constante(constante);
+                    }
+                }
+            }
             // Dentro de una lambda, lo capturado vive en su entorno.
             if (lambda_actual_ != nullptr) {
                 for (std::size_t i = 0; i < lambda_actual_->capturas.size(); ++i) {
@@ -8057,6 +8120,8 @@ private:
     std::set<std::string> copias_emitidas_;
     /// Estructuras cuyo `_soltar` ya se emitió (para no duplicarlo).
     std::set<std::string> soltar_de_estructura_;
+    /// Constantes de nivel superior, para resolver sus nombres.
+    const std::vector<sintactico::Constante>* constantes_ = nullptr;
     /// `tipo_de` es const y tiene que poder registrar la lambda que ve.
     mutable std::vector<const sintactico::Expresion*> por_ver_;
     /// Firma de cada variable de tipo cierre: nombre → (vuelta, tipos de los parámetros).

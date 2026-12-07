@@ -186,6 +186,18 @@ struct Funcion {
     diagnostico::Span span;
 };
 
+/// `constante NOMBRE = valor` en el nivel de arriba.
+struct Constante {
+    std::string_view nombre;
+    /// El tipo, deducido del literal: `entero`, `flotante`, `booleano` o `texto`.
+    std::string_view tipo;
+    /// El literal tal cual se escribió (sin comillas si es texto).
+    std::string_view valor;
+    /// Visibilidad para otros módulos.
+    bool publico = false;
+    diagnostico::Span span;
+};
+
 /// Un campo declarado en una estructura o clase.
 struct Campo {
     std::string_view nombre;
@@ -240,6 +252,8 @@ struct Rasgo {
 struct Programa {
     std::vector<Rasgo> rasgos;
     std::vector<Funcion> funciones;
+    /// Constantes del nivel de arriba: `constante PI = 3`.
+    std::vector<Constante> constantes;
     std::vector<DefinicionTipo> tipos;
     std::vector<Enumeracion> enumeraciones;
 

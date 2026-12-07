@@ -3,7 +3,33 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.87] — 2026-12-07
+
+### Sprint 215 — Constantes de nivel superior (2026-12-07)
+
+`constante` funcionaba **dentro** de una función, pero no arriba: `constante PI = 3` en la raíz de un archivo daba
+`NOK2002`. Ahora sí:
+
+```nooki
+constante PI = 3
+constante SALUDO = "hola"
+constante RATIO = 1.5
+constante ACTIVO = verdadero
+```
+
+Solo se admite un **literal** (entero, flotante, texto o booleano): así el valor se conoce al compilar y el C
+puede declararlo como global estático. Un texto apunta a su literal, que ya es estático, así que **no reserva ni
+hay que liberar nada**.
+
+Caso nuevo `0138-constantes`. **Batería: 116 casos, 0 bytes.**
+
+### Lo que no entra: `exportar constante`
+
+`exportar constante X = …` sigue dando `NOK2002`: el `exportar` se resuelve en otra rama del parser y no
+encontré el anclaje en el tiempo de esta sesión. La constante **sin** visibilidad funciona; la exportada, no.
+
 ## [1.0.86] — 2026-12-07
+
 
 ### Sprint 214 — La cadena de tres con llamada ya no fuga (2026-12-07)
 

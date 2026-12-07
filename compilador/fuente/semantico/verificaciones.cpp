@@ -529,6 +529,12 @@ private:
         if (tipos_.count(std::string(nombre_variable)) != 0) {
             return Tipo::Desconocido;
         }
+        // Una constante de nivel superior.
+        for (const sintactico::Constante& constante : programa_.constantes) {
+            if (constante.nombre == nombre_variable) {
+                return desde_nombre(constante.tipo);
+            }
+        }
         error(diagnostico::codigos::NOMBRE_NO_DECLARADO, span)
             .parametro("nombre", std::string(nombre_variable))
             .ayuda("declare la variable antes de usarla");

@@ -254,6 +254,47 @@ Programa Parser::analizar() {
             programa.enumeraciones.push_back(analizar_enumeracion());
             continue;
         }
+        // `constante NOMBRE = literal` en el nivel de arriba.
+        if (token.es(TipoToken::PalabraClave) && token.lexema == "constante") {
+            avanzar();
+            Constante constante;
+            constante.span = actual().span;
+            if (const Token& nombre = actual(); nombre.es(TipoToken::Identificador)) {
+                constante.nombre = nombre.lexema;
+                avanzar();
+            } else {
+                error_en(nombre, diagnostico::codigos::TOKEN_INESPERADO, "un nombre de constante");
+            }
+            if (!aceptar_lexema("=")) {
+                error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«=»");
+            }
+            // Solo un literal: así el valor se conoce al compilar.
+            const Token& valor = actual();
+            if (valor.es(TipoToken::Entero)) {
+                constante.tipo = "entero";
+                constante.valor = valor.lexema;
+                avanzar();
+            } else if (valor.es(TipoToken::Flotante)) {
+                constante.tipo = "flotante";
+                constante.valor = valor.lexema;
+                avanzar();
+            } else if (valor.es(TipoToken::Texto)) {
+                constante.tipo = "texto";
+                constante.valor = valor.lexema;
+                avanzar();
+            } else if (valor.lexema == "verdadero" || valor.lexema == "falso") {
+                constante.tipo = "booleano";
+                constante.valor = valor.lexema;
+                avanzar();
+            } else {
+                error_en(valor, diagnostico::codigos::NO_SOPORTADO,
+                         "una constante que no sea un literal "
+                         "(entero, flotante, texto o booleano)");
+            }
+            programa.constantes.push_back(constante);
+            continue;
+        }
+
         // `interfaz` y `rasgo` son sinónimos (ADR-013): el mismo nodo y las mismas
         // comprobaciones.
         if (token.es(TipoToken::PalabraClave) &&
