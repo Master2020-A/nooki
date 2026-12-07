@@ -3,7 +3,47 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.85] — 2026-12-07
+
+### Sprint 213 — `propiedad` (2026-12-07)
+
+```nooki
+clase persona {
+    publico edad: entero
+
+    publico propiedad mayor_edad: booleano {
+        retornar este.edad >= 18
+    }
+
+    publico propiedad decada: entero {
+        retornar este.edad / 10
+    }
+}
+
+si (p.mayor_edad) { ... }   // se lee como un campo
+imprimir(p.decada)          // 3
+```
+
+La especificación lista `propiedad` (con `obtener` y `establecer`) pero **no define la sintaxis**, así que la
+elegí mínima y coherente: `propiedad nombre: T { … }` es un **getter** que se lee como un campo. Las palabras
+`obtener`/`establecer` quedan para cuando haya setters.
+
+Es un método normal en el AST, con una marca; el generador lo resuelve en la lectura de miembro y en el tipo.
+
+Caso nuevo `0136-propiedad`.
+
+### Un fallo encontrado de paso, que no es de esta función
+
+Al escribir el caso con una propiedad de texto me topé con una fuga que **ya existía**: una cadena de **tres o
+más** piezas con una **llamada** dentro emite `nooki_texto_concatenar_n` con el temporal de la llamada en el
+array, y nadie lo libera (3 bytes en el ejemplo mínimo).
+
+Es la misma familia que el `f() + "x"` de dos piezas, que sí está resuelto; la variante de tres o más, no. El caso
+de `propiedad` usa propiedades de tipo valor para no depender de eso, y la fuga queda anotada. No rompe la
+barrera porque ningún caso de la batería tenía esa forma hasta hoy.
+
 ## [1.0.84] — 2026-12-06
+
 
 ### Sprint 212 — `estatico`, y el receptor «nombre de clase» (2026-12-06)
 

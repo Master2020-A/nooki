@@ -1,0 +1,27 @@
+// `propiedad`: un getter que se lee como un campo, pero es un método.
+// Sirve para poner lógica detrás de un nombre sin cambiar el uso.
+clase persona {
+    publico edad: entero
+
+    publico propiedad mayor_edad: booleano {
+        retornar este.edad >= 18
+    }
+
+    publico propiedad decada: entero {
+        retornar este.edad / 10
+    }
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { edad: 30 }
+    variable n = nuevo persona { edad: 10 }
+
+    si (p.mayor_edad) {
+        imprimir("Ana es mayor")
+    }
+    si (!n.mayor_edad) {
+        imprimir("Bea no es mayor")
+    }
+    imprimir(p.decada)
+    retornar 0
+}

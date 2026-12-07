@@ -375,6 +375,28 @@ DefinicionTipo Parser::analizar_definicion_tipo(bool es_clase) {
             avanzar();
         }
 
+        // `propiedad nombre: T { ... }`: un getter que se lee como un campo.
+        if (actual().lexema == "propiedad") {
+            avanzar();
+            Funcion propiedad;
+            propiedad.span = actual().span;
+            propiedad.publico = campo.publico;
+            propiedad.es_propiedad = true;
+            if (const Token& nombre = actual(); nombre.es(TipoToken::Identificador)) {
+                propiedad.nombre = nombre.lexema;
+                avanzar();
+            } else {
+                error_en(nombre, diagnostico::codigos::TOKEN_INESPERADO, "un nombre de propiedad");
+            }
+            if (!aceptar_lexema(":")) {
+                error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«:»");
+            }
+            propiedad.tipo_retorno = analizar_tipo_texto();
+            propiedad.cuerpo = analizar_bloque();
+            definicion.metodos.push_back(std::move(propiedad));
+            continue;
+        }
+
         // Un método se analiza con el mismo código que una función, pero la
         // visibilidad la pone el `publico`/`privado` que se acaba de leer: sin esto
         // todos los métodos quedaban privados y `nooki documentar` no los veía.

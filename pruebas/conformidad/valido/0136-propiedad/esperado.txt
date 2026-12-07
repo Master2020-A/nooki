@@ -1,0 +1,3 @@
+Ana es mayor
+Bea no es mayor
+3

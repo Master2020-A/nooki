@@ -5692,6 +5692,22 @@ private:
             if (!expresion.izquierda) {
                 return "long long";
             }
+            // Una propiedad tiene el tipo que declara.
+            if (!expresion.izquierda->lexema.empty()) {
+                std::string clase = tipo_de(*expresion.izquierda);
+                if (!clase.empty() && clase.back() == '*') {
+                    clase.pop_back();
+                }
+                const std::string nooki_clase =
+                    clase.rfind("nooki_", 0) == 0 ? clase.substr(6) : clase;
+                if (tipo_ptr_.count(nooki_clase) != 0) {
+                    for (const sintactico::Funcion& suyo : tipo_ptr_.at(nooki_clase)->metodos) {
+                        if (suyo.es_propiedad && suyo.nombre == expresion.anotacion) {
+                            return tipo_declarado_c(suyo.tipo_retorno);
+                        }
+                    }
+                }
+            }
             if (expresion.izquierda->tipo == TipoExpresion::Identificador) {
                 const auto enumeracion =
                     enumeraciones_.find(std::string(expresion.izquierda->lexema));
@@ -6616,6 +6632,24 @@ private:
             no_soportado("un acceso a miembro sin objeto");
             return "0";
         }
+        // `objeto.propiedad`: aunque se lea como un campo, es una llamada.
+        if (nodo.izquierda && !nodo.izquierda->lexema.empty()) {
+            const std::string tipo_objeto = tipo_de(*nodo.izquierda);
+            std::string clase = tipo_objeto;
+            if (!clase.empty() && clase.back() == '*') {
+                clase.pop_back();
+            }
+            const std::string nooki_clase = clase.rfind("nooki_", 0) == 0 ? clase.substr(6) : clase;
+            if (tipo_ptr_.count(nooki_clase) != 0) {
+                for (const sintactico::Funcion& suyo : tipo_ptr_.at(nooki_clase)->metodos) {
+                    if (suyo.es_propiedad && suyo.nombre == nodo.anotacion) {
+                        return clase + "_" + std::string(nodo.anotacion) + "(" +
+                               expresion(*nodo.izquierda) + ")";
+                    }
+                }
+            }
+        }
+
         // `p?.campo` con `p: persona?`: el opcional del campo, «hay» solo si `p` lo
         // tenía. Es un ternario, así que `p` se evalúa dos veces: se limita a nombres
         // y a campos para no ejecutar nada dos veces. El texto es una vista: su dueño

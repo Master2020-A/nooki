@@ -1293,7 +1293,8 @@ reales que un desarrollador debe conocer:
 | Memoria manual | **funciona** (caso `0086-punteros`): `Puntero` con `reservar`, `leer_en`, `escribir_en`, `direccion_de`, `desde_direccion` | `generador_c.cpp` |
 | Azúcar `*T` para punteros tipados | `NOK3003`: no existe; la capacidad ya está en `Puntero` | `verificaciones.cpp` |
 | `estatico` | **funciona** (1.0.84): métodos de clase sin `este`, fuera de la tabla virtual | `parser.cpp`, `generador_c.cpp` |
-| `constructor`, `destructor`, `propiedad` | reservadas, sin parser | `parser.cpp` |
+| `propiedad` | **funciona** (1.0.85): se lee como un campo y es un método | `parser.cpp`, `generador_c.cpp` |
+| `constructor`, `destructor`, `obtener`, `establecer` | reservadas, sin parser | `parser.cpp` |
 | Macros, `async`, `await` | reservadas | lexer |
 | Tiempos de vida completos | hecho (1.0.49) | `variable d: &Clase = &p` con `NOK5007` |
 | ~~Temporales de expresión no se liberan~~ | hecho (1.0.63–1.0.64): la batería está en 0 bytes | generador |

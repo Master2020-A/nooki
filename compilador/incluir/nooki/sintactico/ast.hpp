@@ -173,6 +173,9 @@ struct Funcion {
     /// `publico estatico funcion`: un método de clase, sin `este`.
     bool es_estatica = false;
 
+    /// `propiedad nombre: T { ... }`: se lee como un campo, pero es un método.
+    bool es_propiedad = false;
+
     /// Parámetros de tipo de una función genérica: `funcion identidad<T>(...)`.
     std::vector<std::string_view> tipo_parametros;
 
