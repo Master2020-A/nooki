@@ -3,7 +3,37 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.86] — 2026-12-07
+
+### Sprint 214 — La cadena de tres con llamada ya no fuga (2026-12-07)
+
+La fuga que encontré al escribir el caso de `propiedad`, cerrada:
+
+```nooki
+retornar *nombre + " (" + textos.de_entero(30) + ")"   // antes: 3 bytes
+```
+
+Una cadena de **tres o más** piezas con una **llamada** dentro emite `concatenar_n` con el temporal de la llamada
+en el array, y nadie lo liberaba. Ahora ese array lleva una **máscara** de qué piezas son propias, y
+`nooki_texto_concatenar_n_soltando` las suelta después de concatenar:
+
+```c
+nooki_texto_concatenar_n_soltando((nooki_texto[]){ a, f(), c }, 3,
+                                  (const unsigned char[]){ 0, 1, 0 });
+```
+
+Sin llamadas se sigue usando la versión simple, que no tiene nada que soltar.
+
+Caso nuevo `0137-cadena-con-llamada`. **Batería: 115 casos, 0 bytes.**
+
+### El preludio, otra vez
+
+El ayudante nuevo llamaba a `nooki_texto_soltar` y lo puse antes de su definición: `implicit declaration`. Es la
+**tercera** vez que tropiezo con el orden del preludio en esta serie. Movido detrás de `soltar`, junto a los otros
+que sueltan temporales.
+
 ## [1.0.85] — 2026-12-07
+
 
 ### Sprint 213 — `propiedad` (2026-12-07)
 

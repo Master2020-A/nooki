@@ -1,0 +1,14 @@
+usar textos
+
+// Una cadena de tres o más piezas con una llamada dentro: el texto que devuelve
+// la llamada es un temporal y se suelta después de concatenar.
+funcion ficha(nombre: &texto) -> texto {
+    retornar *nombre + " (" + textos.de_entero(30) + ")"
+}
+
+funcion principal() -> entero {
+    variable n = "Ana" + ""
+    imprimir(ficha(&n))
+    imprimir("x" + textos.de_entero(1) + "y")
+    retornar 0
+}

@@ -632,6 +632,18 @@ const char* PRELUDIO =
     "}\n"
     "\n"
 
+    "\n"
+    "/* Igual, pero soltando las piezas marcadas como propias (una llamada). */\n"
+    "static nooki_texto nooki_texto_concatenar_n_soltando(nooki_texto* partes, long long n,\n"
+    "                                                    const unsigned char* propias) {\n"
+    "    nooki_texto t = nooki_texto_concatenar_n(partes, n);\n"
+    "    for (long long i = 0; i < n; ++i) {\n"
+    "        if (propias[i]) {\n"
+    "            nooki_texto_soltar(&partes[i]);\n"
+    "        }\n"
+    "    }\n"
+    "    return t;\n"
+    "}\n"
     "/* Concatenar soltando el temporal que viene de una llamada. */\n"
     "static nooki_texto nooki_texto_concatenar_soltando_derecha(nooki_texto a, nooki_texto b) {\n"
     "    nooki_texto salida = nooki_texto_concatenar(a, b);\n"
@@ -6817,14 +6829,35 @@ private:
             std::vector<const sintactico::Expresion*> piezas;
             recoger_cadena_de_texto(nodo, piezas);
             if (piezas.size() >= 3) {
-                std::string salida = "nooki_texto_concatenar_n((const nooki_texto[]){";
+                // Una pieza que es una llamada es un temporal: nadie más lo tiene,
+                // así que se suelta después de concatenar.
+                bool hay_llamada = false;
+                for (const sintactico::Expresion* pieza : piezas) {
+                    if (pieza->tipo == sintactico::TipoExpresion::Llamada) {
+                        hay_llamada = true;
+                    }
+                }
+                std::string salida = hay_llamada
+                                         ? "nooki_texto_concatenar_n_soltando((nooki_texto[]){"
+                                         : "nooki_texto_concatenar_n((const nooki_texto[]){";
                 for (std::size_t i = 0; i < piezas.size(); ++i) {
                     if (i > 0) {
                         salida += ", ";
                     }
                     salida += expresion(*piezas[i]);
                 }
-                salida += "}, " + std::to_string(piezas.size()) + ")";
+                salida += "}, " + std::to_string(piezas.size());
+                if (hay_llamada) {
+                    salida += ", (const unsigned char[]){";
+                    for (std::size_t i = 0; i < piezas.size(); ++i) {
+                        if (i > 0) {
+                            salida += ", ";
+                        }
+                        salida += piezas[i]->tipo == sintactico::TipoExpresion::Llamada ? "1" : "0";
+                    }
+                    salida += "}";
+                }
+                salida += ")";
                 return salida;
             }
             // `f() + "x"`: el texto que devuelve la llamada es un temporal y, si se
