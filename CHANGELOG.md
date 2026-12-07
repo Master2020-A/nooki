@@ -3,6 +3,41 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.84] — 2026-12-06
+
+### Sprint 212 — `estatico`, y el receptor «nombre de clase» (2026-12-06)
+
+```nooki
+clase matematicas {
+    publico estatico funcion doble(n: entero) -> entero {
+        retornar n * 2
+    }
+}
+
+imprimir(matematicas.doble(21))   // 42
+```
+
+Un método `estatico` no lleva `este`, no entra en la tabla virtual, y se llama con el **nombre de la clase**.
+
+### La pieza que hacía falta, y que sirve para más
+
+El trabajo de verdad no era el `estatico`: era **resolver el receptor «nombre de clase»**, porque `matematicas`
+no es una variable. Había que tocar **cuatro** sitios, y todos son el mismo patrón que ya existía para los
+módulos (`matematicas.cuadrado(7)`):
+
+1. Parser: aceptar `estatico` antes de `funcion` y marcarlo.
+2. Verificador: un identificador que nombra una **clase** no es «no declarado» cuando se usa como receptor.
+3. Generador, la llamada: `nooki_Clase_metodo(args)`, sin objeto, y error claro si el método no es estático.
+4. Generador, el tipo: el de la llamada es el que declara el método.
+
+Caso nuevo `0135-estatico`, con un método estático, otro estático y uno normal en la misma clase.
+
+**Batería: 113 casos, 0 bytes.**
+
+### Lo que esto deja abierto
+
+`propiedad` y `constructor` comparten el mismo trabajo de resolución y podrían caer en una sesión parecida.
+
 ## [1.0.83] — 2026-12-06
 
 ### Sprint 211 — `implementar` (2026-12-06)

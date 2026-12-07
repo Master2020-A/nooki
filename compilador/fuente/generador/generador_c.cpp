@@ -3172,6 +3172,10 @@ private:
             const auto raiz_tipo = por_c_.find(raiz);
             if (raiz_tipo != por_c_.end()) {
                 for (const sintactico::Funcion& metodo : raiz_tipo->second->metodos) {
+                    // Un método estático no es virtual: no lleva objeto.
+                    if (metodo.es_estatica) {
+                        continue;
+                    }
                     const std::string nombre_metodo(metodo.nombre);
                     if (std::find(virtuales_de_[raiz].begin(), virtuales_de_[raiz].end(),
                                   nombre_metodo) == virtuales_de_[raiz].end()) {
@@ -4890,10 +4894,22 @@ private:
         salida += ' ';
         salida += estructura + "_" + std::string(metodo.nombre);
         salida += '(';
-        salida += es_virtual(definicion, metodo) ? "void* este_v" : (estructura + "* este");
+        // Un método estático no recibe el objeto.
+        if (metodo.es_estatica) {
+            // Sin objeto: `void` solo si no hay parámetros.
+            if (metodo.parametros.empty()) {
+                salida += "void";
+            }
+        } else {
+            salida += es_virtual(definicion, metodo) ? "void* este_v" : (estructura + "* este");
+        }
 
+        bool primero = metodo.es_estatica;
         for (const sintactico::Parametro& parametro : metodo.parametros) {
-            salida += ", ";
+            if (!primero) {
+                salida += ", ";
+            }
+            primero = false;
             salida += tipo_de_parametro_c(parametro.tipo);
             salida += ' ';
             salida += parametro.nombre;
@@ -4909,7 +4925,7 @@ private:
 
         const std::string anterior = estructura_actual_c_;
         estructura_actual_c_ = tipo_estructura(definicion);
-        if (es_virtual(definicion, metodo)) {
+        if (!metodo.es_estatica && es_virtual(definicion, metodo)) {
             salida_ << "    " << estructura_actual_c_ << "* este = (" << estructura_actual_c_
                     << "*)este_v;\n";
         }
@@ -5682,6 +5698,17 @@ private:
                 if (enumeracion != enumeraciones_.end()) {
                     return "nooki_" + std::string(expresion.izquierda->lexema);
                 }
+                // `Clase.metodoEstatico`: el tipo lo pone el método.
+                if (!declarada(expresion.izquierda->lexema)) {
+                    const auto clase = tipo_ptr_.find(std::string(expresion.izquierda->lexema));
+                    if (clase != tipo_ptr_.end()) {
+                        for (const sintactico::Funcion& suyo : clase->second->metodos) {
+                            if (suyo.nombre == expresion.anotacion && suyo.es_estatica) {
+                                return tipo_declarado_c(suyo.tipo_retorno);
+                            }
+                        }
+                    }
+                }
             }
             std::string objeto = tipo_de(*expresion.izquierda);
             if (!objeto.empty() && objeto.back() == '*') {
@@ -5732,6 +5759,18 @@ private:
             }
             if (expresion.izquierda->tipo == TipoExpresion::Miembro) {
                 const sintactico::Expresion& acceso = *expresion.izquierda;
+                // `Clase.metodoEstatico(...)`: el tipo lo pone el método.
+                if (acceso.izquierda && acceso.izquierda->tipo == TipoExpresion::Identificador &&
+                    !declarada(acceso.izquierda->lexema)) {
+                    const auto clase = tipo_ptr_.find(std::string(acceso.izquierda->lexema));
+                    if (clase != tipo_ptr_.end()) {
+                        for (const sintactico::Funcion& suyo : clase->second->metodos) {
+                            if (suyo.nombre == acceso.anotacion && suyo.es_estatica) {
+                                return tipo_declarado_c(suyo.tipo_retorno);
+                            }
+                        }
+                    }
+                }
                 // `Compartido<texto>.nuevo(...)`: la celda depende del valor.
                 if (acceso.izquierda && acceso.izquierda->tipo == TipoExpresion::Identificador &&
                     acceso.izquierda->lexema == "Compartido" && !expresion.lista.empty() &&
@@ -6912,6 +6951,41 @@ private:
 
         if (nodo.izquierda->tipo == sintactico::TipoExpresion::Miembro) {
             const sintactico::Expresion& acceso = *nodo.izquierda;
+
+            // Llamada a un método estático: `Clase.metodo(...)`. El receptor es un
+            // nombre de clase, no una variable.
+            if (acceso.izquierda &&
+                acceso.izquierda->tipo == sintactico::TipoExpresion::Identificador &&
+                !declarada(acceso.izquierda->lexema)) {
+                const auto clase = tipo_ptr_.find(std::string(acceso.izquierda->lexema));
+                if (clase != tipo_ptr_.end()) {
+                    const sintactico::Funcion* estatico = nullptr;
+                    for (const sintactico::Funcion& suyo : clase->second->metodos) {
+                        if (suyo.nombre == acceso.anotacion) {
+                            estatico = &suyo;
+                        }
+                    }
+                    if (estatico == nullptr || !estatico->es_estatica) {
+                        no_soportado("un método de clase que no es estático");
+                        return "0";
+                    }
+                    std::string salida = "nooki_" + std::string(acceso.izquierda->lexema) + "_" +
+                                         std::string(acceso.anotacion) + "(";
+                    bool primero = true;
+                    for (const sintactico::ExpresionPtr& argumento : nodo.lista) {
+                        if (!argumento) {
+                            continue;
+                        }
+                        if (!primero) {
+                            salida += ", ";
+                        }
+                        primero = false;
+                        salida += expresion(*argumento);
+                    }
+                    salida += ')';
+                    return salida;
+                }
+            }
 
             // Llamada a una función de otro módulo: `matematicas.cuadrado(7)`.
             if (acceso.izquierda &&

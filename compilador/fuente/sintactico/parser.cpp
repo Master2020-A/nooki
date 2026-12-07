@@ -367,12 +367,21 @@ DefinicionTipo Parser::analizar_definicion_tipo(bool es_clase) {
             avanzar();
         }
 
+        // `estatico`: el método no lleva `este` y se llama con el nombre de la
+        // clase.
+        bool estatica = false;
+        if (actual().lexema == "estatico") {
+            estatica = true;
+            avanzar();
+        }
+
         // Un método se analiza con el mismo código que una función, pero la
         // visibilidad la pone el `publico`/`privado` que se acaba de leer: sin esto
         // todos los métodos quedaban privados y `nooki documentar` no los veía.
         if (actual().es(TipoToken::PalabraClave) && actual().lexema == "funcion") {
             Funcion metodo = analizar_funcion();
             metodo.publico = campo.publico;
+            metodo.es_estatica = estatica;
             definicion.metodos.push_back(std::move(metodo));
             continue;
         }

@@ -1,0 +1,24 @@
+// `estatico`: un método de clase que no necesita instancia. No lleva `este` ni
+// entra en la tabla virtual; se llama con el nombre de la clase.
+clase matematicas {
+    publico estatico funcion doble(n: entero) -> entero {
+        retornar n * 2
+    }
+
+    publico estatico funcion triple(n: entero) -> entero {
+        retornar n * 3
+    }
+
+    publico funcion con_instancia(n: entero) -> entero {
+        retornar n + 1
+    }
+}
+
+funcion principal() -> entero {
+    imprimir(matematicas.doble(21))
+    imprimir(matematicas.triple(14))
+
+    variable m = nuevo matematicas {}
+    imprimir(m.con_instancia(41))
+    retornar 0
+}

@@ -524,6 +524,11 @@ private:
         if (funciones_.count(std::string(nombre_variable)) != 0) {
             return Tipo::Desconocido;
         }
+        // Y un nombre que es una clase, cuando se usa como receptor de un método
+        // estático: `matematicas.doble(21)`.
+        if (tipos_.count(std::string(nombre_variable)) != 0) {
+            return Tipo::Desconocido;
+        }
         error(diagnostico::codigos::NOMBRE_NO_DECLARADO, span)
             .parametro("nombre", std::string(nombre_variable))
             .ayuda("declare la variable antes de usarla");
