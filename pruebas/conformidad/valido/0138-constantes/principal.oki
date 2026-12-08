@@ -1,7 +1,7 @@
 // Constantes de nivel superior: un global que no se puede cambiar. Solo literales,
-// así el valor se conoce al compilar.
+// así el valor se conoce al compilar. Con `exportar`, además, son visibles fuera.
+exportar constante SALUDO = "hola"
 constante PI = 3
-constante SALUDO = "hola"
 constante RATIO = 1.5
 constante ACTIVO = verdadero
 

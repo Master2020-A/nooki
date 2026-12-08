@@ -3,7 +3,24 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.88] — 2026-12-07
+
+### Sprint 216 — `exportar constante` (2026-12-07)
+
+La constante de nivel superior entró en la 1.0.87, pero **exportada** seguía dando `NOK2002`: el `exportar` se
+resuelve en una rama del parser distinta, y esa rama no conocía `constante`.
+
+```nooki
+exportar constante SALUDO = "hola"
+constante PI = 3
+
+imprimir(SALUDO)   // hola
+```
+
+Ahora sí, y el caso `0138-constantes` las usa las dos formas. **Batería: 117 casos, 0 bytes.**
+
 ## [1.0.87] — 2026-12-07
+
 
 ### Sprint 215 — Constantes de nivel superior (2026-12-07)
 

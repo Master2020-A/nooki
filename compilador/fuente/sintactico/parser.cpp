@@ -224,9 +224,38 @@ Programa Parser::analizar() {
             } else if (actual().lexema == "enumeracion") {
                 programa.enumeraciones.push_back(analizar_enumeracion());
                 programa.enumeraciones.back().publico = publico;
+            } else if (actual().lexema == "constante") {
+                avanzar();
+                Constante constante;
+                constante.span = actual().span;
+                constante.publico = publico;
+                if (const Token& nombre = actual(); nombre.es(TipoToken::Identificador)) {
+                    constante.nombre = nombre.lexema;
+                    avanzar();
+                }
+                if (!aceptar_lexema("=")) {
+                    error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«=»");
+                }
+                const Token& valor = actual();
+                if (valor.es(TipoToken::Entero) || valor.es(TipoToken::Flotante) ||
+                    valor.es(TipoToken::Texto)) {
+                    constante.tipo = valor.es(TipoToken::Entero)     ? "entero"
+                                     : valor.es(TipoToken::Flotante) ? "flotante"
+                                                                     : "texto";
+                    constante.valor = valor.lexema;
+                    avanzar();
+                } else if (valor.lexema == "verdadero" || valor.lexema == "falso") {
+                    constante.tipo = "booleano";
+                    constante.valor = valor.lexema;
+                    avanzar();
+                } else {
+                    error_en(valor, diagnostico::codigos::NO_SOPORTADO,
+                             "una constante que no sea un literal");
+                }
+                programa.constantes.push_back(constante);
             } else {
                 error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO,
-                         "«funcion», «estructura», «clase» o «enumeracion»");
+                         "«funcion», «estructura», «clase», «enumeracion» o «constante»");
             }
             continue;
         }
