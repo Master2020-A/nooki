@@ -2664,6 +2664,10 @@ public:
     };
     std::string generar(const sintactico::Programa& programa) {
         constantes_ = &programa.constantes;
+        alias_tipos_.clear();
+        for (const sintactico::AliasTipo& alias : programa.alias_tipos) {
+            alias_tipos_[std::string(alias.nombre)] = std::string(alias.destino);
+        }
         registrar(programa);
 
         // Los cuerpos se generan primero en un búfer aparte para descubrir las
@@ -4718,6 +4722,11 @@ private:
         // `caracter` es un punto de código, como un entero.
         if (escrito == "caracter") {
             return "long long";
+        }
+        // Un alias de tipo se resuelve a su destino.
+        if (const auto alias = alias_tipos_.find(std::string(escrito));
+            alias != alias_tipos_.end()) {
+            return tipo_declarado_c(alias->second);
         }
         // `texto?`: un opcional tiene su propia representación con «hay valor».
         if (!escrito.empty() && escrito.back() == '?') {
@@ -8122,6 +8131,8 @@ private:
     std::set<std::string> soltar_de_estructura_;
     /// Constantes de nivel superior, para resolver sus nombres.
     const std::vector<sintactico::Constante>* constantes_ = nullptr;
+    /// Alias de tipo: `tipo Dinero = flotante`.
+    std::map<std::string, std::string> alias_tipos_;
     /// `tipo_de` es const y tiene que poder registrar la lambda que ve.
     mutable std::vector<const sintactico::Expresion*> por_ver_;
     /// Firma de cada variable de tipo cierre: nombre → (vuelta, tipos de los parámetros).

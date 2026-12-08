@@ -283,6 +283,25 @@ Programa Parser::analizar() {
             programa.enumeraciones.push_back(analizar_enumeracion());
             continue;
         }
+        // `tipo Apodo = <tipo>` en el nivel de arriba.
+        if (token.es(TipoToken::PalabraClave) && token.lexema == "tipo") {
+            avanzar();
+            AliasTipo alias;
+            alias.span = actual().span;
+            if (const Token& nombre = actual(); nombre.es(TipoToken::Identificador)) {
+                alias.nombre = nombre.lexema;
+                avanzar();
+            } else {
+                error_en(nombre, diagnostico::codigos::TOKEN_INESPERADO, "un nombre de tipo");
+            }
+            if (!aceptar_lexema("=")) {
+                error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«=»");
+            }
+            alias.destino = analizar_tipo_texto();
+            programa.alias_tipos.push_back(alias);
+            continue;
+        }
+
         // `constante NOMBRE = literal` en el nivel de arriba.
         if (token.es(TipoToken::PalabraClave) && token.lexema == "constante") {
             avanzar();

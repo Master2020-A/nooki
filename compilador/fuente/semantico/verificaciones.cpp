@@ -174,6 +174,16 @@ private:
     }
 
     /// ¿Es un tipo que el compilador entiende en esta etapa?
+    /// El tipo de un nombre, resolviendo antes los alias.
+    Tipo tipo_de_nombre(std::string_view tipo) const {
+        for (const sintactico::AliasTipo& alias : programa_.alias_tipos) {
+            if (alias.nombre == tipo) {
+                return tipo_de_nombre(alias.destino);
+            }
+        }
+        return desde_nombre(tipo);
+    }
+
     bool es_tipo_valido(std::string_view tipo) const {
         if (tipo.empty()) {
             return false;
@@ -183,6 +193,12 @@ private:
         }
         if (tipo_por_nombre(tipo) != nullptr || enumeraciones_.count(std::string(tipo)) != 0) {
             return true;
+        }
+        // Un alias de tipo vale si vale su destino.
+        for (const sintactico::AliasTipo& alias : programa_.alias_tipos) {
+            if (alias.nombre == tipo) {
+                return es_tipo_valido(alias.destino);
+            }
         }
         if (tipo.rfind("Caja<", 0) == 0 || tipo.rfind("Compartido<", 0) == 0) {
             return true;
@@ -705,7 +721,7 @@ private:
 
         abrir_ambito();
         for (const sintactico::Parametro& parametro : funcion.parametros) {
-            const Tipo tipo = desde_nombre(parametro.tipo);
+            const Tipo tipo = tipo_de_nombre(parametro.tipo);
             const sintactico::DefinicionTipo* estructura = tipo_por_nombre(parametro.tipo);
             if (!es_tipo_valido(parametro.tipo)) {
                 error(diagnostico::codigos::TIPO_INCOMPATIBLE, parametro.span)
@@ -765,6 +781,13 @@ private:
         // que tiene que existir.
         if (!base.empty() && base.back() == '?') {
             base.remove_suffix(1);
+        }
+        // Un alias de tipo se resuelve a su destino.
+        for (const sintactico::AliasTipo& alias : programa_.alias_tipos) {
+            if (alias.nombre == base) {
+                base = alias.destino;
+                break;
+            }
         }
         const std::size_t angulo = base.find('<');
         if (angulo != std::string_view::npos) {

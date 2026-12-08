@@ -186,6 +186,14 @@ struct Funcion {
     diagnostico::Span span;
 };
 
+/// `tipo Apodo = <tipo>` en el nivel de arriba.
+struct AliasTipo {
+    std::string_view nombre;
+    std::string_view destino;
+    bool publico = false;
+    diagnostico::Span span;
+};
+
 /// `constante NOMBRE = valor` en el nivel de arriba.
 struct Constante {
     std::string_view nombre;
@@ -254,6 +262,8 @@ struct Programa {
     std::vector<Funcion> funciones;
     /// Constantes del nivel de arriba: `constante PI = 3`.
     std::vector<Constante> constantes;
+    /// Alias de tipo del nivel de arriba: `tipo Dinero = flotante`.
+    std::vector<AliasTipo> alias_tipos;
     std::vector<DefinicionTipo> tipos;
     std::vector<Enumeracion> enumeraciones;
 

@@ -3,7 +3,35 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.89] — 2026-12-07
+
+### Sprint 217 — Alias de tipo (2026-12-07)
+
+```nooki
+tipo Dinero = flotante
+tipo Nombre = texto
+tipo Contador = entero
+
+funcion total(precio: Dinero, cuantos: Contador) -> Dinero {
+    retornar precio * (cuantos como flotante)
+}
+
+variable quien: Nombre = "Ana" + ""
+```
+
+`tipo Apodo = <tipo>` da un nombre nuevo a un tipo y vale en cualquier sitio donde se escriba un tipo: variables,
+parámetros y devoluciones. Se resuelve en el verificador y en el generador, así que el C lleva el tipo de verdad.
+
+Caso nuevo `0139-alias-de-tipo`. **Batería: 117 casos, 0 bytes.**
+
+### Tres sitios del verificador, no uno
+
+No basta con resolver el alias en la comprobación de tipos: hay que resolverlo también **al declarar** el
+parámetro (si no, la aritmética lo trataba como `entero`) y en «¿es un tipo válido?». Fue el mismo patrón de
+siempre: **el tipo se consulta en más de un sitio**.
+
 ## [1.0.88] — 2026-12-07
+
 
 ### Sprint 216 — `exportar constante` (2026-12-07)
 

@@ -1,0 +1,17 @@
+tipo Dinero = flotante
+tipo Nombre = texto
+tipo Contador = entero
+
+funcion total(precio: Dinero, cuantos: Contador) -> Dinero {
+    retornar precio * (cuantos como flotante)
+}
+
+funcion principal() -> entero {
+    variable quien: Nombre = "Ana" + ""
+    variable precio: Dinero = 2.5
+    variable cuantos: Contador = 3
+
+    imprimir(quien)
+    imprimir(total(precio, cuantos))
+    retornar 0
+}
