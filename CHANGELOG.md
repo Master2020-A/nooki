@@ -3,7 +3,61 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.90] — 2026-12-07
+
+### Sprint 218 — Un programa real, y un fallo de verdad (2026-12-07)
+
+Dejé las funciones nuevas y escribí lo que llevaba tres sesiones recomendando: un programa que use el lenguaje de
+verdad. Es un informe de ventas: lee un CSV, valida líneas, agrupa por vendedor con un `Mapa`, calcula medias y
+escribe un fichero. Usa clases, propiedades, opcionales, textos, vectores, mapas, `archivo` y `csv`.
+
+**Encontró tres cosas, y una es un fallo.**
+
+#### 1. La API de los textos no se descubre donde uno la busca
+
+Mi primera versión usaba `textos.recortar`, `textos.largo` y `textos.caracter_en`, y las tres no existen. Lo que
+hay son **métodos** del `texto`: `recortar()`, `largo()`, `caracter(i)`, y están documentados en
+`REFERENCIA_DEL_LENGUAJE.md`, no en `biblioteca.md` (que solo lista las firmas de los módulos).
+
+**No es un fallo del lenguaje, es un problema de descubrimiento**: quien escribe `textos.` no encuentra lo que
+busca. Un índice de «¿cómo hago X?» en la guía del usuario lo resolvería.
+
+#### 2. `archivo.leer` devuelve un `lectura`, no un texto
+
+Correcto y bien diseñado, pero no está en el primer sitio donde uno mira. Es la misma observación.
+
+#### 3. Un fallo real: reassignar un texto dentro de un `para` con un rango calculado
+
+Reducido a esto:
+
+```nooki
+variable totales = Mapa<texto, flotante>.nuevo()
+totales.insertar("ana", 2.5)
+variable claves = totales.claves()
+variable informe = "INFORME"
+
+para (i en 0..claves.largo()) {
+    variable quien = claves.obtener(i)
+    informe = informe + quien          // NOK4001: se esperaba «entero»
+}
+```
+
+- Con `para (i en 0..2)` y el mismo cuerpo: **funciona**.
+- Con `mientras` y el mismo cuerpo: **funciona**.
+- Con `0..claves.largo()`: **falla**, y el error señala el lado izquierdo de la suma (`informe`), como si el
+  verificador creyera que `informe` es un `entero`.
+
+Queda anotado con la reproducción. La diferencia entre el caso que va y el que no es **el rango**: `0..2` frente
+a `0..claves.largo()`. Es por ahí donde hay que empezar.
+
+### Lo que sí funcionó a la primera
+
+Clases con campos y propiedades, `Mapa` con `insertar`/`obtener`/`claves`, opcionales de texto con `??` y
+comparación con `nulo`, `textos.dividir`, `textos.de_flotante`, `archivo.escribir`, y el operador `para` en su
+forma normal. Todo eso se comportó.
+
 ## [1.0.89] — 2026-12-07
+
 
 ### Sprint 217 — Alias de tipo (2026-12-07)
 
