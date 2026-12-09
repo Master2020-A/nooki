@@ -1038,6 +1038,14 @@ private:
                     }
                 }
             }
+            // `variable claves = mapa.claves()`: es un `Vector<texto>`, aunque la
+            // función que lo devuelve sea un método y no una función declarada.
+            if (sentencia.expresion && sentencia.expresion->tipo == TipoExpresion::Llamada &&
+                sentencia.expresion->izquierda &&
+                sentencia.expresion->izquierda->tipo == TipoExpresion::Miembro &&
+                sentencia.expresion->izquierda->anotacion == "claves") {
+                declarar_vector_texto(sentencia.nombre);
+            }
             // Una llamada a un módulo que devuelve una colección también se presta.
             if (sentencia.expresion->tipo == TipoExpresion::Llamada &&
                 sentencia.expresion->izquierda &&
@@ -1606,8 +1614,11 @@ private:
         const Tipo derecha = expresion.derecha ? tipo_de(*expresion.derecha) : Tipo::Desconocido;
         const std::string_view operador = expresion.lexema;
 
-        // Textos: concatenación con «+» y comparación por contenido.
-        if (izquierda == Tipo::Texto && derecha == Tipo::Texto) {
+        // Textos: concatenación con «+» y comparación por contenido. Un lado
+        // desconocido no impide la concatenación: el otro ya dijo que es texto.
+        if ((izquierda == Tipo::Texto && derecha == Tipo::Texto) ||
+            (izquierda == Tipo::Texto && derecha == Tipo::Desconocido) ||
+            (izquierda == Tipo::Desconocido && derecha == Tipo::Texto)) {
             if (operador == "+") {
                 return Tipo::Texto;
             }

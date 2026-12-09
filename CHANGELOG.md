@@ -3,7 +3,49 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.91] — 2026-12-08
+
+### Sprint 219 — El `NOK4001` del programa real, arreglado (2026-12-08)
+
+El fallo que encontró el informe de ventas está cerrado. La causa no era el `para` ni el rango:
+
+```nooki
+variable claves = totales.claves()      // Mapa<texto, flotante>
+variable quien = claves.obtener(i)      // el verificador no sabía que es texto
+informe = informe + quien               // NOK4001: se esperaba «entero»
+```
+
+`Mapa.claves()` devuelve un `Vector<texto>`, pero el verificador solo deducía el tipo de retorno de las
+**funciones declaradas**, no de los **métodos de instancia**. Así que `claves` quedaba sin tipo, `obtener` daba
+`Desconocido`, y la suma `texto + desconocido` caía al caso de los enteros.
+
+Dos arreglos, los dos pequeños:
+
+1. Una declaración `variable x = algo.claves()` marca `x` como vector de textos.
+2. `+` concatena si **un** lado es texto y el otro desconocido. Antes exigía que lo fueran los dos.
+
+Caso nuevo `0140-concatenar-desconocido`. **Batería: 118 casos, 0 bytes.**
+
+### Lo que el programa encontró después, y no está arreglado
+
+Seguí con el informe y aparecieron tres límites más. Ninguno es un fallo; son cosas que no existen:
+
+| Lo que intenté | Qué pasa |
+|---|---|
+| `funcion venta_de(...) -> venta?` | Un **opcional de una clase con campos** no se genera: `nooki_opcional_venta` no existe. Opcionales solo de primitivas |
+| `funcion venta_de(...) -> venta` | Una función no puede **devolver una clase por valor**: el generador espera un `nooki_venta*` y recibe el objeto |
+| `leido.contenido()` sobre un `lectura` | El enum de `archivo` no tiene ese método; no encontré en la referencia cuál usar |
+
+Los tres son **decisiones de diseño pendientes**, no descuidos: opcionales de clases, devolución por valor y la
+forma de sacar el contenido de un `lectura`.
+
+### Un detalle que vi de pasada
+
+En el caso del `para`, el C generado suelta `informe` **dos veces** (`nooki_texto_soltar(&informe)` repetido). No
+llegó a ejecutarse porque la compilación fallaba antes, pero es un doble `free` esperando. Queda anotado.
+
 ## [1.0.90] — 2026-12-07
+
 
 ### Sprint 218 — Un programa real, y un fallo de verdad (2026-12-07)
 

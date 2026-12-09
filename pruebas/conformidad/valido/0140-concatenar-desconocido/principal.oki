@@ -1,0 +1,15 @@
+// `Mapa.claves()` no declara el tipo del vector, así que `obtener` sobre él
+// deja el elemento como desconocido. Concatenar con un lado desconocido tiene
+// que funcionar si el otro es texto: era NOK4001 antes de la 1.0.91.
+funcion principal() -> entero {
+    variable totales = Mapa<texto, flotante>.nuevo()
+    totales.insertar("ana", 2.5)
+    variable claves = totales.claves()
+    variable informe = "INFORME"
+    para (i en 0..2) {
+        variable quien = claves.obtener(i)
+        informe = informe + quien
+    }
+    imprimir(informe)
+    retornar 0
+}
