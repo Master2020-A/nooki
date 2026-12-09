@@ -3,7 +3,57 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.92] — 2026-12-08
+
+### Sprint 220 — Tres fallos del programa real, con reproducción mínima (2026-12-08)
+
+Seguí con el informe de ventas hasta que **compiló y ejecutó**. Ahí aparecieron tres cosas que no son límites de
+diseño sino fallos, y las tres tienen reproducción de pocas líneas.
+
+#### 1. `textos.dividir` no parte por un separador que sea un literal con escape
+
+```nooki
+usar textos
+
+funcion principal() -> entero {
+    variable t = "a\nb\nc"
+    variable partes = textos.dividir(&t, "\n")
+    imprimir(partes.largo())        // 1, debería ser 3
+    retornar 0
+}
+```
+
+| Separador | Resultado |
+|---|---|
+| `"\n"` literal | **1 parte** (mal) |
+| `"-"` literal | 3 partes (bien) |
+| `variable salto = "\n" + ""` | 3 partes (bien) |
+
+`buscar` sí encuentra el salto cuando el separador es una variable, y `"\n"` como variable mide 1. El fallo está
+en cómo se pasa un **literal con escape** como argumento prestado.
+
+#### 2. El programa corrompe el montículo al salir
+
+El informe compila y produce su fichero, pero termina con `0xC0000374` (montículo corrupto). En el C generado,
+`informe` y `contenido` reciben `nooki_texto_soltar` **varias veces**, en ámbitos distintos: el registro de
+liberables acumula el mismo nombre al declararlo y al reasignarlo.
+
+Es un problema de fondo del generador: **cada camino de salida emite sus liberaciones, y el registro no distingue
+los nombres ya soltados en ese camino**. Añadí una deduplicación por emisión, que es necesaria pero no suficiente:
+la corrupción sigue.
+
+#### 3. La propia biblioteca estándar tiene un doble `soltar`
+
+En el C de `textos.reemplazar` aparece `nooki_texto_soltar(&resto)` **dos veces** al final. Es el mismo patrón, en
+el código que se compila desde `compilar.cpp`.
+
+### Y una corrección a mí mismo
+
+Ayer dije que la guía no explicaba cómo sacar el contenido de un `lectura`. **Sí lo explica**: `GUIA_DEL_USUARIO.md`
+tiene dos ejemplos con `coincide`. El fallo era mío al leer el módulo, no de la documentación.
+
 ## [1.0.91] — 2026-12-08
+
 
 ### Sprint 219 — El `NOK4001` del programa real, arreglado (2026-12-08)
 

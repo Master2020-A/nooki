@@ -4263,9 +4263,15 @@ private:
 
     /// Libera las cajas de un ámbito, de la última declarada a la primera.
     void liberar_cajas(Ambito& ambito, const std::set<std::string>& conservar = {}) {
+        // Un mismo nombre puede quedar registrado dos veces (al declararlo y al
+        // reasignarlo). Soltarlo dos veces corrompe el montículo.
+        std::set<std::string> ya_soltados;
         for (auto it = ambito.liberables.rbegin(); it != ambito.liberables.rend(); ++it) {
             if (conservar.count(it->nombre) != 0) {
                 continue;  // se devuelve: la propiedad pasa al llamante
+            }
+            if (!ya_soltados.insert(std::string(it->nombre)).second) {
+                continue;  // ya se soltó en esta misma salida
             }
             salida_ << indentacion() << it->funcion << "(" << (it->por_puntero ? "" : "&")
                     << it->nombre << ");\n";
