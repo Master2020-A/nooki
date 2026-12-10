@@ -1,0 +1,27 @@
+// El valor de un `coincide` con datos se libera al terminar. La ligadura del
+// `caso` es una copia propia, y la variable de fuera se suelta una sola vez.
+enumeracion respuesta {
+    Bien(carga: texto),
+    Mal(motivo: texto)
+}
+
+funcion dame(bien: booleano) -> respuesta {
+    si (bien) {
+        retornar Bien("hola")
+    }
+    retornar Mal("nada")
+}
+
+funcion principal() -> entero {
+    variable cual = "" + ""
+    coincide (dame(verdadero)) {
+        caso Bien(dentro) => {
+            cual = dentro
+        }
+        caso Mal(motivo) => {
+            cual = motivo
+        }
+    }
+    imprimir(cual)
+    retornar 0
+}

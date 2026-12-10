@@ -3,7 +3,72 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.94] — 2026-12-09
+
+### Sprint 222 — Los tres fallos de memoria, y el informe funciona (2026-12-09)
+
+La sesión empezó con un programa de 130 líneas que no compilaba. Ahora **compila, ejecuta, da los números
+correctos y escribe su fichero**:
+
+```
+INFORME DE VENTAS
+
+Luis: 17,25 en 2 ventas (media 8,625)
+Ana: 125,49 en 2 ventas (media 62,745)
+
+lineas buenas: 4, malas: 2
+```
+
+Para llegar ahí hicieron falta **tres arreglos**, y los tres son el mismo error conceptual: **una vista
+disfrazada de valor** o **un valor compartido que no debía compartirse**.
+
+#### 1. El ligado de `coincide` era una vista
+
+```c
+nooki_texto dentro = __nooki_v0.datos.Bien_carga;   // misma memoria que el valor examinado
+```
+
+El valor examinado se libera al terminar el `coincide`, así que `dentro` quedaba colgando. Ahora se copia con
+`nooki_texto_copiar` y se registra para liberarlo.
+
+#### 2. `nooki_texto_asignar` compartía el búfer
+
+El fallo de verdad, el que se llevaba por delante el programa:
+
+```c
+nooki_texto_asignar(&(cual), dentro);   // *destino = nuevo  → mismo búfer
+nooki_texto_soltar(&dentro);            // libera lo que `cual` usa
+```
+
+`asignar` copiaba la **estructura** y compartía el búfer, así que el `soltar` del origen dejaba al destino
+apuntando a memoria libre.
+
+Probé primero una **copia profunda** en `asignar`: era correcta, pero **rompía la batería** con 28 casos y 745 bytes
+de fugas nuevas. La solución buena es la que dicta el modelo de propiedad: **asignar mueve**. El generador emite
+ahora `nooki_texto_vaciar(&origen)` después de asignar, que vacía el origen **sin liberar** porque el valor ya lo
+tomó otro. Ni doble `free` ni fuga.
+
+#### 3. Un literal con escape pasado por préstamo se escapaba dos veces
+
+```c
+&(nooki_texto){(char*)"\\n", ...}   // barra y ene, dos caracteres
+```
+
+Faltaba `desescapar` antes de `escapar_c`, el mismo paso que sí hace el caso de un texto normal. Por eso
+`textos.dividir(&t, "\n")` devolvía una sola pieza: buscaba una barra literal.
+
+### Lo que esto deja aprendido, y escrito en la guía
+
+Tres fallos, tres veces el mismo patrón. La regla que ya está en `GUIA_DEL_DESARROLLADOR.md`, con una fila nueva:
+**donde se copie un `nooki_texto`, tiene que haber un `copiar` o un `vaciar` explícito; copiar la estructura es
+compartir la memoria.**
+
+### Batería
+
+**120 casos medidos, 0 bytes.** Caso nuevo `0141-coincide-copia`, que fija el ligado.
+
 ## [1.0.93] — 2026-12-09
+
 
 ### Sprint 221 — El ligado de `coincide` ya es una copia (2026-12-09)
 

@@ -316,6 +316,13 @@ const char* PRELUDIO =
     "    return t;\n"
     "}\n"
     "\n"
+    "/* Vacía sin liberar: el valor lo tomó otro. */\n"
+    "static void nooki_texto_vaciar(nooki_texto* t) {\n"
+    "    t->datos = NULL;\n"
+    "    t->largo = 0;\n"
+    "    t->propio = 0;\n"
+    "}\n"
+    "\n"
     "/* Asigna un texto liberando el búfer que tuviera: sin fugas al reasignar. */\n"
     "static void nooki_texto_asignar(nooki_texto* destino, nooki_texto nuevo) {\n"
     "    if (destino->propio && destino->datos != NULL && destino->datos != nuevo.datos) {\n"
@@ -3001,8 +3008,7 @@ public:
             // como cualquier otra variable. Los préstamos (`&texto`) no.
             const std::string soltar_parametro = soltar_de_tipo(parametro.tipo);
             if (!soltar_parametro.empty()) {
-                ambitos_.back().liberables.push_back(
-                    {std::string(parametro.nombre), soltar_parametro, false});
+                registrar_liberable(parametro.nombre, soltar_parametro);
             }
         }
         for (const sintactico::Sentencia& sentencia : funcion.cuerpo) {
@@ -4412,7 +4418,9 @@ private:
             base = base.substr(8);
         }
         if (argumento.tipo == sintactico::TipoExpresion::Texto) {
-            const std::string contenido = "\"" + escapar_c(argumento.lexema) + "\"";
+            // El lexema trae los escapes tal cual: primero se aplican y luego se
+            // escapan para C, o `"\n"` acabaría siendo barra y ene.
+            const std::string contenido = "\"" + escapar_c(desescapar(argumento.lexema)) + "\"";
             return "&(nooki_texto){(char*)" + contenido + ", (long long)strlen(" + contenido +
                    "), 0}";
         }
@@ -5031,8 +5039,7 @@ private:
             // como cualquier otra variable. Los préstamos (`&texto`) no.
             const std::string soltar_parametro = soltar_de_tipo(parametro.tipo);
             if (!soltar_parametro.empty()) {
-                ambitos_.back().liberables.push_back(
-                    {std::string(parametro.nombre), soltar_parametro, false});
+                registrar_liberable(parametro.nombre, soltar_parametro);
             }
         }
         for (const sintactico::Sentencia& sentencia : metodo.cuerpo) {
@@ -5074,8 +5081,7 @@ private:
             // como cualquier otra variable. Los préstamos (`&texto`) no.
             const std::string soltar_parametro = soltar_de_tipo(parametro.tipo);
             if (!soltar_parametro.empty()) {
-                ambitos_.back().liberables.push_back(
-                    {std::string(parametro.nombre), soltar_parametro, false});
+                registrar_liberable(parametro.nombre, soltar_parametro);
             }
         }
         for (const sintactico::Sentencia& sentencia : funcion.cuerpo) {
@@ -5367,8 +5373,7 @@ private:
         // `variable f: cierre(A) -> R = fabrica(...)`: la firma viene del tipo.
         if (sentencia.tipo_declarado.rfind("cierre(", 0) == 0) {
             cierres_[std::string(sentencia.nombre)] = firma_cierre(sentencia.tipo_declarado);
-            ambitos_.back().liberables.push_back(
-                {std::string(sentencia.nombre), "nooki_cierre_soltar", false});
+            registrar_liberable(sentencia.nombre, "nooki_cierre_soltar");
         }
 
         // Un cierre guardado en una variable: se recuerda su firma para poder
@@ -5386,8 +5391,7 @@ private:
                 cierres_[std::string(sentencia.nombre)] = {tipo_declarado_c(lambda.vuelta_lambda),
                                                            tipos};
                 // El cierre es dueño de su entorno: se libera al salir del ámbito.
-                ambitos_.back().liberables.push_back(
-                    {std::string(sentencia.nombre), "nooki_cierre_soltar", false});
+                registrar_liberable(sentencia.nombre, "nooki_cierre_soltar");
             }
         }
 
@@ -5434,8 +5438,7 @@ private:
         // ámbito y el recuento decide cuándo muere de verdad.
         if (tipo == "nooki_compartido" || tipo == "nooki_compartido_texto" ||
             tipo.rfind("nooki_compartido_", 0) == 0) {
-            ambitos_.back().liberables.push_back(
-                {std::string(sentencia.nombre), tipo + "_soltar", false});
+            registrar_liberable(sentencia.nombre, tipo + "_soltar");
         }
 
         // Un puntero a función, venga de donde venga: el nombre va dentro.
@@ -7089,7 +7092,13 @@ private:
                 nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador &&
                 nodo.izquierda->lexema == nodo.derecha->lexema;
             if (!a_si_mismo) {
-                return "nooki_texto_asignar(&(" + destino + "), " + origen + ")";
+                std::string salida = "nooki_texto_asignar(&(" + destino + "), " + origen + ")";
+                // Asignar un texto lo mueve: el origen se vacía en el sitio, sin
+                // liberar, para que su limpieza posterior no suelte lo mismo.
+                if (nodo.derecha->tipo == sintactico::TipoExpresion::Identificador) {
+                    salida = "(" + salida + ", nooki_texto_vaciar(&(" + origen + ")))";
+                }
+                return salida;
             }
         }
 
