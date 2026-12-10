@@ -3,7 +3,55 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.93] — 2026-12-09
+
+### Sprint 221 — El ligado de `coincide` ya es una copia (2026-12-09)
+
+Con el informe de ventas por fin ejecutándose, `AddressSanitizer` dio la pila exacta del doble `free`:
+
+```
+double-free in nooki_texto_soltar
+  called from nooki_lectura_soltar   (main:2615)
+  and previously from main            (main:2614)
+```
+
+El `caso Bien(dentro) => { contenido = dentro }` generaba:
+
+```c
+nooki_texto dentro = __nooki_v0.datos.Bien_carga;   // copia superficial: misma memoria
+```
+
+El valor examinado se libera al terminar el `coincide`, así que `dentro` quedaba apuntando a memoria liberada. Ahora
+se genera una **copia propia** y se registra para liberarla:
+
+```c
+nooki_texto dentro = nooki_texto_copiar(__nooki_v0.datos.Bien_carga);
+```
+
+Es la **tercera vez** en esta serie que aparece el mismo patrón: *una vista disfrazada de valor*. Las otras dos
+fueron `retornar f.nombre` (1.0.61) y el texto de un miembro opcional.
+
+### Lo que queda: el doble `soltar` de una variable asignada dentro de un `coincide`
+
+Con un `coincide` que asigna a una variable de fuera, el C sigue soltándola **dos veces**:
+
+```c
+else if (__nooki_v0.etiqueta == 1) {
+    nooki_texto motivo = nooki_texto_copiar(__nooki_v0.datos.Mal_motivo);
+    nooki_texto_soltar(&cual);
+    nooki_texto_soltar(&cual);      // ← segunda vez
+}
+```
+
+Añadí una guarda en `registrar_liberable` para que un mismo nombre no se registre dos veces en un ámbito. Es
+necesaria pero **no suficiente**: al menos un sitio empuja la lista de liberables directamente, sin pasar por ella.
+Esa es la pista para la próxima sesión, y el `grep` de `liberables.push_back` la da en un minuto.
+
+**No añadí un caso de conformidad** para esto: el que escribí como prueba fallaba, y meter un caso que el
+compilador no pasa habría roto la batería. Queda la reproducción en el historial.
+
 ## [1.0.92] — 2026-12-08
+
 
 ### Sprint 220 — Tres fallos del programa real, con reproducción mínima (2026-12-08)
 

@@ -4375,10 +4375,18 @@ private:
 
     void registrar_liberable(std::string_view nombre, std::string funcion,
                              bool por_puntero = false) {
-        if (!ambitos_.empty()) {
-            ambitos_.back().liberables.push_back(
-                Liberable{std::string(nombre), std::move(funcion), por_puntero});
+        if (ambitos_.empty()) {
+            return;
         }
+        // Un mismo nombre se registra al declararlo y otra vez al usarlo en una
+        // rama; soltarlo dos veces es un doble `free`.
+        for (const Liberable& suyo : ambitos_.back().liberables) {
+            if (suyo.nombre == nombre) {
+                return;
+            }
+        }
+        ambitos_.back().liberables.push_back(
+            Liberable{std::string(nombre), std::move(funcion), por_puntero});
     }
 
     /// ¿Queda algo con dueño por liberar en los ámbitos abiertos?
@@ -6584,10 +6592,23 @@ private:
                 for (std::size_t i = 0;
                      i < variante->campos.size() && i < rama.patron.ligaduras.size(); ++i) {
                     const std::string campo_c = tipo_declarado_c(variante->campos[i].tipo);
-                    salida_ << indentacion() << campo_c << " " << rama.patron.ligaduras[i] << " = "
-                            << temporal << ".datos." << variante->nombre << "_"
-                            << variante->campos[i].nombre << ";\n";
+                    const bool texto_ligado = campo_c == "nooki_texto";
+                    salida_ << indentacion() << campo_c << " " << rama.patron.ligaduras[i] << " = ";
+                    if (texto_ligado) {
+                        // Copia propia: el valor examinado se libera al terminar el
+                        // `coincide`, y una vista dejaría el texto colgando.
+                        salida_ << "nooki_texto_copiar(";
+                    }
+                    salida_ << temporal << ".datos." << variante->nombre << "_"
+                            << variante->campos[i].nombre;
+                    if (texto_ligado) {
+                        salida_ << ")";
+                    }
+                    salida_ << ";\n";
                     declarar(rama.patron.ligaduras[i], campo_c);
+                    if (texto_ligado) {
+                        registrar_liberable(rama.patron.ligaduras[i], "nooki_texto_soltar");
+                    }
                 }
             }
             for (const sintactico::Sentencia& hija : rama.cuerpo) {
