@@ -1,6 +1,0 @@
-INFORME DE VENTAS
-
-Luis: 17,25 en 2 ventas (media 8,625)
-Ana: 125,49 en 2 ventas (media 62,745)
-
-lineas buenas: 4, malas: 2

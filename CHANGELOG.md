@@ -3,7 +3,24 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.97] — 2026-12-10
+
+### Sprint 225 — El CSV del ejemplo nunca llegó al repositorio (2026-12-10)
+
+La 1.0.96 siguió fallando en CI, y esta vez el mensaje del ejemplo era explícito:
+
+```
+salida:   no se pudo leer: no existe el archivo
+```
+
+`.gitignore` excluye `ejemplos/*/*.csv`, y el fichero de datos del informe es un `.csv`. Estaba en disco y no en
+git, así que la prueba pasaba en local y fallaba en CI.
+
+Es la trampa clásica: **una prueba que depende de un fichero que no se versiona pasa siempre en tu máquina.** La
+excepción ya está en `.gitignore`, con el motivo escrito al lado, y el `informe.txt` generado queda excluido.
+
 ## [1.0.96] — 2026-12-10
+
 
 ### Sprint 224 — La prueba de ejemplos, arreglada para CI (2026-12-10)
 
