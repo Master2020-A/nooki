@@ -1757,6 +1757,20 @@ publico funcion agregar(ruta: &texto, contenido: &texto) -> lectura {
 }
 )";
     }
+    if (modulo == "argumentos") {
+        return R"(// Biblioteca estándar: los argumentos de la línea de órdenes.
+// El primero es el del programa; lo que pasa el usuario empieza en 1.
+publico funcion cantidad() -> entero {
+    retornar argumentos_cantidad()
+}
+
+// Fuera de rango devuelve vacío, no un error: un programa se defiende con
+// `cantidad` si necesita saberlo.
+publico funcion de(indice: entero) -> texto {
+    retornar argumentos_obtener(indice)
+}
+)";
+    }
     if (modulo == "listas") {
         return R"(// Biblioteca estándar: operaciones sobre listas de enteros.
 publico funcion suma(numeros: &Vector<entero>) -> entero {

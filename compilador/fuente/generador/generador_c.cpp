@@ -2530,6 +2530,19 @@ const char* PRELUDIO =
     "    return escrito == largo;\n"
     "}\n"
     "\n"
+    "/* Argumentos de la línea de órdenes, tal cual los dio el sistema. */\n"
+    "static int nooki_argc;\n"
+    "static char** nooki_argv;\n"
+    "static long long nooki_argv_cantidad(void) {\n"
+    "    return (long long)nooki_argc;\n"
+    "}\n"
+    "static nooki_texto nooki_argv_de(long long i) {\n"
+    "    if (i < 0 || i >= (long long)nooki_argc) {\n"
+    "        return nooki_texto_literal(\"\");\n"
+    "    }\n"
+    "    return nooki_texto_literal(nooki_argv[i]);\n"
+    "}\n"
+    "\n"
     "static int nooki_existe_archivo(const char* ruta) {\n"
     "    FILE* archivo = fopen(ruta, \"rb\");\n"
     "    if (archivo == NULL) {\n"
@@ -5062,6 +5075,8 @@ private:
                 no_soportado("una función «principal» con parámetros");
             }
             salida_ << "int main(int argc, char** argv) {\n";
+            salida_ << "    nooki_argc = argc;\n";
+            salida_ << "    nooki_argv = argv;\n";
             salida_ << "    NOOKI_ARGC = argc;\n";
             salida_ << "    NOOKI_ARGV = argv;\n";
             retorno_actual_ = "int";
@@ -6147,6 +6162,12 @@ private:
                     expresion.izquierda->lexema == "agregar_archivo" ||
                     expresion.izquierda->lexema == "existe_archivo") {
                     return "int";
+                }
+                if (expresion.izquierda->lexema == "argumentos_cantidad") {
+                    return "long long";
+                }
+                if (expresion.izquierda->lexema == "argumentos_obtener") {
+                    return "nooki_texto";
                 }
                 if (expresion.izquierda->lexema == "leer_entero") {
                     return "long long";
@@ -7512,6 +7533,25 @@ private:
                     valor = "(" + valor + ")->datos";
                 }
                 salida += valor;
+            }
+            salida += ')';
+            return salida;
+        }
+
+        if (nombre_llamado == "argumentos_cantidad" || nombre_llamado == "argumentos_obtener") {
+            const std::string ayudante =
+                nombre_llamado == "argumentos_cantidad" ? "nooki_argv_cantidad" : "nooki_argv_de";
+            std::string salida = ayudante + "(";
+            bool primero = true;
+            for (const sintactico::ExpresionPtr& argumento : nodo.lista) {
+                if (!argumento) {
+                    continue;
+                }
+                if (!primero) {
+                    salida += ", ";
+                }
+                primero = false;
+                salida += expresion(*argumento);
             }
             salida += ')';
             return salida;

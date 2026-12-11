@@ -1,0 +1,15 @@
+// Los argumentos de la línea de órdenes. El primero es siempre el del programa,
+// así que sin argumentos del usuario `cantidad` vale 1.
+usar argumentos
+usar textos
+
+funcion principal() -> entero {
+    variable cuantos = argumentos.cantidad()
+    imprimir("hay " + textos.de_entero(cuantos))
+    si (cuantos > 1) {
+        imprimir("con argumentos")
+    } sino {
+        imprimir("sin argumentos")
+    }
+    retornar 0
+}

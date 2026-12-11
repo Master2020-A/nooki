@@ -3,7 +3,46 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.98] — 2026-12-10
+
+### Sprint 226 — `argumentos`: la línea de órdenes (2026-12-10)
+
+El informe tenía la ruta del CSV escrita a mano. Ahora la acepta por argumento, y para eso hacía falta que Nooki
+expusiera la línea de órdenes:
+
+```nooki
+usar argumentos
+
+variable ruta = "ventas.csv" + ""
+si (argumentos.cantidad() > 1) {
+    ruta = argumentos.de(1)
+}
+```
+
+| Función | Devuelve |
+|---|---|
+| `argumentos.cantidad()` | cuántos hay, incluido el del programa |
+| `argumentos.de(indice)` | ese argumento, o vacío si el índice se sale |
+
+El primero es siempre el del programa, así que lo que pasa el usuario empieza en 1. Fuera de rango devuelve
+**vacío**, no un error: un programa se defiende con `cantidad` si necesita saberlo.
+
+Caso nuevo `0142-argumentos`. Y el ejemplo `15-informe` ya usa las dos formas: con argumento y con su valor por
+defecto.
+
+### Dos tropiezos con los nombres, otra vez
+
+1. `obtener` es **palabra reservada** (está en la lista de OOP), así que la función se llama `de`.
+2. El ayudante de C no puede llamarse `nooki_argumentos_cantidad`: ese es el nombre que genera el propio módulo, y
+   la compilación fallaba con `redefinition`. Se llama `nooki_argv_cantidad`.
+
+Ninguno de los dos es grave, pero los dos cuestan un ciclo de compilación cada uno, y el segundo es la clase de
+choque que solo se ve al compilar.
+
+**Batería: 121 casos, 0 bytes.**
+
 ## [1.0.97] — 2026-12-10
+
 
 ### Sprint 225 — El CSV del ejemplo nunca llegó al repositorio (2026-12-10)
 

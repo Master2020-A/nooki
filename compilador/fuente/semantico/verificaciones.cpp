@@ -1988,6 +1988,18 @@ private:
             return nombre_llamado == "capturar_orden" ? Tipo::Texto : Tipo::Entero;
         }
 
+        // Los argumentos de la línea de órdenes.
+        if (nombre_llamado == "argumentos_cantidad" || nombre_llamado == "argumentos_obtener") {
+            const std::size_t esperados = nombre_llamado == "argumentos_obtener" ? 1 : 0;
+            if (expresion.lista.size() != esperados) {
+                error(diagnostico::codigos::ARIDAD_INCORRECTA, expresion.span)
+                    .parametro("funcion", std::string(nombre_llamado))
+                    .parametro("esperados", std::to_string(esperados))
+                    .parametro("dados", std::to_string(expresion.lista.size()));
+            }
+            return nombre_llamado == "argumentos_obtener" ? Tipo::Texto : Tipo::Entero;
+        }
+
         if (nombre_llamado == "leer_archivo" || nombre_llamado == "existe_archivo" ||
             nombre_llamado == "escribir_archivo" || nombre_llamado == "agregar_archivo") {
             const std::size_t esperados =

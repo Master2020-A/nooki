@@ -3,6 +3,7 @@
 // Informe de ventas: lee un CSV, valida líneas, agrupa por vendedor y escribe un
 // informe. Usa clases, opcionales, textos, vectores, mapas y ficheros.
 usar archivo
+usar argumentos
 usar csv
 usar textos
 
@@ -81,7 +82,11 @@ funcion venta_de(linea: &texto, destino: &venta) -> booleano {
 }
 
 funcion principal() -> entero {
+    // La ruta del CSV se puede pasar como argumento; si no, se usa la del ejemplo.
     variable ruta = "ejemplos/15-informe/ventas.csv" + ""
+    si (argumentos.cantidad() > 1) {
+        ruta = argumentos.de(1)
+    }
     variable leido = archivo.leer(&ruta)
 
     // `lectura` es una enumeración con datos: se consume con `coincide`.
