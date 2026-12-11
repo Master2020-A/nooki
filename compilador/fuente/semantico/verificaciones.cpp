@@ -2216,6 +2216,14 @@ private:
             return Tipo::Entero;
         }
 
+        // `vector.modificar(i, texto)` también toma el dueño del elemento.
+        if (acceso.anotacion == "modificar" && acceso.izquierda &&
+            acceso.izquierda->tipo == TipoExpresion::Identificador &&
+            es_vector_texto(acceso.izquierda->lexema) && expresion.lista.size() == 2 &&
+            expresion.lista[1] && expresion.lista[1]->tipo == TipoExpresion::Identificador) {
+            marcar_movida(expresion.lista[1]->lexema, expresion.span);
+        }
+
         // `vector.agregar(texto)` toma el dueño del elemento.
         if (acceso.anotacion == "agregar" && acceso.izquierda &&
             acceso.izquierda->tipo == TipoExpresion::Identificador &&

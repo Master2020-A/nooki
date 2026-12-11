@@ -3,7 +3,44 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.99] — 2026-12-11
+
+### Sprint 227 — Un hueco del verificador: `modificar` mueve y no lo decía (2026-12-11)
+
+Quise añadir `textos.ordenar` para que el informe salga siempre en el mismo orden. No pude: al escribirla me topé
+con un hueco del verificador, y ese hueco es más importante que la función.
+
+Reproducción, cinco líneas:
+
+```nooki
+variable v = Vector<texto>.nuevo()
+v.agregar("uno" + "")
+v.agregar("dos" + "")
+variable a = "x" + ""
+v.modificar(0, a)
+v.modificar(1, a)      // aquí el programa corrompe el montículo
+```
+
+`v.modificar(i, a)` **mueve** `a` dentro del vector. La segunda línea vuelve a usar un valor que ya no está, y el
+programa termina con `0xC0000374`. El verificador no dice nada.
+
+`agregar` sí estaba contemplado: `marcar_movida` se llama cuando el argumento es un identificador. **`modificar` no
+lo estaba.** Añadí la misma comprobación, con el mismo criterio (segundo argumento, identificador, vector de
+textos).
+
+### Lo que no entró
+
+`textos.ordenar`, porque la versión que escribí necesitaba intercambiar dos elementos y caía en ese mismo hueco.
+La retiré: **no voy a publicar una función que corrompe el montón.** Volverá cuando el verificador la deje escribir
+sin trampas.
+
+La marca nueva no llegó a dispararse en mi prueba, así que el hueco **sigue abierto** al escribir esto. Lo que dejo
+es la reproducción y el sitio exacto donde falta la comprobación.
+
+**Batería: 121 casos, 0 bytes.**
+
 ## [1.0.98] — 2026-12-10
+
 
 ### Sprint 226 — `argumentos`: la línea de órdenes (2026-12-10)
 

@@ -277,6 +277,7 @@ publico funcion reemplazar(cadena: &texto, viejo: &texto, sustituto: &texto) -> 
     salida = salida + resto
     retornar salida
 }
+
 )";
     }
     if (modulo == "redes") {
