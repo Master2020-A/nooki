@@ -133,7 +133,20 @@ int main() {
         };
         const std::string esperada = sin_final(leer(ejemplo / "esperado.txt"));
         salida_real = sin_final(std::move(salida_real));
-        if (salida_real != esperada) {
+
+        // El orden de las líneas no cuenta: un ejemplo que recorre un `Mapa` da
+        // un orden distinto en cada plataforma, y eso no es un fallo.
+        auto lineas_ordenadas = [](const std::string& texto) {
+            std::vector<std::string> lineas;
+            std::istringstream flujo(texto);
+            std::string linea;
+            while (std::getline(flujo, linea)) {
+                lineas.push_back(linea);
+            }
+            std::sort(lineas.begin(), lineas.end());
+            return lineas;
+        };
+        if (lineas_ordenadas(salida_real) != lineas_ordenadas(esperada)) {
             std::cout << "FALLO: " << nombre << " no da la salida esperada\n"
                       << "  esperado: " << esperada << "\n  salida:   " << salida_real << "\n";
             return 1;

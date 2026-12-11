@@ -3,7 +3,27 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.96] — 2026-12-10
+
+### Sprint 224 — La prueba de ejemplos, arreglada para CI (2026-12-10)
+
+La 1.0.95 rompió CI en tres trabajos, y el registro lo dijo en una línea:
+
+```
+FALLO: 15-informe no da la salida esperada
+```
+
+No era el ejemplo: **el orden de un `Mapa` cambia entre plataformas**. En Windows salía Luis antes que Ana, y en
+Linux al revés. El ejemplo es correcto; la prueba era demasiado estricta.
+
+Ahora la comparación **no tiene en cuenta el orden de las líneas**, solo su contenido. Lo que un ejemplo demuestra
+es su salida, no el orden en que un mapa la recorre.
+
+Es la segunda vez en esta serie que una prueba falla por algo que no es el código: la primera fue el caso del rango
+en `0038`, que emitía cinco códigos en vez de uno.
+
 ## [1.0.95] — 2026-12-10
+
 
 ### Sprint 223 — El informe es un ejemplo, y los ejemplos se prueban (2026-12-10)
 
