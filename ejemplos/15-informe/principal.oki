@@ -1,0 +1,141 @@
+// Lee un CSV de ventas, agrupa por vendedor y escribe un informe.
+// Usa clases, propiedades, mapas, textos, ficheros y `coincide`.
+// Informe de ventas: lee un CSV, valida líneas, agrupa por vendedor y escribe un
+// informe. Usa clases, opcionales, textos, vectores, mapas y ficheros.
+usar archivo
+usar csv
+usar textos
+
+// Una línea del CSV, ya validada.
+clase venta {
+    publico vendedor: texto
+    publico producto: texto
+    publico importe: flotante
+}
+
+// El acumulado de un vendedor.
+clase resumen {
+    publico total: flotante
+    publico cuantas: entero
+
+    publico funcion sumar(importe: flotante) -> vacio {
+        este.total = este.total + importe
+        este.cuantas = este.cuantas + 1
+    }
+
+    publico propiedad media: flotante {
+        si (este.cuantas == 0) {
+            retornar 0.0
+        }
+        retornar este.total / (este.cuantas como flotante)
+    }
+}
+
+// ¿Es un importe válido? Solo dígitos, coma o punto, y un signo delante como mucho.
+funcion es_importe(trozo: &texto) -> booleano {
+    variable limpio = trozo.recortar()
+    si (limpio.largo() == 0) {
+        retornar falso
+    }
+    variable i = 0
+    variable comas = 0
+    mientras (i < limpio.largo()) {
+        variable c = limpio.caracter(i)
+        si (i == 0 && c == 45) {
+            i = i + 1
+            continuar
+        }
+        si (c == 44 || c == 46) {
+            comas = comas + 1
+            si (comas > 1) {
+                retornar falso
+            }
+        } sino si (c < 48 || c > 57) {
+            retornar falso
+        }
+        i = i + 1
+    }
+    retornar verdadero
+}
+
+// Rellena `destino` y dice si la línea servía. Una clase no se devuelve por valor.
+funcion venta_de(linea: &texto, destino: &venta) -> booleano {
+    variable campos = csv.campos_con(linea, ";")
+    si (campos.largo() < 3) {
+        retornar falso
+    }
+    variable vendedor = campos.obtener(0).recortar()
+    variable producto = campos.obtener(1).recortar()
+    variable texto_importe = campos.obtener(2).recortar()
+
+    si (vendedor.largo() == 0 || producto.largo() == 0) {
+        retornar falso
+    }
+    si (!es_importe(&texto_importe)) {
+        retornar falso
+    }
+    destino.vendedor = vendedor
+    destino.producto = producto
+    destino.importe = csv.a_numero(&texto_importe)
+    retornar verdadero
+}
+
+funcion principal() -> entero {
+    variable ruta = "ejemplos/15-informe/ventas.csv" + ""
+    variable leido = archivo.leer(&ruta)
+
+    // `lectura` es una enumeración con datos: se consume con `coincide`.
+    variable contenido = "" + ""
+    coincide (leido) {
+        caso Bien(dentro) => {
+            contenido = dentro
+        }
+        caso Mal(motivo) => {
+            imprimir("no se pudo leer: " + motivo)
+            retornar 1
+        }
+    }
+
+    variable lineas = textos.dividir(&contenido, "\n")
+    variable totales = Mapa<texto, flotante>.nuevo()
+    variable cuantas = Mapa<texto, entero>.nuevo()
+    variable buenas = 0
+    variable malas = 0
+
+    para (i en 0..lineas.largo()) {
+        variable linea = lineas.obtener(i).recortar()
+        si (linea.largo() == 0) {
+            continuar
+        }
+        variable cual = venta { vendedor: "" + "", producto: "" + "", importe: 0.0 }
+        si (!venta_de(&linea, &cual)) {
+            malas = malas + 1
+            continuar
+        }
+        buenas = buenas + 1
+
+        variable antes = totales.obtener(cual.vendedor)
+        variable cuantas_antes = cuantas.obtener(cual.vendedor)
+        totales.insertar(cual.vendedor, antes + cual.importe)
+        cuantas.insertar(cual.vendedor, cuantas_antes + 1)
+    }
+
+    variable informe = "INFORME DE VENTAS\n\n"
+    variable claves = totales.claves()
+    para (i en 0..claves.largo()) {
+        variable quien = claves.obtener(i)
+        variable total = totales.obtener(quien)
+        variable n = cuantas.obtener(quien)
+        variable media = total / (n como flotante)
+        informe = informe + quien + ": " + textos.de_flotante(total) +
+                  " en " + textos.de_entero(n) + " ventas (media " +
+                  textos.de_flotante(media) + ")\n"
+    }
+    informe = informe + "\nlineas buenas: " + textos.de_entero(buenas) +
+              ", malas: " + textos.de_entero(malas) + "\n"
+
+    imprimir(informe)
+    variable salida = "ejemplos/15-informe/informe.txt" + ""
+    variable escrito = archivo.escribir(&salida, &informe)
+    retornar 0
+}

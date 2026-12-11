@@ -59,6 +59,14 @@ add_executable(prueba_panico panico.cpp)
 target_link_libraries(prueba_panico PRIVATE nooki_nucleo)
 nooki_aplicar_opciones(prueba_panico)
 add_test(NAME panico COMMAND prueba_panico)
+
+# Ejemplos ejecutables: los que declaran su salida en `esperado.txt`.
+add_executable(prueba_ejemplos ejemplos.cpp)
+target_link_libraries(prueba_ejemplos PRIVATE nooki_nucleo)
+nooki_aplicar_opciones(prueba_ejemplos)
+add_test(NAME ejemplos COMMAND prueba_ejemplos)
+# Los ejemplos usan rutas relativas a la raíz del repositorio.
+set_tests_properties(ejemplos PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 set_tests_properties(panico PROPERTIES TIMEOUT 120)
 
 # Rutas con tildes: compilar y ejecutar un archivo «programa ñ.oki».

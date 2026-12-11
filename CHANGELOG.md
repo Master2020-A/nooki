@@ -3,7 +3,32 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.95] — 2026-12-10
+
+### Sprint 223 — El informe es un ejemplo, y los ejemplos se prueban (2026-12-10)
+
+El informe de ventas que ha costado cuatro sesiones ya no vive en un directorio de trabajo: es
+**`ejemplos/15-informe/`**, con su CSV y su salida esperada, y se ejecuta desde la raíz como los demás:
+
+```
+nooki ejecutar ejemplos/15-informe/principal.oki
+```
+
+### Y una prueba que faltaba
+
+Los ejemplos **no se verificaban en CI**. El empaquetado solo mencionaba `01-hola` en el texto de bienvenida, y
+nada comprobaba que siguieran funcionando. Ahora sí: `prueba_ejemplos` recorre `ejemplos/`, y cada uno que tenga
+un `esperado.txt` se compila, se ejecuta y se compara su salida.
+
+- Si un ejemplo no tiene `esperado.txt`, no se toca: hay ejemplos que necesitan ventana, red o datos del sistema.
+- La comparación ignora los saltos de línea del final. Uno más o uno menos no cambia lo que el ejemplo demuestra,
+  y perseguirlos a mano es una pérdida de tiempo.
+- El test fija su directorio de trabajo en la raíz, porque los ejemplos usan rutas relativas a ella.
+
+Suites: **19** (antes 18). Batería: **120 casos, 0 bytes.**
+
 ## [1.0.94] — 2026-12-09
+
 
 ### Sprint 222 — Los tres fallos de memoria, y el informe funciona (2026-12-09)
 
