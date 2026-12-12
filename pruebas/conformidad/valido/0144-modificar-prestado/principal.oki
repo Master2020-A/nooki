@@ -1,0 +1,14 @@
+usar textos
+
+funcion cambiar(v: &Vector<texto>) -> vacio {
+    variable x = "nuevo" + ""
+    v.modificar(0, x)
+}
+
+funcion principal() -> entero {
+    variable v = Vector<texto>.nuevo()
+    v.agregar("uno" + "")
+    cambiar(&v)
+    imprimir(v.obtener(0))
+    retornar 0
+}

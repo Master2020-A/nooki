@@ -8089,12 +8089,21 @@ private:
             // `agregar` en un vector se queda con el puntero: el origen queda vacío.
             // `insertar` en un mapa **copia** la clave, así que vaciarla dejaría el
             // texto sin dueño (y su dueño no podría liberarlo después).
-            const bool toma_dueno = acceso.anotacion == "agregar" && nodo.lista.size() == 1;
-            if (toma_dueno && nodo.lista.front() && tipo_de(*nodo.lista.front()) == "nooki_texto" &&
-                (nodo.lista.front()->tipo == sintactico::TipoExpresion::Identificador ||
-                 nodo.lista.front()->tipo == sintactico::TipoExpresion::Miembro)) {
+            // `agregar(x)` se queda con `x`; `modificar(i, x)` también, pero el valor
+            // va en el segundo argumento.
+            const bool es_agregar = acceso.anotacion == "agregar" && nodo.lista.size() == 1;
+            const bool es_modificar = acceso.anotacion == "modificar" && nodo.lista.size() == 2;
+            const sintactico::Expresion* movido = nullptr;
+            if (es_agregar) {
+                movido = nodo.lista.front().get();
+            } else if (es_modificar) {
+                movido = nodo.lista[1].get();
+            }
+            if (movido != nullptr && tipo_de(*movido) == "nooki_texto" &&
+                (movido->tipo == sintactico::TipoExpresion::Identificador ||
+                 movido->tipo == sintactico::TipoExpresion::Miembro)) {
                 // Vale un nombre o un campo: en ambos casos el origen se vacía.
-                const std::string origen = expresion(*nodo.lista.front());
+                const std::string origen = expresion(*movido);
                 salida = "(" + salida + ", " + origen + ".datos = NULL, " + origen +
                          ".largo = 0, " + origen + ".propio = 0)";
             }

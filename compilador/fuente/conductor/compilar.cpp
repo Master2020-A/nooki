@@ -278,6 +278,27 @@ publico funcion reemplazar(cadena: &texto, viejo: &texto, sustituto: &texto) -> 
     retornar salida
 }
 
+// Ordena el vector en su sitio, de menor a mayor. Burbuja: con los tamaños que
+// maneja un programa de este lenguaje, la claridad vale más que la constante.
+publico funcion ordenar(partes: &Vector<texto>) -> vacio {
+    variable cuantas: entero = partes.largo()
+    variable i: entero = 0
+    mientras (i < cuantas) {
+        variable j: entero = 0
+        mientras (j + 1 < cuantas - i) {
+            si (partes.obtener(j) > partes.obtener(j + 1)) {
+                variable a: texto = partes.obtener(j) + ""
+                variable b: texto = partes.obtener(j + 1) + ""
+                partes.modificar(j, b)
+                variable otra: texto = a + ""
+                partes.modificar(j + 1, otra)
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+}
+
 )";
     }
     if (modulo == "redes") {

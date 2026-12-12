@@ -3,7 +3,52 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.102] — 2026-12-11
+
+### Sprint 230 — `modificar` sobre un vector prestado, y `ordenar` (2026-12-11)
+
+El fallo que quedó diagnosticado en la 1.0.101, cerrado en una línea. Ya existía el manejo correcto para
+`agregar`: si el argumento es un nombre o un campo con dueño, la llamada se envuelve en una expresión que **vacía el
+origen sin liberarlo**, porque el vector se lo ha quedado.
+
+```cpp
+// `agregar(x)` se queda con `x`; `modificar(i, x)` también, pero el valor
+// va en el segundo argumento.
+```
+
+Solo faltaba incluir `modificar`, que lleva el valor en el **segundo** argumento. Ahora:
+
+```nooki
+funcion cambiar(v: &Vector<texto>) -> vacio {
+    variable x = "nuevo" + ""
+    v.modificar(0, x)          // antes: puntero colgando
+}
+```
+
+funciona, y `textos.ordenar` por fin se puede escribir:
+
+```nooki
+publico funcion ordenar(partes: &Vector<texto>) -> vacio {
+    // burbuja, con el intercambio hecho dos veces para no reusar un valor movido
+}
+```
+
+```
+Ana
+Bea
+Luis
+```
+
+Dos casos nuevos: `0143-ordenar` y `0144-modificar-prestado`. **Batería: 123 casos, 0 bytes.**
+
+### Lo que no entró
+
+El informe del ejemplo sigue saliendo en el orden del `Mapa`. `textos.ordenar(&claves)` da `NOK4008` porque
+`claves` viene de `Mapa.claves()` y el verificador no lo marca como vector prestable — el mismo hueco de
+seguimiento que ya me mordió con `modificar`. Está anotado.
+
 ## [1.0.101] — 2026-12-11
+
 
 ### Sprint 229 — La causa exacta de `modificar` sobre un vector prestado (2026-12-11)
 

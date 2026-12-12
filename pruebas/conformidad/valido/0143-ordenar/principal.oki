@@ -1,0 +1,16 @@
+// `textos.ordenar` sobre un vector prestado. Ordena en el sitio.
+usar textos
+
+funcion principal() -> entero {
+    variable v = Vector<texto>.nuevo()
+    v.agregar("Luis" + "")
+    v.agregar("Ana" + "")
+    v.agregar("Bea" + "")
+    textos.ordenar(&v)
+    variable i = 0
+    mientras (i < v.largo()) {
+        imprimir(v.obtener(i))
+        i = i + 1
+    }
+    retornar 0
+}
