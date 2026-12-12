@@ -3,7 +3,70 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.106] — 2026-12-12
+
+### Sprint 234 — Un segundo programa real: la lista de tareas (2026-12-12)
+
+Después de la documentación, volví a lo que siempre rinde: escribir un programa. Este es distinto del informe —
+usa `argumentos` para las órdenes, escribe y lee su propio fichero, y su salida depende de lo que haya guardado.
+
+```bash
+nooki ejecutar ejemplos/16-tareas/principal.oki listar
+nooki ejecutar ejemplos/16-tareas/principal.oki agregar "comprar pan"
+nooki ejecutar ejemplos/16-tareas/principal.oki hecha 2
+```
+
+```
+$ tareas agregar "comprar pan"
+añadida: comprar pan
+$ tareas agregar "llamar a Ana"
+añadida: llamar a Ana
+$ tareas listar
+1. [ ] comprar pan
+2. [ ] llamar a Ana
+$ tareas hecha 1
+hecha: [x] comprar pan
+$ tareas listar
+1. [x] comprar pan
+2. [ ] llamar a Ana
+```
+
+Funciona de principio a fin: guarda, relee y recuerda.
+
+### Y dos fallos de generación, encontrados por el camino
+
+**1. Prestar el resultado de una llamada.** Esto no se genera:
+
+```nooki
+si (tarea_de(partes.obtener(i), &t)) {   // obtener(i) no es una variable
+```
+
+El generador pasa el **valor** donde el parámetro pide un **puntero**. Hay que guardarlo antes:
+
+```nooki
+variable trozo = partes.obtener(i) + ""
+si (tarea_de(&trozo, &t)) {
+```
+
+**2. Una `propiedad` sobre una estructura por valor.** `t.linea` con `t` de tipo `estructura` genera una llamada
+que espera `void*` y recibe la estructura. Con una **clase** (que vive en el montón) funciona; con una estructura
+por valor, no. La resolví con una función libre, `linea_de(&t)`.
+
+Los dos están anotados. El primero es de la misma familia que «prestar una expresión», que ya tiene ADR; el
+segundo es un caso que no se había probado.
+
+### Lo que sí funcionó a la primera
+
+`argumentos` con subórdenes, `archivo.leer`/`escribir` con `coincide`, `textos.dividir` y `recortar`, `subtexto`,
+`a_entero`, vectores con `agregar`/`obtener`/`modificar`, y la comprobación de movimiento **rechazando mi propio
+código**: usé `nueva` después de pasarla a `modificar` y el compilador lo dijo antes de que el programa corriera.
+
+Ejemplo nuevo `ejemplos/16-tareas/`, con su `esperado.txt` para la prueba de ejemplos.
+
+**19 suites · 3 ejemplos verificados · 123 casos medidos en memoria, 0 bytes.**
+
 ## [1.0.105] — 2026-12-12
+
 
 ### Sprint 233 — Índice de recetas (2026-12-12)
 

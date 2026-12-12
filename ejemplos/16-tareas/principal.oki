@@ -1,0 +1,128 @@
+// Lista de tareas con persistencia.
+//
+//   nooki ejecutar ejemplos/16-tareas/principal.oki listar
+//   ... agregar "comprar pan"
+//   ... hecha 2
+//
+// Guarda en `ejemplos/16-tareas/tareas.txt`, una por línea: [x] o [ ] y el texto.
+usar archivo
+usar argumentos
+usar textos
+
+clase tarea {
+    publico hecha: booleano
+    publico descripcion: texto
+
+}
+
+// `propiedad` sobre una estructura por valor todavía no se genera, así que la
+// línea se compone con una función.
+funcion linea_de(que: &tarea) -> texto {
+    si (que.hecha) {
+        retornar "[x] " + que.descripcion
+    }
+    retornar "[ ] " + que.descripcion
+}
+
+// Convierte una línea guardada en una tarea. Las que no se entienden se saltan.
+funcion tarea_de(linea: &texto, destino: &tarea) -> booleano {
+    variable limpia = linea.recortar()
+    si (limpia.largo() < 4) {
+        retornar falso
+    }
+    si (limpia.subtexto(0, 3) != "[x]" && limpia.subtexto(0, 3) != "[ ]") {
+        retornar falso
+    }
+    destino.hecha = limpia.subtexto(0, 3) == "[x]"
+    destino.descripcion = limpia.subtexto(3, limpia.largo() - 3).recortar()
+    retornar destino.descripcion.largo() > 0
+}
+
+funcion leer_tareas(ruta: &texto) -> Vector<texto> {
+    variable lineas = Vector<texto>.nuevo()
+    variable leido = archivo.leer(ruta)
+    coincide (leido) {
+        caso Bien(dentro) => {
+            variable partes = textos.dividir(&dentro, "\n")
+            variable i = 0
+            mientras (i < partes.largo()) {
+                variable t = tarea { hecha: falso, descripcion: "" + "" }
+                variable trozo = partes.obtener(i) + ""
+                si (tarea_de(&trozo, &t)) {
+                    lineas.agregar(linea_de(&t))
+                }
+                i = i + 1
+            }
+        }
+        caso Mal(motivo) => {
+            // Si no existe, se empieza vacío: no es un error.
+        }
+    }
+    retornar lineas
+}
+
+funcion guardar(ruta: &texto, tareas: &Vector<texto>) -> vacio {
+    variable contenido = "" + ""
+    variable i = 0
+    mientras (i < tareas.largo()) {
+        contenido = contenido + tareas.obtener(i) + "\n"
+        i = i + 1
+    }
+    variable escrito = archivo.escribir(ruta, &contenido)
+}
+
+funcion principal() -> entero {
+    variable ruta = "ejemplos/16-tareas/tareas.txt" + ""
+    variable tareas = leer_tareas(&ruta)
+
+    variable orden = "listar" + ""
+    si (argumentos.cantidad() > 1) {
+        orden = argumentos.de(1)
+    }
+
+    si (orden == "listar") {
+        si (tareas.largo() == 0) {
+            imprimir("no hay tareas")
+            retornar 0
+        }
+        variable i = 0
+        mientras (i < tareas.largo()) {
+            imprimir(textos.de_entero(i + 1) + ". " + tareas.obtener(i))
+            i = i + 1
+        }
+        retornar 0
+    }
+
+    si (orden == "agregar") {
+        si (argumentos.cantidad() < 3) {
+            imprimir("falta el texto de la tarea")
+            retornar 1
+        }
+        variable nueva = "[ ] " + argumentos.de(2)
+        tareas.agregar(nueva)
+        guardar(&ruta, &tareas)
+        imprimir("añadida: " + argumentos.de(2))
+        retornar 0
+    }
+
+    si (orden == "hecha") {
+        si (argumentos.cantidad() < 3) {
+            imprimir("falta el número de tarea")
+            retornar 1
+        }
+        variable cual = argumentos.de(2).a_entero()
+        si (cual < 1 || cual > tareas.largo()) {
+            imprimir("no existe esa tarea")
+            retornar 1
+        }
+        variable vieja = tareas.obtener(cual - 1)
+        variable nueva = "[x] " + vieja.subtexto(3, vieja.largo() - 3).recortar()
+        imprimir("hecha: " + nueva + "")
+        tareas.modificar(cual - 1, nueva)
+        guardar(&ruta, &tareas)
+        retornar 0
+    }
+
+    imprimir("orden desconocida: " + orden)
+    retornar 1
+}
