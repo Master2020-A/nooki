@@ -3,7 +3,27 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.105] — 2026-12-12
+
+### Sprint 233 — Índice de recetas (2026-12-12)
+
+El manual estaba completo pero **no era navegable por tarea**: para saber cómo se lee un fichero había que
+encontrar el capítulo 21 y leerlo entero.
+
+El capítulo 27 es un índice de preguntas —«¿cómo ordeno una lista de textos?», «¿cómo recibo argumentos?»— cada una
+con la función que hay que usar y un enlace al capítulo donde el ejemplo está **verificado**.
+
+Está agrupado por lo que uno quiere hacer: empezar, textos, colecciones, decisiones, objetos, ficheros, memoria y
+«cuando algo falla». La última tabla trae los síntomas a la causa: «el valor se movió antes» → capítulo 18;
+«termina con 70» → desbordamiento.
+
+No lleva bloques `nooki` a propósito: son recetas de una línea, y convertirlas en programas completos para que la
+prueba las compile las haría ilegibles. El ejemplo verificado está en el capítulo al que apuntan.
+
+**27 capítulos · 110 ejemplos verificados · 19 suites.**
+
 ## [1.0.104] — 2026-12-12
+
 
 ### Sprint 232 — El manual, al día (2026-12-12)
 

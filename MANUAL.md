@@ -35,6 +35,7 @@ se pueden copiar, compilar y ejecutar tal cual.
 25. [Errores frecuentes](#errores-frecuentes)
 26. [Apéndice: palabras reservadas](#apéndice-palabras-reservadas)
 
+27. [Índice de recetas](#27-índice-de-recetas)
 ## 1. Antes de empezar
 
 ### Qué es Nooki
@@ -2868,6 +2869,106 @@ palabra reservada con tilde donde el lenguaje espera una sin ella —`variable` 
 `variáble` no existe—.
 
 ---
+
+## 27. Índice de recetas
+
+La referencia está completa, pero no se puede leer por tareas. Esto sí: busque lo que quiere hacer
+y vaya al capítulo, donde el ejemplo está verificado.
+
+### Empezar
+
+| Quiero… | Dónde |
+|---|---|
+| escribir mi primer programa | [2](#2-la-forma-de-un-programa) |
+| compilar y ejecutar desde la terminal | [2](#2-la-forma-de-un-programa), [24](#24-las-herramientas) |
+| saber qué tipos hay | [3](#3-valores-y-variables) |
+| convertir un número a texto y al revés | [5](#5-textos) (`textos.de_entero`, `a_entero`) |
+| dar un nombre a un tipo | [3](#3-valores-y-variables) (`tipo`) |
+| declarar una constante global | [3](#3-valores-y-variables) (`constante`) |
+
+### Textos
+
+| Quiero… | Método o función |
+|---|---|
+| quitar espacios de los extremos | `texto.recortar()` |
+| saber cuánto mide | `texto.largo()` (bytes) |
+| cortar un trozo | `texto.subtexto(desde, cuantos)` |
+| buscar dentro | `texto.buscar(&aguja)`, `texto.contiene(&aguja)` |
+| cambiar mayúsculas | `texto.mayusculas()` (solo ASCII) |
+| partir por un separador | `texto.dividir(&separador)` |
+| unir un vector | `textos.unir(&partes, separador)` |
+| sustituir todas las apariciones | `textos.reemplazar(&cadena, &viejo, &nuevo)` |
+| ordenar una lista de textos | `textos.ordenar(&vector)` |
+| recorrer un texto carácter a carácter | `texto.caracter(i)` da el byte |
+
+### Colecciones
+
+| Quiero… | Dónde |
+|---|---|
+| guardar una lista | [9](#9-colecciones) (`Vector<T>`) |
+| guardar clave → valor | [9](#9-colecciones) (`Mapa<K, V>`) |
+| recorrer un mapa en orden estable | [9](#9-colecciones): ordene `claves()` |
+| saber si una clave existe | `mapa.obtener(clave)` devuelve el valor cero si no está |
+
+### Decisiones y bucles
+
+| Quiero… | Dónde |
+|---|---|
+| tomar una decisión | [6](#6-decisiones) (`si` / `sino`) |
+| repetir mientras se cumpla algo | [7](#7-bucles) (`mientras`) |
+| repetir un número de veces | [7](#7-bucles) (`para (i en 0..n)`) |
+| salir de un bucle / saltar una vuelta | [7](#7-bucles) (`romper`, `continuar`) |
+| reaccionar a una variante con datos | [13](#13-enumeraciones-y-coincide) (`coincide`) |
+
+### Objetos
+
+| Quiero… | Dónde |
+|---|---|
+| agrupar datos con nombre | [10](#10-estructuras) (`estructura`) |
+| crear un objeto con métodos | [11](#11-clases-y-herencia) (`clase` + `nuevo`) |
+| poner lógica detrás de un nombre | [11](#11-clases-y-herencia) (`propiedad`) |
+| una función de clase sin instancia | [11](#11-clases-y-herencia) (`estatico`) |
+| heredar y sobrescribir | [11](#11-clases-y-herencia) (`hereda`) |
+| decir «esto se comporta así» | [12](#12-rasgos) (`interfaz` + `implementa`) |
+| un valor que puede faltar | [14](#14-opcionales-y-) (`texto?`, `nulo`, `??`) |
+| leer un campo que puede faltar | [14](#14-opcionales-y-) (`?.`) |
+| devolver un error en vez de lanzarlo | [15](#15-errores-como-valores) |
+
+### Ficheros y programas
+
+| Quiero… | Dónde |
+|---|---|
+| leer un fichero | [21](#21-la-biblioteca-estándar) (`archivo.leer` + `coincide`) |
+| escribir un fichero | `archivo.escribir(&ruta, &contenido)` |
+| añadir al final | `archivo.agregar(&ruta, &contenido)` |
+| saber si un fichero existe | `archivo.existe(&ruta)` |
+| leer un CSV | [21](#21-la-biblioteca-estándar) (`csv.filas`, `csv.campos`) |
+| recibir argumentos de la terminal | [21](#21-la-biblioteca-estándar) (`argumentos.cantidad`, `argumentos.de`) |
+| usar código de otro archivo | [17](#17-módulos-y-proyectos) (`importar`, `usar`) |
+
+### Memoria y bajo nivel
+
+| Quiero… | Dónde |
+|---|---|
+| entender qué pasa cuando paso un valor | [18](#18-memoria-propiedad-y-préstamos) |
+| prestar sin copiar | [18](#18-memoria-propiedad-y-préstamos) (`&`) |
+| dejar que una función modifique mi valor | [18](#18-memoria-propiedad-y-préstamos) (`&mutable`) |
+| llamar a una función de C | [19](#19-llamar-a-c) (`externo`) |
+| reservar memoria a mano | [20](#20-inseguro-y-asm) (`reservar`, `inseguro`) |
+| escribir ensamblador | [20](#20-inseguro-y-asm) (`asm!`) |
+
+### Cuando algo falla
+
+| Síntoma | Dónde mirar |
+|---|---|
+| «no se puede usar X: el valor se movió antes» | [18](#18-memoria-propiedad-y-préstamos): pasó el valor y ya no es suyo |
+| «no se ha declarado X» | revise el nombre y que el módulo esté importado |
+| un `NOK` concreto | `docs/referencia/diagnosticos.md` |
+| el programa termina con 70 | desbordamiento o división por cero: es intencionado |
+| el C generado no compila | añada `--emitir-c` y mire el archivo |
+
+---
+
 
 ## Y ahora qué
 
