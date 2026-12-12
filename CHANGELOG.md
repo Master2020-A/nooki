@@ -3,7 +3,48 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.101] — 2026-12-11
+
+### Sprint 229 — La causa exacta de `modificar` sobre un vector prestado (2026-12-11)
+
+Reproducción de diez líneas:
+
+```nooki
+funcion cambiar(v: &Vector<texto>) -> vacio {
+    variable x = "nuevo" + ""
+    v.modificar(0, x)
+}
+
+funcion principal() -> entero {
+    variable v = Vector<texto>.nuevo()
+    v.agregar("uno" + "")
+    cambiar(&v)
+    imprimir(v.obtener(0))     // el programa corrompe el montículo
+    retornar 0
+}
+```
+
+El C generado dice por qué:
+
+```c
+nooki_texto x = nooki_texto_concatenar(nooki_texto_literal("nuevo"), ...);
+nooki_vector_texto_modificar(v, 0, x);   // guarda `x` compartiendo su búfer
+nooki_texto_soltar(&x);                   // y aquí lo libera
+```
+
+`modificar` **mueve** `x` al vector, pero el generador sigue tratando `x` como si fuera suyo y lo libera al salir
+del ámbito. El vector se queda con un puntero colgando. Es **el mismo caso** que `asignar` resolvió en la 1.0.94
+con `nooki_texto_vaciar`: tras mover, el origen se vacía sin liberar.
+
+**No lo arreglé en esta sesión.** La solución pasa por emitir ese `vaciar` también después de `agregar` y
+`modificar`, y para eso hay que localizar el sitio donde se emite la llamada genérica al método del vector. Buscarlo
+me llevó más tiempo del que quedaba, y no quería tocar el runtime a ciegas.
+
+Lo que sí queda: la causa exacta, el C que lo demuestra, y la comparación con el caso que ya está resuelto. La
+próxima sesión empieza con la respuesta en la mano.
+
 ## [1.0.100] — 2026-12-11
+
 
 ### Sprint 228 — El hueco de `modificar`, cerrado (2026-12-11)
 

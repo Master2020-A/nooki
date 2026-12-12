@@ -1302,6 +1302,7 @@ reales que un desarrollador debe conocer:
 | `nooki documentar` y los métodos | **hecho** (1.0.67), y el parser ya marca `publico` en los métodos | `cli/documentar.cpp`, `parser.cpp` |
 | LSP sin módulos, hover, rename ni workspace symbols | limitación | `lsp/servidor.cpp` |
 | UI macOS (sin Cocoa; el enlace añade `-lX11`), PNG, recolocación, cursor | pendiente | `runtime_ui.cpp`, `conductor/compilar.cpp` |
+| `modificar`/`agregar` sobre un vector mueven y el origen se libera igual | Mismo patrón que `asignar` (resuelto en 1.0.94 con `vaciar`). C generado en la 1.0.101 |
 | 3 códigos NOK sin caso (`NOK2001`, `NOK6001`, `NOK6002`) | 44 de 47 con caso. `NOK2001` nunca se emite (el parser da `NOK2002`); `NOK6001` depende de la máquina y `NOK6002` es un fallo del C generado | `DECISIONES.md` |
 
 ### 11.2 Dónde empezar
