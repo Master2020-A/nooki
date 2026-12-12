@@ -1045,6 +1045,8 @@ private:
                 sentencia.expresion->izquierda->tipo == TipoExpresion::Miembro &&
                 sentencia.expresion->izquierda->anotacion == "claves") {
                 declarar_vector_texto(sentencia.nombre);
+                // Y se puede prestar: `textos.ordenar(&claves)`.
+                declarar_prestable(sentencia.nombre);
             }
             // Una llamada a un módulo que devuelve una colección también se presta.
             if (sentencia.expresion->tipo == TipoExpresion::Llamada &&

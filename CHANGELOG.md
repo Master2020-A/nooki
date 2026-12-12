@@ -3,7 +3,40 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.103] — 2026-12-11
+
+### Sprint 231 — `claves` se puede prestar, y el informe sale ordenado (2026-12-11)
+
+El último hueco de información: una variable que venía de `Mapa.claves()` no se consideraba **prestable**, así que
+`textos.ordenar(&claves)` daba `NOK4008`.
+
+El verificador pide, para prestar una variable, que sea una estructura, una caja, un texto o algo **prestable**.
+`claves` no era ninguna de las cuatro, porque el resultado de un método no se marcaba.
+
+Estaba a una línea: en el mismo sitio donde la 1.0.91 marca `claves` como vector de textos, ahora también se marca
+como prestable. El informe del ejemplo ya sale **siempre en el mismo orden**:
+
+```
+INFORME DE VENTAS
+
+Ana: 125,49 en 2 ventas (media 62,745)
+Luis: 17,25 en 2 ventas (media 8,625)
+
+lineas buenas: 4, malas: 2
+```
+
+Y con él, `ordenar` deja de ser una función teórica: es la que hace que un informe sea reproducible.
+
+**Batería: 123 casos, 0 bytes.**
+
+### Cierre de la familia
+
+Los tres sitios de «valor movido que el generador sigue liberando» están cerrados: `asignar` (1.0.94), `coincide`
+(1.0.93) y `modificar`/`agregar` (1.0.102). Y el hueco de información que los acompañaba —`claves` sin marca de
+vector ni de prestable— también.
+
 ## [1.0.102] — 2026-12-11
+
 
 ### Sprint 230 — `modificar` sobre un vector prestado, y `ordenar` (2026-12-11)
 

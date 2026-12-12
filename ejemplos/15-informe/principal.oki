@@ -127,6 +127,7 @@ funcion principal() -> entero {
 
     variable informe = "INFORME DE VENTAS\n\n"
     variable claves = totales.claves()
+    textos.ordenar(&claves)
     para (i en 0..claves.largo()) {
         variable quien = claves.obtener(i)
         variable total = totales.obtener(quien)
