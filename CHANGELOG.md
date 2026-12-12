@@ -3,7 +3,46 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.104] — 2026-12-12
+
+### Sprint 232 — El manual, al día (2026-12-12)
+
+El `MANUAL.md` tenía 2004 líneas y estaba bien escrito, pero se escribió **antes** de la mitad de lo que ha llegado
+después. Las funciones nuevas aparecían solo en el apéndice de palabras reservadas: `propiedad`, `estatico`,
+`importar`, `exportar`, `tipo`, `caracter`, `constante` de nivel superior, `argumentos`, `textos.ordenar`. Y los
+opcionales y `?.` **no aparecían en ninguna parte**.
+
+Lo que se ha añadido:
+
+| Dónde | Qué |
+|---|---|
+| 3. Valores y variables | `caracter`, constantes de nivel superior, `tipo` |
+| 5. Textos | `textos.ordenar` y por qué hace falta |
+| 11. Clases | `propiedad` y métodos `estatico` |
+| 12. Rasgos | `implementar` e `implementa` |
+| 17. Módulos | `importar` con `{a, b}` y `exportar` |
+| 21. Biblioteca | `argumentos` |
+| **14. Opcionales y `?.`** | capítulo nuevo: `?`, `nulo`, `??`, `?.` |
+
+El capítulo nuevo obligó a renumerar del 14 al 26 y a **reconstruir el índice** a partir de los encabezados, para
+que no quede descuadrado.
+
+### Y lo que encontré al escribirlo
+
+Dos ejemplos que escribí de memoria **no compilaban**, y el manual los rechazó en la primera pasada:
+
+1. Un `entero?` como tipo de retorno y un `&Vector<entero>` en la misma función: no era el opcional, era la
+   combinación. Lo reescribí con la forma que sí funciona.
+2. Un opcional de una **clase** (`ficha?` con `?.`): no se genera. `?.` funciona sobre **estructuras** de campos
+   planos. La nota del capítulo ahora lo dice con precisión en vez de prometer de más.
+
+Es exactamente para esto que el manual se compila: **110 ejemplos verificados** en cada integración continua, y
+los dos que estaban mal salieron a la primera.
+
+**19 suites · 110 ejemplos del manual · 123 casos medidos en memoria, 0 bytes.**
+
 ## [1.0.103] — 2026-12-11
+
 
 ### Sprint 231 — `claves` se puede prestar, y el informe sale ordenado (2026-12-11)
 

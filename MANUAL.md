@@ -8,33 +8,32 @@ se pueden copiar, compilar y ejecutar tal cual.
 
 ## Índice
 
-1. [Antes de empezar](#1-antes-de-empezar)
-2. [La forma de un programa](#2-la-forma-de-un-programa)
-3. [Valores y variables](#3-valores-y-variables)
-4. [Operadores](#4-operadores)
-5. [Textos](#5-textos)
-6. [Decisiones](#6-decisiones)
-7. [Bucles](#7-bucles)
-8. [Funciones](#8-funciones)
-9. [Colecciones](#9-colecciones)
-10. [Estructuras](#10-estructuras)
-11. [Clases y herencia](#11-clases-y-herencia)
-12. [Rasgos](#12-rasgos)
-13. [Enumeraciones y `coincide`](#13-enumeraciones-y-coincide)
-14. [Errores como valores](#14-errores-como-valores)
-15. [Genéricos](#15-genéricos)
-16. [Módulos y proyectos](#16-módulos-y-proyectos)
-17. [Memoria: propiedad y préstamos](#17-memoria-propiedad-y-préstamos)
-18. [Llamar a C](#18-llamar-a-c)
-19. [`inseguro` y `asm!`](#19-inseguro-y-asm)
-20. [La biblioteca estándar](#20-la-biblioteca-estándar)
-21. [Interfaz gráfica](#21-interfaz-gráfica)
-22. [Inteligencia artificial](#22-inteligencia-artificial)
-23. [Las herramientas](#23-las-herramientas)
-24. [Errores frecuentes](#24-errores-frecuentes)
-25. [Apéndice: palabras reservadas](#25-apéndice-palabras-reservadas)
-
----
+1. [Antes de empezar](#antes-de-empezar)
+2. [La forma de un programa](#la-forma-de-un-programa)
+3. [Valores y variables](#valores-y-variables)
+4. [Operadores](#operadores)
+5. [Textos](#textos)
+6. [Decisiones](#decisiones)
+7. [Bucles](#bucles)
+8. [Funciones](#funciones)
+9. [Colecciones](#colecciones)
+10. [Estructuras](#estructuras)
+11. [Clases y herencia](#clases-y-herencia)
+12. [Rasgos](#rasgos)
+13. [Enumeraciones y `coincide`](#enumeraciones-y-coincide)
+14. [Opcionales y `?.`](#opcionales-y-)
+15. [Errores como valores](#errores-como-valores)
+16. [Genéricos](#genéricos)
+17. [Módulos y proyectos](#módulos-y-proyectos)
+18. [Memoria: propiedad y préstamos](#memoria-propiedad-y-préstamos)
+19. [Llamar a C](#llamar-a-c)
+20. [`inseguro` y `asm!`](#inseguro-y-asm)
+21. [La biblioteca estándar](#la-biblioteca-estándar)
+22. [Interfaz gráfica](#interfaz-gráfica)
+23. [Inteligencia artificial](#inteligencia-artificial)
+24. [Las herramientas](#las-herramientas)
+25. [Errores frecuentes](#errores-frecuentes)
+26. [Apéndice: palabras reservadas](#apéndice-palabras-reservadas)
 
 ## 1. Antes de empezar
 
@@ -286,6 +285,59 @@ funcion principal() -> entero {
 
 ---
 
+### `caracter`
+
+Un `caracter` es un **punto de código**. `'a'` vale 97.
+
+```nooki
+funcion principal() -> entero {
+    variable letra: caracter = 'a'
+    variable salto = '\n'
+
+    imprimir(letra)                         // 97
+    imprimir(salto)                         // 10
+    si (letra == 'a') {
+        imprimir("es la a")
+    }
+    retornar 0
+}
+```
+
+### Constantes de nivel superior
+
+Una `constante` puede ir en la raíz del archivo, y entonces vale en todo el programa. Solo admite un
+**literal**: su valor se conoce al compilar y no reserva memoria.
+
+```nooki
+exportar constante SALUDO = "hola"
+constante PI = 3
+
+funcion principal() -> entero {
+    imprimir(SALUDO)
+    imprimir(PI)
+    retornar 0
+}
+```
+
+### Dar nombre a un tipo: `tipo`
+
+```nooki
+tipo Dinero = flotante
+tipo Contador = entero
+
+funcion total(precio: Dinero, cuantos: Contador) -> Dinero {
+    retornar precio * (cuantos como flotante)
+}
+
+funcion principal() -> entero {
+    imprimir(total(2.5, 3))
+    retornar 0
+}
+```
+
+Es un alias, no un tipo nuevo: vale para que la firma diga más, no para impedir errores.
+
+
 ## 4. Operadores
 
 ### Aritméticos
@@ -499,6 +551,30 @@ funcion principal() -> entero {
 ```
 
 ---
+
+### Ordenar
+
+`textos.ordenar` ordena un vector **en el sitio**, de menor a mayor:
+
+```nooki
+usar textos
+
+funcion principal() -> entero {
+    variable frutas = textos.dividir("pera,manzana,kiwi", ",")
+    textos.ordenar(&frutas)
+
+    variable i = 0
+    mientras (i < frutas.largo()) {
+        imprimir(frutas.obtener(i))
+        i = i + 1
+    }
+    retornar 0
+}
+```
+
+Es la forma de que la salida de un programa sea reproducible cuando viene de un `Mapa`, que no
+garantiza ningún orden.
+
 
 ## 6. Decisiones
 
@@ -1196,6 +1272,57 @@ funcion principal() -> entero {
 
 ---
 
+### Propiedades
+
+Una `propiedad` se lee como un campo, pero es un método. Sirve para poner lógica detrás de un nombre
+sin cambiar cómo se usa.
+
+```nooki
+clase persona {
+    publico edad: entero
+
+    publico propiedad mayor_edad: booleano {
+        retornar este.edad >= 18
+    }
+
+    publico propiedad decada: entero {
+        retornar este.edad / 10
+    }
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { edad: 30 }
+
+    si (p.mayor_edad) {
+        imprimir("mayor de edad")
+    }
+    imprimir(p.decada)          // 3
+    retornar 0
+}
+```
+
+Por ahora son **de solo lectura**: no hay setters.
+
+### Métodos estáticos
+
+Un método `estatico` no lleva `este` y se llama con el **nombre de la clase**:
+
+```nooki
+clase matematicas {
+    publico estatico funcion doble(n: entero) -> entero {
+        retornar n * 2
+    }
+}
+
+funcion principal() -> entero {
+    imprimir(matematicas.doble(21))     // 42
+    retornar 0
+}
+```
+
+No entra en la tabla virtual: no hay objeto que despachar.
+
+
 ## 12. Rasgos
 
 Un **rasgo** es un contrato: una lista de métodos que un tipo se compromete a tener. Sirve para tratar
@@ -1271,6 +1398,30 @@ funcion principal() -> entero {
 ```
 
 ---
+
+### `implementar` e `implementa`
+
+Los dos valen. La especificación lista los dos y el compilador acepta cualquiera:
+
+```nooki
+interfaz saludable {
+    funcion saludar() -> texto
+}
+
+clase persona implementar saludable {
+    publico funcion saludar() -> texto {
+        retornar "hola"
+    }
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona {}
+    variable s: &saludable = &p
+    imprimir(s.saludar())
+    retornar 0
+}
+```
+
 
 ## 13. Enumeraciones y `coincide`
 
@@ -1364,7 +1515,73 @@ funcion principal() -> entero {
 
 ---
 
-## 14. Errores como valores
+## 14. Opcionales y `?.`
+
+Un tipo con `?` significa «puede que no haya nada». Es la forma de decir «esto puede fallar» sin
+lanzar una excepción.
+
+```nooki
+funcion buscar(pista: texto) -> texto? {
+    si (pista == "ana") {
+        retornar "Ana"
+    }
+    retornar nulo
+}
+
+funcion principal() -> entero {
+    variable nadie: texto? = nulo
+    variable alguien = buscar("ana")
+
+    imprimir(nadie ?? "sin nombre")
+    imprimir(alguien ?? "sin nombre")
+
+    si (alguien == nulo) {
+        imprimir("no hay")
+    } sino {
+        imprimir("hay")
+    }
+    retornar 0
+}
+```
+
+| Pieza | Qué hace |
+|---|---|
+| `entero?` | el tipo: un entero o nada |
+| `nulo` | el «no hay nada» |
+| `x ?? valor` | `x` si lo hay, `valor` si no |
+| `x == nulo` | comprobar si hay |
+
+### Encadenar con `?.`
+
+Si `p` puede ser nulo y se quiere leer un campo suyo, `?.` no falla cuando no hay: el resultado es
+nulo.
+
+```nooki
+estructura ficha {
+    publico nombre: texto
+    publico edad: entero
+}
+
+funcion principal() -> entero {
+    variable nadie: ficha? = nulo
+    variable ana: ficha? = ficha { nombre: "Ana", edad: 30 }
+
+    imprimir(nadie?.nombre ?? "no hay nadie")
+    imprimir(ana?.nombre ?? "no hay nadie")
+    imprimir(ana?.edad ?? 0)
+
+    si (nadie?.edad == nulo) {
+        imprimir("sin edad")
+    }
+    retornar 0
+}
+```
+
+Los opcionales funcionan con los tipos primitivos y con las **estructuras** de campos planos. Un
+opcional de una **clase** (con métodos o con campos de texto) todavía no se genera.
+
+
+## 15. Errores como valores
 
 Nooki **no tiene excepciones**. Una operación que puede fallar devuelve un `resultado`: o el valor, o el
 motivo del fallo.
@@ -1437,7 +1654,7 @@ Sin excepciones, el compilador sabe exactamente dónde puede fallar algo mirando
 
 ---
 
-## 15. Genéricos
+## 16. Genéricos
 
 Un tipo puede llevar un parámetro de tipo. Se instancia **explícitamente**, con el tipo entre ángulos:
 
@@ -1464,7 +1681,7 @@ Los genéricos de la biblioteca son `Vector<T>`, `Mapa<texto, entero>` y `Caja<T
 
 ---
 
-## 16. Módulos y proyectos
+## 17. Módulos y proyectos
 
 ### Un archivo puede usar otro
 
@@ -1552,7 +1769,32 @@ pruebas/
 
 ---
 
-## 17. Memoria: propiedad y préstamos
+### `importar` y `exportar`
+
+`importar` es la forma que describe la especificación, y hace lo mismo que `usar`. Con llaves se
+indican los nombres que se quieren, aunque el módulo se carga entero:
+
+```nooki
+importar textos.{de_entero, ordenar}
+
+funcion principal() -> entero {
+    imprimir(de_entero(42))
+    retornar 0
+}
+```
+
+`exportar` es `publico`: lo que se marca así se ve desde otros módulos.
+
+```nooki
+exportar funcion doble(n: entero) -> entero {
+    retornar n * 2
+}
+
+exportar constante LIMITE = 10
+```
+
+
+## 18. Memoria: propiedad y préstamos
 
 Esta es la parte que hace a Nooki distinto. Se lee una vez y se entiende para siempre.
 
@@ -1664,7 +1906,7 @@ No tienes que escribir `free` ni `liberar`. Y si te olvidas de algo, no compila.
 
 ---
 
-## 18. Llamar a C
+## 19. Llamar a C
 
 `externo funcion` declara una función de C. Nooki genera la llamada y deja que el enlazador la resuelva
 contra la biblioteca del sistema.
@@ -1714,7 +1956,7 @@ envoltura en Nooki que devuelve `Bien` o `Mal`.
 
 ---
 
-## 19. `inseguro` y `asm!`
+## 20. `inseguro` y `asm!`
 
 ### `inseguro`
 
@@ -2233,7 +2475,7 @@ El texto se copia tal cual al C generado como `__asm__(...)`, así que funciona 
 
 ---
 
-## 20. La biblioteca estándar
+## 21. La biblioteca estándar
 
 Dieciséis módulos, todos escritos en Nooki. Se usan con `usar` y el nombre.
 
@@ -2312,7 +2554,34 @@ números llevan coma decimal y el archivo usa `;`. La primera fila suele ser la 
 
 ---
 
-## 21. Interfaz gráfica
+### Los argumentos de la línea de órdenes
+
+```nooki
+usar argumentos
+usar textos
+
+funcion principal() -> entero {
+    variable cuantos = argumentos.cantidad()
+    imprimir("hay " + textos.de_entero(cuantos))
+
+    variable i = 1
+    mientras (i < cuantos) {
+        imprimir(argumentos.de(i))
+        i = i + 1
+    }
+    retornar 0
+}
+```
+
+| Función | Devuelve |
+|---|---|
+| `argumentos.cantidad()` | cuántos hay, incluido el del programa |
+| `argumentos.de(i)` | ese argumento, o vacío si el índice se sale |
+
+El primero es siempre el del programa, así que lo que pasa el usuario empieza en 1.
+
+
+## 22. Interfaz gráfica
 
 Una ventana con un botón y un campo de texto, que responde al ratón y al teclado:
 
@@ -2376,7 +2645,7 @@ están explicadas en [`docs/INTERFAZ.md`](docs/INTERFAZ.md).
 
 ---
 
-## 22. Inteligencia artificial
+## 23. Inteligencia artificial
 
 ### Tensores
 
@@ -2479,7 +2748,7 @@ ejemplos, así que se puede **seguir entrenando** donde se dejó.
 
 ---
 
-## 23. Las herramientas
+## 24. Las herramientas
 
 | Comando | Qué hace |
 |---|---|
@@ -2502,7 +2771,7 @@ pánico en ejecución.
 
 ---
 
-## 24. Errores frecuentes
+## 25. Errores frecuentes
 
 | Código | Qué significa | Cómo se arregla |
 |---|---|---|
@@ -2559,7 +2828,7 @@ funcion principal() -> entero {
 
 ---
 
-## 25. Apéndice: palabras reservadas
+## 26. Apéndice: palabras reservadas
 
 Estas palabras **no** pueden usarse como nombres:
 
