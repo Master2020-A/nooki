@@ -3,7 +3,43 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.100] — 2026-12-11
+
+### Sprint 228 — El hueco de `modificar`, cerrado (2026-12-11)
+
+La 1.0.99 dejó abierto que `v.modificar(i, a)` mueve `a` y el verificador no lo decía. **Ya está cerrado.**
+
+La primera versión de la comprobación exigía que el receptor fuese un vector de textos conocido
+(`es_vector_texto`). No se disparaba nunca, ni con `variable v: Vector<texto>` ni con
+`variable v = Vector<texto>.nuevo()`: el seguimiento de «esto es un vector de textos» no llegaba a ese punto.
+
+La segunda versión mira el **tipo del argumento**, no el del receptor:
+
+```cpp
+if (acceso.anotacion == "modificar" && expresion.lista.size() == 2 &&
+    expresion.lista[1]->tipo == TipoExpresion::Identificador &&
+    tipo_de(*expresion.lista[1]) == Tipo::Texto) {
+    marcar_movida(expresion.lista[1]->lexema, expresion.span);
+}
+```
+
+Es más directo y no depende de recordar nada. Ahora el programa que antes corrompía el montículo da:
+
+```
+error[NOK5001]: no se puede usar «a»: el valor se movió antes
+```
+
+Caso nuevo `0047-uso-tras-mover-en-vector`, en la batería de inválidos. **Batería: 121 casos, 0 bytes.**
+
+### `textos.ordenar` sigue sin entrar
+
+Lo volví a intentar con el verificador ya arreglado, y **sigue corrompiendo el montículo** por otra causa: algo
+del intercambio sobre un vector recibido por préstamo. La retiré otra vez. Es la segunda vez que la escribo y la
+segunda que la quito; la próxima, antes de escribirla, hay que entender por qué `modificar` sobre `&Vector<texto>`
+no se comporta como sobre un vector local.
+
 ## [1.0.99] — 2026-12-11
+
 
 ### Sprint 227 — Un hueco del verificador: `modificar` mueve y no lo decía (2026-12-11)
 

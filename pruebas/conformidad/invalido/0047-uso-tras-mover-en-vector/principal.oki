@@ -1,0 +1,11 @@
+// `modificar` se lleva el dueño del valor: usarlo dos veces es NOK5001.
+usar textos
+
+funcion principal() -> entero {
+    variable v = Vector<texto>.nuevo()
+    v.agregar("uno" + "")
+    variable a = "x" + ""
+    v.modificar(0, a)
+    v.modificar(1, a)
+    retornar 0
+}

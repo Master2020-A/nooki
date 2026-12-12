@@ -2216,11 +2216,12 @@ private:
             return Tipo::Entero;
         }
 
-        // `vector.modificar(i, texto)` también toma el dueño del elemento.
-        if (acceso.anotacion == "modificar" && acceso.izquierda &&
-            acceso.izquierda->tipo == TipoExpresion::Identificador &&
-            es_vector_texto(acceso.izquierda->lexema) && expresion.lista.size() == 2 &&
-            expresion.lista[1] && expresion.lista[1]->tipo == TipoExpresion::Identificador) {
+        // `vector.modificar(i, texto)` también toma el dueño del elemento. Se mira
+        // el **tipo** del argumento, no el del vector: no depende de recordar que
+        // la variable era un vector de textos.
+        if (acceso.anotacion == "modificar" && expresion.lista.size() == 2 && expresion.lista[1] &&
+            expresion.lista[1]->tipo == TipoExpresion::Identificador &&
+            tipo_de(*expresion.lista[1]) == Tipo::Texto) {
             marcar_movida(expresion.lista[1]->lexema, expresion.span);
         }
 
