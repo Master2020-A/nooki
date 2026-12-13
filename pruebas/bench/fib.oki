@@ -1,0 +1,12 @@
+// Fibonacci recursivo: mide llamadas de función y aritmética entera.
+funcion fib(n: entero) -> entero {
+    si (n < 2) {
+        retornar n
+    }
+    retornar fib(n - 1) + fib(n - 2)
+}
+
+funcion principal() -> entero {
+    imprimir(fib(32))
+    retornar 0
+}

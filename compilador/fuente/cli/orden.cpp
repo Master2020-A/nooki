@@ -2,6 +2,7 @@
 
 #include "nooki/cli/ast.hpp"
 #include "nooki/cli/ayuda.hpp"
+#include "nooki/cli/bench.hpp"
 #include "nooki/cli/comandos.hpp"
 #include "nooki/cli/compilar.hpp"
 
@@ -141,6 +142,9 @@ int ejecutar(std::span<const std::string_view> argumentos, std::ostream& salida,
     }
     if (comando->nombre == "verificar") {
         return comando_verificar(argumentos.subspan(1), salida, error);
+    }
+    if (comando->nombre == "bench") {
+        return comando_bench(argumentos.subspan(1), salida, error);
     }
     if (comando->nombre == "formatear") {
         return comando_formatear(argumentos.subspan(1), salida, error);

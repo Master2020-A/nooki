@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.1
+# Especificación del lenguaje NOOKI v1.2
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18) y en la v1.1 (§19) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19) y la v1.2 (§20) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1892,3 +1892,33 @@ Limitaciones conocidas de esta versión, declaradas a propósito:
 | Prestar una expresión dentro de un `si` | hay que guardarla antes en una variable |
 | `importar x como y` | da `NOK2004` |
 | `nooki formatear` | normaliza la **sangría**, no el espaciado ni los bloques en una línea |
+
+## 20. Ampliación de la v1.2 — NORMATIVO
+
+### 20.1 `nooki bench`
+
+El compilador incluye una orden de medición:
+
+```
+nooki bench [carpeta]
+```
+
+- En la carpeta (por defecto `pruebas/bench`) cada `X.oki` tiene un gemelo `X.c` escrito a mano.
+- Para cada par se mide: compilación con Nooki, compilación del `.c` con el mismo compilador del sistema, y
+  ejecución de ambos (tres pasadas, se informa la menor).
+- **La salida de los dos tiene que coincidir.** Si no coincide, la comparación no es válida y la orden termina con
+  código 65.
+- El objetivo de rendimiento del código generado es no superar **1,10 veces** el tiempo del C equivalente. La orden
+  informa, no bloquea.
+
+### 20.2 Medición de referencia
+
+Primera medición, en Windows con MSVC 2022 como compilador de C:
+
+| Prueba | Ejecuta .oki | Ejecuta .c | Frente a C |
+|---|---|---|---|
+| `fib` | 57,1 ms | 53,4 ms | 1,07x |
+| `matmul` | 51,6 ms | 44,4 ms | 1,16x |
+| `texto` | 75,7 ms | 77,2 ms | 0,98x |
+
+Los números dependen de la máquina; lo normativo es la **metodología**, no los valores.

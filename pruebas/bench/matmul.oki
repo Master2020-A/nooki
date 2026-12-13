@@ -1,0 +1,40 @@
+// Multiplicación de matrices con flotantes: mide bucles anidados y memoria.
+funcion principal() -> entero {
+    variable n = 160
+    variable a = Vector<flotante>.nuevo()
+    variable b = Vector<flotante>.nuevo()
+    variable c = Vector<flotante>.nuevo()
+
+    variable i = 0
+    mientras (i < n * n) {
+        a.agregar((i % 7) como flotante)
+        b.agregar((i % 5) como flotante)
+        c.agregar(0.0)
+        i = i + 1
+    }
+
+    variable f = 0
+    mientras (f < n) {
+        variable j = 0
+        mientras (j < n) {
+            variable suma = 0.0
+            variable k = 0
+            mientras (k < n) {
+                suma = suma + a.obtener(f * n + k) * b.obtener(k * n + j)
+                k = k + 1
+            }
+            c.modificar(f * n + j, suma)
+            j = j + 1
+        }
+        f = f + 1
+    }
+
+    variable total = 0.0
+    variable t = 0
+    mientras (t < n * n) {
+        total = total + c.obtener(t)
+        t = t + 1
+    }
+    imprimir(total como entero)
+    retornar 0
+}

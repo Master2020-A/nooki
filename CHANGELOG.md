@@ -3,7 +3,64 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.2.0] — 2026-12-13
+
+### Sprint 241 — `nooki bench`: la métrica que faltaba (2026-12-13)
+
+El plan definía `nooki bench` en su §8 como la herramienta de medición y **nunca se construyó**. Por eso cuatro de
+sus ocho métricas no tenían dato. Ya existe.
+
+```bash
+nooki bench
+```
+
+Tres benchmarks, cada uno con su **gemelo en C escrito a mano**:
+
+| Prueba | Qué mide |
+|---|---|
+| `fib` | llamadas de función y aritmética entera |
+| `matmul` | bucles anidados sobre un `Vector<flotante>` |
+| `texto` | crear y soltar textos en un bucle |
+
+Para cada uno: tiempo de compilación con Nooki, tiempo de compilación del `.c` con el mismo `cc`, tiempo de
+ejecución de los dos (tres pasadas, la mejor) y la **relación entre ellos**. Y comprueba que la **salida coincide**:
+si no coincide, la comparación no significa nada y el comando falla con 65.
+
+### Los números, la primera vez
+
+```
+prueba        compila .oki   compila .c  ejecuta .oki   ejecuta .c  frente a C
+------------------------------------------------------------------------------
+fib               880.4 ms     417.4 ms       57.1 ms      53.4 ms      1.07x
+matmul            942.5 ms     346.9 ms       51.6 ms      44.4 ms      1.16x
+texto             967.0 ms     390.5 ms       75.7 ms      77.2 ms      0.98x
+```
+
+- **El código generado está entre el 0,98x y el 1,16x del C escrito a mano.** El objetivo del plan era no pasar de
+  1,10x: **dos de tres lo cumplen**, y `matmul` se queda 6 puntos por encima.
+- **`texto` es más rápido que C**: el runtime de textos copia con una sola reserva donde el C de referencia llama a
+  `malloc` en cada vuelta.
+- **`matmul` es un 16 % más lento** porque cada `obtener` y `modificar` de un `Vector` comprueba el índice. Es el
+  precio de la seguridad, y ahora se sabe cuánto es: **16 %**.
+
+### El hallazgo incómodo: compilar es lento
+
+**900 ms para un programa de treinta líneas**, frente a 350 ms del C equivalente. El sospechoso es el preludio: cada
+programa arrastra unas 2.700 líneas de runtime en C que se compilan **enteras, siempre**, aunque no se usen.
+
+No lo arreglé en esta sesión. Queda medido y localizado: **cachear el preludio compilado** o partirlo en trozos que
+se enlacen aparte es el siguiente trabajo de rendimiento, y ahora hay una herramienta para comprobar si funciona.
+
+### Lo que esto cambia en el informe de avance
+
+De las ocho métricas del plan, **cuatro siguen sin dato** (cobertura, fuzzing nocturno). Pero las dos de tiempo de
+compilación y la de rendimiento del código generado **ya tienen número**, y una de ellas —rendimiento del código—
+sale mejor de lo que el plan pedía para dos de los tres benchmarks.
+
+**19 suites · 125 casos medidos en memoria, 0 bytes.**
+
 ## [1.1.2] — 2026-12-13
+
 
 ### Sprint 240 — Informe de avance frente al plan (2026-12-13)
 

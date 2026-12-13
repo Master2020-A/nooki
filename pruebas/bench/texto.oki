@@ -1,0 +1,16 @@
+// Concatenación en un bucle: mide el coste de crear y soltar textos.
+usar textos
+
+funcion principal() -> entero {
+    variable acumulado = "" + ""
+    variable i = 0
+    mientras (i < 60000) {
+        acumulado = acumulado + textos.de_entero(i % 10)
+        si (acumulado.largo() > 4096) {
+            acumulado = acumulado.subtexto(0, 16)
+        }
+        i = i + 1
+    }
+    imprimir(acumulado.largo())
+    retornar 0
+}
