@@ -2759,7 +2759,7 @@ ejemplos, así que se puede **seguir entrenando** donde se dejó.
 | `nooki ejecutar <archivo>` | compila y ejecuta |
 | `nooki probar` | ejecuta las pruebas del proyecto |
 | `nooki verificar <archivo>` | comprueba sin generar C |
-| `nooki formatear <archivo>` | sangría canónica (`--comprobar` para la CI) |
+| `nooki formatear <archivo>` | sangría canónica (`--comprobar` para la CI); el espaciado no se toca |
 | `nooki documentar` | genera `API.md` con lo público |
 | `nooki lsp` | servidor de lenguaje para el editor |
 | `nooki ast <archivo>` | muestra el árbol de sintaxis |

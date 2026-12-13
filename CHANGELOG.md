@@ -3,7 +3,34 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.1.1] — 2026-12-13
+
+### Sprint 239 — El formateador no es un formateador (2026-12-13)
+
+Probé `nooki formatear` con la sintaxis nueva —`tipo`, `constante`, `propiedad`, `estatico`, `?`— para ver si la
+rompía. **No la rompe**: el archivo sigue compilando y no cambia.
+
+Pero al probarlo con algo desordenado se ve lo que de verdad hace:
+
+```nooki
+tipo   Dinero=flotante          // los espacios de más siguen ahí
+estructura p{publico x:entero   // la llave pegada, también
+```
+
+**Normaliza la sangría y nada más.** No toca el espaciado alrededor de `=`, `:` o `{`, ni parte los bloques que
+están en una línea.
+
+El manual ya lo decía bien («sangría canónica»), pero la **guía del administrador** prometía «sangría y espacios».
+Corregido en los tres sitios: la guía, el manual y la §19.10 de la especificación, donde la limitación queda
+declarada como las otras.
+
+No es un fallo: es un alcance más pequeño de lo que el nombre sugiere. Un formateador completo es un proyecto, y no
+voy a llamarlo arreglo.
+
+**Batería: 125 casos, 0 bytes.**
+
 ## [1.1.0] — 2026-12-12
+
 
 ### Sprint 238 — La especificación, en la v1.1 (2026-12-12)
 

@@ -1891,3 +1891,4 @@ Limitaciones conocidas de esta versión, declaradas a propósito:
 | Opcionales de **clase** | no se generan; use una estructura o un valor centinela |
 | Prestar una expresión dentro de un `si` | hay que guardarla antes en una variable |
 | `importar x como y` | da `NOK2004` |
+| `nooki formatear` | normaliza la **sangría**, no el espaciado ni los bloques en una línea |
