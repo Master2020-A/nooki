@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.0
+# Especificación del lenguaje NOOKI v1.1
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1 ampliada en la v0.7 (§18) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18) y en la v1.1 (§19) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1742,3 +1742,152 @@ ooki::formato::formatear\).
   tipos con sus campos, funciones con su firma y variantes de enumeración.
 - Un archivo con errores no se documenta.
 - `--salida` escribe por la salida estándar en lugar de crear el archivo.
+
+## 19. Ampliación de la v1.1 — NORMATIVO
+
+Todo lo anterior sigue vigente. Esta sección añade lo que el compilador implementa desde la v1.0 y que
+las secciones 2 a 17 no describían.
+
+### 19.1 `caracter`
+
+Un `caracter` es un **punto de código**. Su representación es un entero de 64 bits con signo.
+
+```nooki
+variable letra: caracter = 'a'      // 97
+variable salto: caracter = '\n'     // 10
+```
+
+- Literal con comillas simples y exactamente un punto de código, o una secuencia de escape.
+- Los escapes admitidos son los mismos que en `texto`: `\n`, `\t`, `\r`, `\0`, `\\`, `\'`.
+- Se compara y se opera como un entero. `imprimir` de un `caracter` da su número.
+
+### 19.2 Alias de tipo: `tipo`
+
+```nooki
+tipo Dinero = flotante
+tipo Contador = entero
+```
+
+- `tipo Nombre = <tipo>` declara un **alias**, no un tipo distinto. `Dinero` y `flotante` son
+  intercambiables.
+- Vale en cualquier posición donde se escriba un tipo: variables, parámetros y devoluciones.
+- Un alias puede apoyarse en otro. El compilador los resuelve antes de comprobar.
+
+### 19.3 Constantes de nivel superior
+
+```nooki
+constante PI = 3
+exportar constante SALUDO = "hola"
+```
+
+- Una `constante` en la raíz del archivo vale en todo el programa.
+- El valor es un **literal** de tipo `entero`, `flotante`, `texto` o `booleano`. No se admiten
+  expresiones: el valor se conoce al compilar.
+- No se puede reasignar ni declarar dentro de una función con el mismo nombre.
+- `exportar` delante la hace visible desde otros módulos.
+
+### 19.4 `importar` y `exportar`
+
+```nooki
+importar textos
+importar textos.{de_entero, ordenar}
+importar red.tcp
+```
+
+- `importar` es sinónimo de `usar`. Carga el módulo entero.
+- La forma con llaves nombra lo que se quiere usar; el módulo se carga entero igualmente y las
+  comprobaciones de nombres avisan si alguno no existe.
+- La forma `importar x como y` **no** está soportada: da `NOK2004` con la alternativa.
+- `exportar` es sinónimo de `publico`, y vale para funciones, tipos y constantes.
+
+### 19.5 `implementar`
+
+`implementar` e `implementa` son sinónimos. La especificación original lista las dos formas; el
+compilador acepta cualquiera en la misma posición.
+
+```nooki
+clase persona implementar saludable {
+    publico funcion saludar() -> texto { retornar "hola" }
+}
+```
+
+### 19.6 `propiedad`
+
+```nooki
+clase persona {
+    publico edad: entero
+
+    publico propiedad mayor_edad: booleano {
+        retornar este.edad >= 18
+    }
+}
+```
+
+- `propiedad nombre: T { … }` declara un **getter** que se lee como un campo: `p.mayor_edad`.
+- El cuerpo es el de un método sin parámetros y con `retornar` de tipo `T`.
+- Se admite en clases (receptor por referencia) y en estructuras (receptor por valor).
+- En la v1.1 son **de solo lectura**. `obtener`/`establecer` están reservadas y no se implementan.
+
+### 19.7 Métodos estáticos
+
+```nooki
+clase matematicas {
+    publico estatico funcion doble(n: entero) -> entero {
+        retornar n * 2
+    }
+}
+
+imprimir(matematicas.doble(21))
+```
+
+- Un método `estatico` no recibe `este` y se invoca con el **nombre de la clase**.
+- No entra en la tabla virtual: no hay objeto que despachar.
+- `este` dentro de un método estático es un error.
+
+### 19.8 Opcionales y `?.`
+
+```nooki
+funcion buscar(pista: texto) -> texto? {
+    si (pista == "ana") { retornar "Ana" }
+    retornar nulo
+}
+
+variable nadie: texto? = nulo
+imprimir(nadie ?? "sin nombre")
+```
+
+- `T?` es el tipo «un `T` o nada». `nulo` es el valor ausente.
+- `x ?? valor` da `x` si lo hay, y `valor` si no.
+- `x == nulo` y `x != nulo` preguntan si hay.
+- `x?.campo` da el opcional del campo: **hay** solo si `x` lo tenía. Se combina con `??`.
+- En la v1.1 los opcionales existen para los tipos primitivos (`entero?`, `flotante?`,
+  `booleano?`, `texto?`) y para estructuras de campos planos. Un opcional de una **clase** no se
+  genera.
+
+### 19.9 `argumentos`
+
+```nooki
+usar argumentos
+
+variable cuantos = argumentos.cantidad()
+variable primero = argumentos.de(1)
+```
+
+- `argumentos.cantidad()` devuelve cuántos hay, incluido el del programa.
+- `argumentos.de(i)` devuelve ese argumento, o un texto vacío si el índice se sale.
+- El índice 0 es el del programa; lo que pasa el usuario empieza en 1.
+
+### 19.10 Lo que sigue sin especificarse
+
+Reservadas y **no implementadas**: `constructor`, `destructor`, `obtener`, `establecer`, `modulo`,
+`asincrono`, `esperar`, `intentar`, `atraer`, `finalmente`, `lanzar`, `macro`, `mixin`, `union`,
+`donde`, `paso`, `sinosi`, `bucle`, `es`.
+
+Limitaciones conocidas de esta versión, declaradas a propósito:
+
+| Limitación | Efecto |
+|---|---|
+| Devolver una **clase** por valor | hay que usar un parámetro por referencia |
+| Opcionales de **clase** | no se generan; use una estructura o un valor centinela |
+| Prestar una expresión dentro de un `si` | hay que guardarla antes en una variable |
+| `importar x como y` | da `NOK2004` |

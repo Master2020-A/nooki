@@ -3,7 +3,39 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.1.0] — 2026-12-12
+
+### Sprint 238 — La especificación, en la v1.1 (2026-12-12)
+
+La especificación seguía en la **v1.0** y no describía la mitad de lo que el compilador hace. El manual sí, pero la
+especificación es el documento **normativo**: mientras no lo diga, no existe.
+
+Se añade la **§19 «Ampliación de la v1.1»**, con el mismo patrón que ya usaba la §18 para la v0.2:
+
+| Sección | Qué fija |
+|---|---|
+| 19.1 | `caracter` como punto de código |
+| 19.2 | alias de tipo con `tipo` |
+| 19.3 | constantes de nivel superior |
+| 19.4 | `importar` y `exportar`, y por qué `como` no |
+| 19.5 | `implementar` como sinónimo |
+| 19.6 | `propiedad` (getter) |
+| 19.7 | métodos `estatico` |
+| 19.8 | opcionales y `?.` |
+| 19.9 | `argumentos` |
+| 19.10 | lo que sigue sin especificarse, y las limitaciones declaradas |
+
+La §19.10 es la más importante a largo plazo: lista lo reservado y no implementado, y las cuatro limitaciones
+conocidas con su efecto y su alternativa. **Una especificación que calla sus límites obliga a descubrirlos a
+golpes.**
+
+El proyecto pasa a **1.1.0**: la versión de la especificación y la del compilador son la misma cosa, y la prueba de
+documentación lo comprueba en cada integración.
+
+**Batería: 125 casos, 0 bytes.** Los tres documentos —código, manual y especificación— dicen lo mismo.
+
 ## [1.0.109] — 2026-12-12
+
 
 ### Sprint 237 — Prestar el resultado de una llamada (2026-12-12)
 
