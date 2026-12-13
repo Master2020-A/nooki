@@ -3,7 +3,34 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.1.2] — 2026-12-13
+
+### Sprint 240 — Informe de avance frente al plan (2026-12-13)
+
+`docs/INFORME_DE_AVANCE.md`: comparación del estado real con los 96 sprints y 12 fases del plan original, con
+datos y no de memoria.
+
+Lo que sale:
+
+| | |
+|---|---|
+| Sprints del plan | **96 de 96** (91 hechos, 5 absorbidos por el sprint 5) |
+| Fases | **12 de 12** |
+| Métricas del plan cumplidas | **4 de 8** — las otras cuatro no se pueden medir |
+| Casos de conformidad | **204** frente a los 22 que fijaba el sprint 5 |
+| ADR | **28** frente a los 12 del sprint 1 |
+
+Los tres sprints «sin marca» (S01, S02, S22) están hechos: 28 ADR, la especificación con su gramática, y el
+chequeo de expresiones con 78 usos de `tipo_de`. La marca faltaba, no el trabajo.
+
+**El punto débil está localizado:** el plan definía `nooki bench` como herramienta de medición y **no existe**. De
+ahí que cuatro métricas —cobertura, tiempos de compilación, rendimiento del código generado— no tengan dato. El
+proyecto sabe lo que cuenta a mano (casos, fugas, ejemplos) y no sabe lo que dependía de medir.
+
+**Batería: 125 casos, 0 bytes.**
+
 ## [1.1.1] — 2026-12-13
+
 
 ### Sprint 239 — El formateador no es un formateador (2026-12-13)
 
