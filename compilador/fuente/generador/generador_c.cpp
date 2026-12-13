@@ -6354,6 +6354,31 @@ private:
             liberables_de_sentencia_.push_back({tipo, nombre});
             return;
         }
+        // Un parámetro `&texto` recibido de una llamada: hay que materializarla,
+        // porque el destinatario recibe una dirección y una llamada no la tiene.
+        if (nodo.tipo == sintactico::TipoExpresion::Llamada && !nodo.lista.empty() &&
+            nodo.izquierda && nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador) {
+            const auto funcion = funciones_ast_.find(std::string(nodo.izquierda->lexema));
+            if (funcion != funciones_ast_.end()) {
+                const sintactico::Funcion& suya = *funcion->second;
+                for (std::size_t i = 0; i < nodo.lista.size() && i < suya.parametros.size(); ++i) {
+                    const sintactico::ExpresionPtr& argumento = nodo.lista[i];
+                    if (!argumento || argumento->tipo != sintactico::TipoExpresion::Llamada ||
+                        suya.parametros[i].tipo.rfind("&", 0) != 0) {
+                        continue;
+                    }
+                    const std::string tipo = tipo_de(*argumento);
+                    if (tipo != "nooki_texto" ||
+                        temporales_de_sentencia_.count(argumento.get()) != 0) {
+                        continue;
+                    }
+                    const std::string nombre = "__nooki_t" + std::to_string(siguiente_temporal_++);
+                    temporales_de_sentencia_[argumento.get()] = nombre;
+                    liberables_de_sentencia_.push_back({tipo, nombre});
+                }
+            }
+        }
+
         // Solo se materializa lo que va detrás de un `&`: lo que se pasa por valor
         // ya lo libera el destinatario, y liberarlo otra vez corrompe el montículo.
         const bool llamada = nodo.tipo == sintactico::TipoExpresion::Llamada;

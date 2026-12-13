@@ -3,7 +3,43 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.108] — 2026-12-12
+
+### Sprint 236 — El temporal de un préstamo implícito (a medias, y con el motivo) (2026-12-12)
+
+El último hallazgo de la lista de tareas tiene ahora **la mitad hecha**:
+
+```nooki
+funcion largo_de(pieza: &texto) -> entero { ... }
+largo_de(partes.obtener(0))
+```
+
+El pre-paso de temporales ya **consulta las firmas**: si un parámetro es un préstamo y el argumento es una llamada,
+materializa esa llamada en una variable y la libera al final de la sentencia. Antes no lo hacía, y el texto se
+quedaba sin dueño.
+
+Lo que falta es la otra mitad: la llamada sigue pasando **el valor** donde el parámetro pide **una dirección**.
+El C sale así:
+
+```c
+nooki_largo_de(__nooki_t0)       // falta &__nooki_t0
+```
+
+Encontrar el sitio donde se emite la llamada genérica a una función del programa me llevó más tiempo del que
+quedaba, y no quería dejar un cambio a ciegas justo antes de cerrar.
+
+**No rompe nada**: la batería sigue en 124 casos y 0 bytes, y los tres ejemplos compilan. El cambio es un paso
+necesario aunque no suficiente.
+
+### El estado, sin adornos
+
+| Hallazgo | Estado |
+|---|---|
+| `propiedad` sobre estructura por valor | **cerrado** (1.0.107) |
+| Prestar el resultado de una llamada | materializado, falta pasar la dirección |
+
 ## [1.0.107] — 2026-12-12
+
 
 ### Sprint 235 — `propiedad` sobre una estructura por valor (2026-12-12)
 
