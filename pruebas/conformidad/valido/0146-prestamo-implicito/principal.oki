@@ -1,0 +1,11 @@
+usar textos
+
+funcion largo_de(pieza: &texto) -> entero {
+    retornar pieza.largo()
+}
+
+funcion principal() -> entero {
+    variable partes = textos.dividir("a,b", ",")
+    imprimir(largo_de(partes.obtener(0)))
+    retornar 0
+}

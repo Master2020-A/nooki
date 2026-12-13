@@ -47,6 +47,8 @@ funcion leer_tareas(ruta: &texto) -> Vector<texto> {
             variable i = 0
             mientras (i < partes.largo()) {
                 variable t = tarea { hecha: falso, descripcion: "" + "" }
+                // La llamada se guarda antes: prestar una expresión dentro de un
+                // `si` todavía no se genera.
                 variable trozo = partes.obtener(i) + ""
                 si (tarea_de(&trozo, &t)) {
                     lineas.agregar(linea_de(&t))

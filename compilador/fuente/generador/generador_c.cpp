@@ -6374,6 +6374,7 @@ private:
                     }
                     const std::string nombre = "__nooki_t" + std::to_string(siguiente_temporal_++);
                     temporales_de_sentencia_[argumento.get()] = nombre;
+                    temporales_por_referencia_.insert(nombre);
                     liberables_de_sentencia_.push_back({tipo, nombre});
                 }
             }
@@ -6418,6 +6419,10 @@ private:
         // Un temporal que la sentencia materializó tiene nombre propio.
         if (const auto temporal = temporales_de_sentencia_.find(&nodo);
             temporal != temporales_de_sentencia_.end()) {
+            // Un préstamo implícito se pasa por dirección.
+            if (temporales_por_referencia_.count(temporal->second) != 0) {
+                return "&" + temporal->second;
+            }
             return temporal->second;
         }
 
@@ -8238,6 +8243,8 @@ private:
     /// Tipos de los que ya se emitió la copia profunda.
     /// Temporales con nombre propio de la sentencia en curso (nodo → variable).
     std::map<const sintactico::Expresion*, std::string> temporales_de_sentencia_;
+    /// Temporales que se pasan **por dirección** (`&`): un préstamo implícito.
+    std::set<std::string> temporales_por_referencia_;
     /// Lo que hay que liberar al terminar la sentencia (tipo, variable).
     std::vector<std::pair<std::string, std::string>> liberables_de_sentencia_;
     int siguiente_temporal_ = 0;

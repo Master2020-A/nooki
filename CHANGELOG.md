@@ -3,7 +3,45 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.109] — 2026-12-12
+
+### Sprint 237 — Prestar el resultado de una llamada (2026-12-12)
+
+El último hallazgo de la lista de tareas, cerrado para las sentencias y las declaraciones:
+
+```nooki
+funcion largo_de(pieza: &texto) -> entero { ... }
+
+variable partes = textos.dividir("a,b", ",")
+imprimir(largo_de(partes.obtener(0)))     // 1
+```
+
+El pre-paso de temporales ya consultaba las firmas y materializaba la llamada, pero la expresión seguía pasando el
+**valor**. Ahora el temporal queda marcado como préstamo y la expresión emite su **dirección**:
+
+```c
+nooki_texto __nooki_t0 = nooki_vector_texto_obtener(&partes, 0);
+nooki_imprimir_entero(nooki_largo_de(&__nooki_t0));
+nooki_texto_soltar(&__nooki_t0);
+```
+
+Caso nuevo `0146-prestamo-implicito`. **Batería: 125 casos, 0 bytes.**
+
+### El límite que queda, y por qué
+
+Funciona en una **sentencia** y en una **declaración**, porque son los dos sitios donde el generador ya prepara
+temporales. **No** funciona en la condición de un `si`:
+
+```nooki
+si (tarea_de(partes.obtener(i), &t)) {    // todavía no
+```
+
+Ahí no hay pre-paso: haría falta declarar los temporales antes del `si` y liberarlos después, que es la misma
+maquinaria en un tercer sitio. La lista de tareas guarda la línea en una variable antes de preguntar, y así
+compila.
+
 ## [1.0.108] — 2026-12-12
+
 
 ### Sprint 236 — El temporal de un préstamo implícito (a medias, y con el motivo) (2026-12-12)
 
