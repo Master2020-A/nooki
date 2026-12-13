@@ -1,0 +1,14 @@
+estructura punto {
+    publico x: entero
+    publico y: entero
+
+    publico propiedad suma: entero {
+        retornar este.x + este.y
+    }
+}
+
+funcion principal() -> entero {
+    variable p = punto { x: 3, y: 4 }
+    imprimir(p.suma)
+    retornar 0
+}

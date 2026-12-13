@@ -6778,8 +6778,13 @@ private:
             if (tipo_ptr_.count(nooki_clase) != 0) {
                 for (const sintactico::Funcion& suyo : tipo_ptr_.at(nooki_clase)->metodos) {
                     if (suyo.es_propiedad && suyo.nombre == nodo.anotacion) {
+                        // La propiedad es un método: si el receptor es una estructura
+                        // por valor, se pasa su dirección. Una clase ya vive en el
+                        // montón y se pasa tal cual.
+                        const bool por_valor = !tipo_ptr_.at(nooki_clase)->es_clase;
+                        const std::string objeto = expresion(*nodo.izquierda);
                         return clase + "_" + std::string(nodo.anotacion) + "(" +
-                               expresion(*nodo.izquierda) + ")";
+                               (por_valor ? "&(" + objeto + ")" : objeto) + ")";
                     }
                 }
             }

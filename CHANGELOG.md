@@ -3,7 +3,50 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.107] — 2026-12-12
+
+### Sprint 235 — `propiedad` sobre una estructura por valor (2026-12-12)
+
+El primer fallo que encontró la lista de tareas, cerrado:
+
+```nooki
+estructura punto {
+    publico x: entero
+    publico y: entero
+
+    publico propiedad suma: entero {
+        retornar este.x + este.y
+    }
+}
+
+variable p = punto { x: 3, y: 4 }
+imprimir(p.suma)      // 7
+```
+
+Una propiedad es un **método**, así que necesita la dirección del receptor. Para una **clase** el receptor ya es un
+puntero y se pasa tal cual; para una **estructura por valor** hay que pasar `&p`. El generador no distinguía los dos
+casos y emitía el valor en ambos.
+
+La primera versión del arreglo miró si el tipo terminaba en `*`, y **rompió `0136-propiedad`**: el tipo del receptor
+ya venía sin el asterisco, así que siempre pasaba la dirección, y una clase acababa como puntero a puntero. La
+batería lo cazó en el mismo minuto. La versión buena pregunta a la definición: `!es_clase`.
+
+Caso nuevo `0145-propiedad-en-estructura`. **Batería: 124 casos, 0 bytes.**
+
+### Lo que queda del otro hallazgo
+
+**Prestar el resultado de una llamada** sigue abierto:
+
+```nooki
+funcion largo_de(pieza: &texto) -> entero { ... }
+largo_de(partes.obtener(0))     // pasa el valor donde pide un puntero
+```
+
+Arreglarlo necesita que el generador sepa, en la fase de preparación de temporales, **qué parámetros son préstamos**
+—hoy solo lo sabe para `&f()` explícito—. Es más de una línea y no quise hacerlo a ciegas al final de la sesión.
+
 ## [1.0.106] — 2026-12-12
+
 
 ### Sprint 234 — Un segundo programa real: la lista de tareas (2026-12-12)
 
