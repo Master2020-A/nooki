@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.4
+# Especificación del lenguaje NOOKI v1.5
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) y la v1.4 (§22) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22) y la v1.5 (§23) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1994,3 +1994,33 @@ variable h = hilos.crear_con(funcion(n: entero) -> vacio => trabajo(n), canal)
 
 - Igual que `crear`, pero le pasa **un entero** por valor.
 - Es la forma de que un hilo conozca un canal: una función de hilo no captura variables.
+
+## 23. Ampliación de la v1.5 — NORMATIVO
+
+### 23.1 Sockets TCP
+
+```nooki
+usar red
+
+variable servidor = red.escuchar(0)
+variable puerto = red.puerto(servidor)
+variable cliente = red.conectar("127.0.0.1", puerto)
+variable atencion = red.aceptar(servidor)
+red.enviar(cliente, "hola\n")
+imprimir(red.recibir(atencion))
+```
+
+| Función | Devuelve |
+|---|---|
+| `red.escuchar(puerto)` | el identificador del servidor; `0` si falló |
+| `red.puerto(servidor)` | el puerto asignado (útil con `0`) |
+| `red.aceptar(servidor)` | el identificador de la conexión aceptada |
+| `red.conectar(host, puerto)` | el identificador de la conexión; `0` si falló |
+| `red.enviar(conexion, mensaje)` | cuántos bytes salieron, o `-1` |
+| `red.recibir(conexion)` | una línea sin el salto; vacío si se cerró |
+| `red.cerrar(conexion)` | nada; cierra y libera |
+
+- El servidor ata a **loopback** (`127.0.0.1`). Abrir a la red exterior no está previsto en esta versión.
+- `escuchar(0)` pide un puerto libre al sistema operativo.
+- `recibir` lee hasta el salto de línea, hasta 4096 bytes. El salto no se incluye.
+- No hay UDP, ni TLS, ni `async`. Un servidor con varios clientes usa `hilos.crear_con`.

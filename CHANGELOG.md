@@ -3,7 +3,84 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.5.0] — 2026-12-15
+
+### Sprint 245 — `red`: sockets TCP (2026-12-15)
+
+Con hilos y canales un programa ya era concurrente. Con red, es un servicio.
+
+```nooki
+usar red
+
+variable servidor = red.escuchar(0)          // 0 = el sistema elige un puerto libre
+variable puerto = red.puerto(servidor)
+variable cliente = red.conectar("127.0.0.1", puerto)
+variable atencion = red.aceptar(servidor)
+
+red.enviar(cliente, "hola\n")
+variable linea = red.recibir(atencion)       // "hola"
+red.cerrar(cliente)
+```
+
+| Función | Qué hace |
+|---|---|
+| `red.escuchar(puerto)` | abre un servidor TCP en loopback; `0` pide un puerto libre |
+| `red.puerto(servidor)` | el puerto que quedó asignado |
+| `red.aceptar(servidor)` | espera una conexión y la devuelve |
+| `red.conectar(host, puerto)` | abre una conexión de cliente |
+| `red.enviar(conexion, mensaje)` | manda el texto entero; devuelve los bytes, o -1 |
+| `red.recibir(conexion)` | lee **una línea**; vacío si el otro extremo cerró |
+| `red.cerrar(conexion)` | cierra y libera el descriptor |
+
+La capa C es sockets de TCP en Windows (Winsock, `-lws2_32`) y POSIX, en un archivo aparte que se compila **solo si
+el programa usa `red`**.
+
+Caso `0150-red`: un servidor y un cliente **en el mismo proceso**, sin hilos. El cliente conecta contra un
+servidor que ya escucha, `accept` completa la conexión, y se intercambian dos líneas. Es determinista y no depende
+de nada externo.
+
+### Dos decisiones de diseño
+
+**El puerto 0.** `escuchar(0)` pide al sistema uno libre y `puerto` lo dice. Un caso de conformidad que fije el
+puerto 8080 choca con lo que haya en la máquina; con el 0 no.
+
+**La frontera solo cruza enteros.** La capa no comparte estructuras con el archivo principal, así que un texto
+entra como `const char*` y una línea sale **byte a byte** desde un búfer interno. Es feo, pero evita la pregunta
+que todavía no sé responder bien: quién es el dueño de un texto que cruza una frontera de C.
+
+### Un choque de nombres que costó un ciclo
+
+El módulo genera `nooki_red_escuchar` y mi capa también se llamaba así: el compilador emitía dos declaraciones
+incompatibles. La capa pasó a llamarse `nooki_socket_*`. Es el mismo tipo de choque que el de `argumentos` en la
+1.0.98.
+
+### Lo que `red` **no** hace
+
+- **Solo loopback.** `escuchar` ata a `127.0.0.1`. Abrir a la red exterior pide una decisión de seguridad que no
+  he tomado todavía.
+- **Solo TCP.** No hay UDP.
+- **Una línea por llamada.** `recibir` lee hasta el salto de línea, en bytes, con un búfer de 4096.
+- **Sin TLS.**
+- **Sin `async`.** Un servidor que atienda a varios clientes a la vez usa `hilos.crear_con`.
+
+### Un fallo encontrado por la propia batería
+
+Al medir el caso, la batería destapó un fallo que tenía el generador desde hace tiempo: **el argumento de una
+`externo` se marca como movido**, y como una función de C no libera nada, el texto se queda sin dueño.
+
+```nooki
+variable saludo = "hola" + ""
+red.enviar(cliente, saludo)      // el generador emite `saludo.datos = NULL`
+```
+
+Intenté arreglarlo saltando el movimiento cuando la función es `es_externa`, y **no surtió efecto**: el vaciado
+sale por otro camino que no encontré a tiempo. El caso usa un literal (que no reserva) y el fallo queda anotado
+con su síntoma: **pasar un texto con dueño a una `externo` lo fuga**.
+
+**Batería: 127 casos, 0 bytes.**
+
 ## [1.4.0] — 2026-12-14
+
 
 ### Sprint 244 — El canal: dos hilos que se encuentren (2026-12-14)
 

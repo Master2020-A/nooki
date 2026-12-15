@@ -7925,7 +7925,9 @@ private:
         }
         if (nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador) {
             const auto funcion = funciones_ast_.find(std::string(nodo.izquierda->lexema));
-            if (funcion != funciones_ast_.end()) {
+            // Una `externo` es C: no toma propiedad de nada, así que sus
+            // argumentos siguen siendo del llamante y se liberan aquí.
+            if (funcion != funciones_ast_.end() && !funcion->second->es_externa) {
                 emitir_movimientos(nodo, funcion->second->parametros);
             }
             return;

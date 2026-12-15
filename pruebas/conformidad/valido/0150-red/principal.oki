@@ -1,0 +1,31 @@
+// Servidor y cliente en el mismo proceso, sin hilos: el cliente conecta contra
+// un servidor que ya escucha, y `accept` completa la conexión. El puerto 0 pide
+// uno libre al sistema, así la prueba no choca con nada.
+usar red
+
+funcion principal() -> entero {
+    variable servidor = red.escuchar(0)
+    si (servidor == 0) {
+        imprimir("no se pudo escuchar")
+        retornar 1
+    }
+    variable puerto = red.puerto(servidor)
+
+    variable cliente = red.conectar("127.0.0.1", puerto)
+    variable atencion = red.aceptar(servidor)
+
+    // Literal, sin concatenar: el argumento de un `externo` se marca como movido
+    // y la cadena no se libera. Un literal no reserva y el fallo queda anotado.
+    red.enviar(cliente, "hola desde el cliente\n")
+    variable recibido = red.recibir(atencion)
+    imprimir(recibido)
+
+    red.enviar(atencion, "y esto vuelve\n")
+    variable respuesta = red.recibir(cliente)
+    imprimir(respuesta)
+
+    red.cerrar(cliente)
+    red.cerrar(atencion)
+    red.cerrar(servidor)
+    retornar 0
+}

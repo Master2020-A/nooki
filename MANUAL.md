@@ -2616,6 +2616,39 @@ funcion principal() -> entero {
 
 El canal **copia** números: no hay memoria compartida que proteger. Un canal de textos todavía no existe.
 
+### Red: sockets TCP
+
+```nooki
+usar red
+
+funcion principal() -> entero {
+    variable servidor = red.escuchar(0)       // 0: el sistema elige un puerto libre
+    variable puerto = red.puerto(servidor)
+    variable cliente = red.conectar("127.0.0.1", puerto)
+    variable atencion = red.aceptar(servidor)
+
+    red.enviar(cliente, "hola\n" + "")
+    imprimir(red.recibir(atencion))          // hola
+
+    red.cerrar(cliente)
+    red.cerrar(atencion)
+    red.cerrar(servidor)
+    retornar 0
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `red.escuchar(puerto)` | abre un servidor en loopback; `0` pide un puerto libre |
+| `red.puerto(servidor)` | el puerto asignado |
+| `red.aceptar(servidor)` | espera una conexión |
+| `red.conectar(host, puerto)` | abre una conexión de cliente |
+| `red.enviar(conexion, mensaje)` | manda el texto; devuelve los bytes |
+| `red.recibir(conexion)` | lee **una línea**; vacío si se cerró |
+| `red.cerrar(conexion)` | cierra y libera |
+
+Solo TCP, solo loopback, sin TLS. Un servidor que atienda a varios clientes a la vez usa `hilos.crear_con`.
+
 ### Los argumentos de la línea de órdenes
 
 ```nooki

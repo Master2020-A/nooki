@@ -1,6 +1,7 @@
 #include "nooki/conductor/compilar.hpp"
 #include "nooki/hilos/runtime.hpp"
 #include "nooki/ia/runtime_ia.hpp"
+#include "nooki/red/runtime.hpp"
 #include "nooki/rutas.hpp"
 #include "nooki/ui/runtime_ui.hpp"
 
@@ -49,6 +50,9 @@ bool hace_falta_ia = false;
 
 /// ¿El programa usa hilos? Entonces hay que compilar su capa C.
 bool hace_falta_hilos = false;
+
+/// ¿El programa usa red? Entonces hay que compilar su capa C.
+bool hace_falta_red = false;
 
 /// Cabeceras que se anteponen a todo archivo de runtime. Cada runtime se compila
 /// como una unidad aparte, así que tiene que bastarse a sí mismo; anteponerlas
@@ -1783,6 +1787,60 @@ publico funcion agregar(ruta: &texto, contenido: &texto) -> lectura {
 }
 )";
     }
+    if (modulo == "red") {
+        return R"(// Biblioteca estándar: red. Sockets TCP.
+//
+// `escuchar(0)` pide al sistema un puerto libre y `puerto` lo dice: así una
+// prueba no choca con nada. Las conexiones son enteros.
+externo funcion nooki_socket_escuchar(puerto: entero) -> entero
+externo funcion nooki_socket_puerto(servidor: entero) -> entero
+externo funcion nooki_socket_aceptar(servidor: entero) -> entero
+externo funcion nooki_socket_conectar(host: texto, puerto: entero) -> entero
+externo funcion nooki_socket_enviar(conexion: entero, datos: texto) -> entero
+externo funcion nooki_socket_recibir(conexion: entero) -> entero
+externo funcion nooki_socket_letra(indice: entero) -> entero
+externo funcion nooki_socket_cerrar(conexion: entero) -> vacio
+
+publico funcion escuchar(puerto: entero) -> entero {
+    retornar nooki_socket_escuchar(puerto)
+}
+
+publico funcion puerto(servidor: entero) -> entero {
+    retornar nooki_socket_puerto(servidor)
+}
+
+publico funcion aceptar(servidor: entero) -> entero {
+    retornar nooki_socket_aceptar(servidor)
+}
+
+publico funcion conectar(host: texto, puerto: entero) -> entero {
+    retornar nooki_socket_conectar(host, puerto)
+}
+
+publico funcion cerrar(conexion: entero) -> vacio {
+    nooki_socket_cerrar(conexion)
+}
+
+publico funcion enviar(conexion: entero, mensaje: texto) -> entero {
+    retornar nooki_socket_enviar(conexion, mensaje)
+}
+
+// Lee una línea (hasta el salto). Si el otro extremo cerró, devuelve vacío.
+publico funcion recibir(conexion: entero) -> texto {
+    variable cuantos = nooki_socket_recibir(conexion)
+    si (cuantos <= 0) {
+        retornar "" + ""
+    }
+    variable salida = "" + ""
+    variable i = 0
+    mientras (i < cuantos) {
+        salida = salida.agregar_codigo(nooki_socket_letra(i))
+        i = i + 1
+    }
+    retornar salida
+}
+)";
+    }
     if (modulo == "hilos") {
         return R"(// Biblioteca estándar: hilos.
 //
@@ -2105,6 +2163,10 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
     if (clave == "hilos") {
         hace_falta_hilos = true;
     }
+    // Y la red, otra.
+    if (clave == "red") {
+        hace_falta_red = true;
+    }
 
     // Se busca junto al archivo que importa, en su carpeta «biblioteca» y
     // subiendo por los directorios padre hasta encontrar una.
@@ -2353,11 +2415,12 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         // Quien pide solo el C lo compila por su cuenta, así que la capa de hilos
         // tiene que ir dentro: si no, no enlaza. En el camino normal se compila
         // aparte y aquí no se duplica.
+        salida << resultado.c_generado;
         if (hace_falta_hilos) {
-            salida << resultado.c_generado << "\n/* Capa C de hilos. */\n"
-                   << hilos::fuente_runtime_hilos();
-        } else {
-            salida << resultado.c_generado;
+            salida << "\n/* Capa C de hilos. */\n" << hilos::fuente_runtime_hilos();
+        }
+        if (hace_falta_red) {
+            salida << "\n/* Capa C de red. */\n" << red::fuente_runtime_red();
         }
         return resultado;
     }
@@ -2415,6 +2478,17 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         archivo_hilos << fuente_hilos;
     }
 
+    // La capa de red, aparte y solo si se usa.
+    std::filesystem::path red_nativo;
+    if (hace_falta_red) {
+        const std::string fuente_red =
+            std::string(CABECERAS_RUNTIME) + std::string(red::fuente_runtime_red());
+        red_nativo = std::filesystem::temp_directory_path() /
+                     ("nooki_red_" + nombre_ascii(ruta_a_utf8(opciones.fuente.stem())) + ".c");
+        std::ofstream archivo_red(red_nativo, std::ios::binary | std::ios::trunc);
+        archivo_red << fuente_red;
+    }
+
     // La capa de ventanas se compila aparte, solo si el programa usa el módulo.
     std::filesystem::path ui_nativo;
     std::string fuente_ui;
@@ -2440,6 +2514,12 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(hilos_nativo.make_preferred()));
 #ifndef _WIN32
         comando += " -lpthread";
+#endif
+    }
+    if (hace_falta_red) {
+        comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(red_nativo.make_preferred()));
+#if defined(_WIN32)
+        comando += " -lws2_32";
 #endif
     }
     if (hace_falta_ui) {
