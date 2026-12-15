@@ -1,0 +1,19 @@
+// Un hilo ejecuta una función sin capturas: no comparte nada con quien la creó.
+// El caso no imprime desde el hilo (el orden sería impredecible); imprime tras unir.
+usar hilos
+
+funcion trabajo() -> vacio {
+    variable suma = 0
+    variable i = 0
+    mientras (i < 100000) {
+        suma = suma + i
+        i = i + 1
+    }
+}
+
+funcion principal() -> entero {
+    variable h = hilos.crear(funcion() -> vacio => trabajo())
+    hilos.unir(h)
+    imprimir("hecho")
+    retornar 0
+}

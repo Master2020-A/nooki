@@ -3,7 +3,61 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.3.0] — 2026-12-14
+
+### Sprint 243 — Hilos (2026-12-14)
+
+Un hilo ejecuta una función **sin capturas**: es un puntero a función sin entorno, así que por construcción no
+comparte ningún valor con dueño. Es la forma segura de empezar —la que el plan llamaba mitigación en el ADR-05— y la
+que no necesita un verificador de carreras todavía.
+
+```nooki
+usar hilos
+
+funcion trabajo() -> vacio {
+    // ...
+}
+
+funcion principal() -> entero {
+    variable h = hilos.crear(funcion() -> vacio => trabajo())
+    hilos.unir(h)
+    retornar 0
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `hilos.crear(trabajo)` | arranca un hilo y devuelve su identificador |
+| `hilos.unir(id)` | espera a que termine y lo libera |
+| `hilos.procesadores()` | cuántos hay, para dimensionar el paralelismo |
+
+En Windows con `CreateThread`/`WaitForSingleObject`; en POSIX con `pthread_create`/`pthread_join`, enlazando
+`-lpthread`. La capa C se compila **solo si el programa usa el módulo**, y viaja dentro de lo que emite
+`--emitir-c` para que la batería de memoria también la mida.
+
+Caso `0148-hilo`. **Batería: 126 casos, 0 bytes.**
+
+### El bloqueo de ayer, y la causa que no era
+
+Ayer el mapeo de tipos de las firmas `externo` rompió **todo** el compilador: hasta `01-hola` dejó de enlazar con
+`undefined reference to WinMain`. Hoy lo aislé y la hipótesis quedó confirmada:
+
+> El culpable no era el mapeo de `funcion(...) -> ...`, sino haber añadido `vacio → void` a **todo**
+> `tipo_externo`. Eso cambió la firma de cualquier otra externa que devolviera `vacio`.
+
+Ahora `vacio` se traduce **solo dentro de la rama de tipo función**, donde tiene sentido. La suite volvió a verde y
+el hilo entró.
+
+### Lo que hilos **no** hace todavía
+
+- **No comparten estado.** Dos hilos no pueden tocar la misma variable: eso pide canales, y los canales piden una
+  cola con cerrojo. Es el siguiente paso.
+- **No hay `async`/`await`.** El plan los dejó fuera de la v1.0 y siguen fuera.
+- **No hay teclas de espera.** `unir` espera sin límite; `esperar` está reservada para `await` y coincide con el
+  nombre de la función de POSIX.
+
 ## [1.2.0] — 2026-12-13
+
 
 ### Sprint 241 — `nooki bench`: la métrica que faltaba (2026-12-13)
 

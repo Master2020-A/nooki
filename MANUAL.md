@@ -2555,6 +2555,39 @@ números llevan coma decimal y el archivo usa `;`. La primera fila suele ser la 
 
 ---
 
+### Hilos
+
+Un hilo ejecuta una función **sin capturas**: no puede referirse a variables locales de quien lo crea. Por eso
+dos hilos no comparten nada, y no hace falta un verificador de carreras.
+
+```nooki
+usar hilos
+
+funcion trabajo() -> vacio {
+    variable suma = 0
+    variable i = 0
+    mientras (i < 1000) {
+        suma = suma + i
+        i = i + 1
+    }
+}
+
+funcion principal() -> entero {
+    variable h = hilos.crear(funcion() -> vacio => trabajo())
+    hilos.unir(h)
+    imprimir("hecho")
+    retornar 0
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `hilos.crear(trabajo)` | arranca el hilo; devuelve su identificador |
+| `hilos.unir(id)` | espera a que termine y lo libera |
+| `hilos.procesadores()` | cuántos hay, para dimensionar el paralelismo |
+
+Compartir estado entre hilos todavía **no se puede**: pide canales, que aún no existen.
+
 ### Los argumentos de la línea de órdenes
 
 ```nooki

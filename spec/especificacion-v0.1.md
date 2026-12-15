@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.2
+# Especificación del lenguaje NOOKI v1.3
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19) y la v1.2 (§20) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) y la v1.3 (§21) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1922,3 +1922,38 @@ Primera medición, en Windows con MSVC 2022 como compilador de C:
 | `texto` | 75,7 ms | 77,2 ms | 0,98x |
 
 Los números dependen de la máquina; lo normativo es la **metodología**, no los valores.
+
+## 21. Ampliación de la v1.3 — NORMATIVO
+
+### 21.1 Hilos
+
+```nooki
+usar hilos
+
+funcion trabajo() -> vacio {
+    // ...
+}
+
+variable h = hilos.crear(funcion() -> vacio => trabajo())
+hilos.unir(h)
+```
+
+| Función | Devuelve |
+|---|---|
+| `hilos.crear(trabajo)` | el identificador del hilo; `0` si no se pudo crear |
+| `hilos.unir(id)` | espera a que termine y libera el identificador; con `0`, nada |
+| `hilos.procesadores()` | cuántos procesadores hay |
+
+- Lo que ejecuta un hilo es una **función sin capturas**. No puede referirse a variables locales de quien
+  la crea.
+- **Consecuencia normativa:** dos hilos no pueden compartir un valor con dueño, porque el tipo para hacerlo no
+  existe todavía. Compartir estado llega con los canales, que son el apartado siguiente.
+- `crear` y `unir` no llevan cerrojo interno: el identificador es del hilo, no de un objeto compartido.
+- La capa C se compila solo si el programa usa `hilos`, y se incluye en lo que emite `--emitir-c`.
+
+### 21.2 Lo que falta de concurrencia
+
+- **Canales**: pasar mensajes entre hilos. No existen.
+- **`async`/`await`**: diferido a una versión posterior, como ya decía la §9 de este doc.
+- **`Send`/`Sync`**: marcas de tipo para decir «esto se puede compartir». No existen porque tampoco existe
+  nada que compartir.

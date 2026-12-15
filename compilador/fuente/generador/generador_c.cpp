@@ -4901,6 +4901,53 @@ private:
                 return dentro + "*";
             }
         }
+        // Un tipo función viaja como puntero a función: `void (*)(void)`.
+        // `vacio` se traduce aquí: solo tiene sentido como vuelta de una función,
+        // y mapearlo en todo `tipo_externo` cambia la firma de otras externas.
+        if (escrito.rfind("funcion(", 0) == 0) {
+            const std::size_t cierra = escrito.find(')');
+            const std::size_t flecha = escrito.find("->");
+            if (cierra == std::string_view::npos || flecha == std::string_view::npos) {
+                return "void*";
+            }
+            const std::string_view dentro = escrito.substr(8, cierra - 8);
+            std::string_view tipo_vuelta = escrito.substr(flecha + 2);
+            while (!tipo_vuelta.empty() &&
+                   (tipo_vuelta.front() == ' ' || tipo_vuelta.front() == '\t')) {
+                tipo_vuelta.remove_prefix(1);
+            }
+            while (!tipo_vuelta.empty() &&
+                   (tipo_vuelta.back() == ' ' || tipo_vuelta.back() == '\t')) {
+                tipo_vuelta.remove_suffix(1);
+            }
+            const std::string vuelta =
+                tipo_vuelta == "vacio" ? std::string("void") : tipo_externo(tipo_vuelta);
+            std::string lista;
+            std::size_t i = 0;
+            while (i < dentro.size()) {
+                std::size_t fin = dentro.find(',', i);
+                if (fin == std::string_view::npos) {
+                    fin = dentro.size();
+                }
+                std::string_view parte = dentro.substr(i, fin - i);
+                while (!parte.empty() && (parte.front() == ' ' || parte.front() == '\t')) {
+                    parte.remove_prefix(1);
+                }
+                while (!parte.empty() && (parte.back() == ' ' || parte.back() == '\t')) {
+                    parte.remove_suffix(1);
+                }
+                if (!parte.empty()) {
+                    if (!lista.empty()) {
+                        lista += ", ";
+                    }
+                    lista += tipo_externo(parte);
+                }
+                i = fin + 1;
+            }
+            return (vuelta.empty() ? std::string("long long") : vuelta) + " (*)(" +
+                   (lista.empty() ? std::string("void") : lista) + ")";
+        }
+
         // Un vector viaja como puntero a su estructura de C.
         if (escrito.rfind("Vector<", 0) == 0) {
             if (escrito.find("flotante") != std::string_view::npos) {

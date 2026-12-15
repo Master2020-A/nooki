@@ -1,4 +1,5 @@
 #include "nooki/conductor/compilar.hpp"
+#include "nooki/hilos/runtime.hpp"
 #include "nooki/ia/runtime_ia.hpp"
 #include "nooki/rutas.hpp"
 #include "nooki/ui/runtime_ui.hpp"
@@ -45,6 +46,9 @@ bool hace_falta_ui = false;
 
 /// ¿El programa usa tensores? Entonces hay que compilar su capa C.
 bool hace_falta_ia = false;
+
+/// ¿El programa usa hilos? Entonces hay que compilar su capa C.
+bool hace_falta_hilos = false;
 
 /// Cabeceras que se anteponen a todo archivo de runtime. Cada runtime se compila
 /// como una unidad aparte, así que tiene que bastarse a sí mismo; anteponerlas
@@ -1779,6 +1783,29 @@ publico funcion agregar(ruta: &texto, contenido: &texto) -> lectura {
 }
 )";
     }
+    if (modulo == "hilos") {
+        return R"(// Biblioteca estándar: hilos.
+//
+// Lo que ejecuta un hilo no captura nada: es una función sin entorno, así que
+// por construcción no comparte ningún valor con dueño.
+externo funcion nooki_hilo_crear(trabajo: funcion() -> vacio) -> entero
+externo funcion nooki_hilo_esperar(hilo: entero) -> vacio
+externo funcion nooki_hilos_cuantos() -> entero
+
+publico funcion crear(trabajo: funcion() -> vacio) -> entero {
+    retornar nooki_hilo_crear(trabajo)
+}
+
+publico funcion unir(hilo: entero) -> vacio {
+    nooki_hilo_esperar(hilo)
+}
+
+// Cuántos procesadores hay, para dimensionar el paralelismo.
+publico funcion procesadores() -> entero {
+    retornar nooki_hilos_cuantos()
+}
+)";
+    }
     if (modulo == "argumentos") {
         return R"(// Biblioteca estándar: los argumentos de la línea de órdenes.
 // El primero es el del programa; lo que pasa el usuario empieza en 1.
@@ -2042,6 +2069,10 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
     if (clave == "tensor" || clave == "tabla" || clave == "autograd" || clave == "redes") {
         hace_falta_ia = true;
     }
+    // Los hilos necesitan su capa C, que no viaja en el preludio.
+    if (clave == "hilos") {
+        hace_falta_hilos = true;
+    }
 
     // Se busca junto al archivo que importa, en su carpeta «biblioteca» y
     // subiendo por los directorios padre hasta encontrar una.
@@ -2287,7 +2318,15 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
     resultado.c_generado = generado.codigo;
 
     if (opciones.solo_c) {
-        salida << resultado.c_generado;
+        // Quien pide solo el C lo compila por su cuenta, así que la capa de hilos
+        // tiene que ir dentro: si no, no enlaza. En el camino normal se compila
+        // aparte y aquí no se duplica.
+        if (hace_falta_hilos) {
+            salida << resultado.c_generado << "\n/* Capa C de hilos. */\n"
+                   << hilos::fuente_runtime_hilos();
+        } else {
+            salida << resultado.c_generado;
+        }
         return resultado;
     }
 
@@ -2333,6 +2372,17 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         archivo_ia << fuente_ia;
     }
 
+    // La capa de hilos, aparte y solo si se usa.
+    std::filesystem::path hilos_nativo;
+    if (hace_falta_hilos) {
+        const std::string fuente_hilos =
+            std::string(CABECERAS_RUNTIME) + std::string(hilos::fuente_runtime_hilos());
+        hilos_nativo = std::filesystem::temp_directory_path() /
+                       ("nooki_hilos_" + nombre_ascii(ruta_a_utf8(opciones.fuente.stem())) + ".c");
+        std::ofstream archivo_hilos(hilos_nativo, std::ios::binary | std::ios::trunc);
+        archivo_hilos << fuente_hilos;
+    }
+
     // La capa de ventanas se compila aparte, solo si el programa usa el módulo.
     std::filesystem::path ui_nativo;
     std::string fuente_ui;
@@ -2353,6 +2403,12 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         entrecomillar_si_hace_falta(ruta_a_utf8(intermedio_nativo.make_preferred()));
     if (hace_falta_ia) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(ia_nativo.make_preferred()));
+    }
+    if (hace_falta_hilos) {
+        comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(hilos_nativo.make_preferred()));
+#ifndef _WIN32
+        comando += " -lpthread";
+#endif
     }
     if (hace_falta_ui) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(ui_nativo.make_preferred()));
