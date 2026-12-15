@@ -2586,7 +2586,35 @@ funcion principal() -> entero {
 | `hilos.unir(id)` | espera a que termine y lo libera |
 | `hilos.procesadores()` | cuántos hay, para dimensionar el paralelismo |
 
-Compartir estado entre hilos todavía **no se puede**: pide canales, que aún no existen.
+Compartir estado se hace **pasando mensajes** por un canal. El hilo que produce recibe el identificador del
+canal con `crear_con`, que le pasa un entero (las funciones de hilo no capturan variables):
+
+```nooki
+usar hilos
+
+funcion productor(canal: entero) -> vacio {
+    hilos.enviar(canal, 42)
+}
+
+funcion principal() -> entero {
+    variable c = hilos.canal_nuevo()
+    variable h = hilos.crear_con(funcion(n: entero) -> vacio => productor(n), c)
+    imprimir(hilos.recibir(c))       // 42
+    hilos.unir(h)
+    hilos.cerrar_canal(c)
+    retornar 0
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `hilos.canal_nuevo()` | crea el canal (hasta 64 enteros) |
+| `hilos.enviar(canal, valor)` | mete un entero; espera si está lleno |
+| `hilos.recibir(canal)` | saca el siguiente; espera si está vacío |
+| `hilos.pendientes(canal)` | cuántos hay, sin esperar |
+| `hilos.cerrar_canal(canal)` | lo libera |
+
+El canal **copia** números: no hay memoria compartida que proteger. Un canal de textos todavía no existe.
 
 ### Los argumentos de la línea de órdenes
 

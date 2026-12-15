@@ -1789,11 +1789,43 @@ publico funcion agregar(ruta: &texto, contenido: &texto) -> lectura {
 // Lo que ejecuta un hilo no captura nada: es una función sin entorno, así que
 // por construcción no comparte ningún valor con dueño.
 externo funcion nooki_hilo_crear(trabajo: funcion() -> vacio) -> entero
+externo funcion nooki_hilo_crear_con(trabajo: funcion(entero) -> vacio, argumento: entero) -> entero
 externo funcion nooki_hilo_esperar(hilo: entero) -> vacio
 externo funcion nooki_hilos_cuantos() -> entero
+externo funcion nooki_canal_nuevo() -> entero
+externo funcion nooki_canal_enviar(id: entero, valor: entero) -> vacio
+externo funcion nooki_canal_recibir(id: entero) -> entero
+externo funcion nooki_canal_cuantos(id: entero) -> entero
+externo funcion nooki_canal_cerrar(id: entero) -> vacio
 
 publico funcion crear(trabajo: funcion() -> vacio) -> entero {
     retornar nooki_hilo_crear(trabajo)
+}
+
+// Como `crear`, pero le pasa un entero. Es lo que necesita un canal: dos hilos
+// se encuentran por el identificador, que viaja por valor.
+publico funcion crear_con(trabajo: funcion(entero) -> vacio, argumento: entero) -> entero {
+    retornar nooki_hilo_crear_con(trabajo, argumento)
+}
+
+publico funcion canal_nuevo() -> entero {
+    retornar nooki_canal_nuevo()
+}
+
+publico funcion enviar(canal: entero, valor: entero) -> vacio {
+    nooki_canal_enviar(canal, valor)
+}
+
+publico funcion recibir(canal: entero) -> entero {
+    retornar nooki_canal_recibir(canal)
+}
+
+publico funcion pendientes(canal: entero) -> entero {
+    retornar nooki_canal_cuantos(canal)
+}
+
+publico funcion cerrar_canal(canal: entero) -> vacio {
+    nooki_canal_cerrar(canal)
 }
 
 publico funcion unir(hilo: entero) -> vacio {

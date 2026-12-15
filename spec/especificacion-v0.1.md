@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.3
+# Especificación del lenguaje NOOKI v1.4
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) y la v1.3 (§21) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) y la v1.4 (§22) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1957,3 +1957,40 @@ hilos.unir(h)
 - **`async`/`await`**: diferido a una versión posterior, como ya decía la §9 de este doc.
 - **`Send`/`Sync`**: marcas de tipo para decir «esto se puede compartir». No existen porque tampoco existe
   nada que compartir.
+
+## 22. Ampliación de la v1.4 — NORMATIVO
+
+### 22.1 Canal de enteros
+
+```nooki
+usar hilos
+
+variable c = hilos.canal_nuevo()
+hilos.enviar(c, 42)
+imprimir(hilos.recibir(c))
+hilos.cerrar_canal(c)
+```
+
+| Función | Devuelve |
+|---|---|
+| `canal_nuevo()` | el identificador del canal; `0` si no se pudo crear |
+| `enviar(canal, valor)` | nada; espera si el canal está lleno |
+| `recibir(canal)` | el siguiente valor; espera si está vacío |
+| `pendientes(canal)` | cuántos hay, sin esperar |
+| `cerrar_canal(canal)` | nada; libera la memoria |
+
+- El canal guarda hasta **64** enteros.
+- Enviar **copia** el valor: no hay memoria compartida ni dueño que transferir.
+- `cerrar_canal` no despierta a quien espera: se llama cuando ya nadie usa el canal.
+- No existen canales de textos: el tipo de mensaje es `entero`.
+
+### 22.2 `crear_con`
+
+```nooki
+funcion trabajo(canal: entero) -> vacio { ... }
+
+variable h = hilos.crear_con(funcion(n: entero) -> vacio => trabajo(n), canal)
+```
+
+- Igual que `crear`, pero le pasa **un entero** por valor.
+- Es la forma de que un hilo conozca un canal: una función de hilo no captura variables.

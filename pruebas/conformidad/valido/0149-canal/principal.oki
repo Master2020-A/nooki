@@ -1,0 +1,28 @@
+// Un canal: el hilo productor copia un número y el principal lo saca.
+// El identificador del canal viaja por valor a `crear_con`, no por captura.
+usar hilos
+
+funcion productor(canal: entero) -> vacio {
+    variable i = 0
+    mientras (i < 5) {
+        hilos.enviar(canal, i * 10)
+        i = i + 1
+    }
+}
+
+funcion principal() -> entero {
+    variable c = hilos.canal_nuevo()
+    variable h = hilos.crear_con(funcion(n: entero) -> vacio => productor(n), c)
+
+    variable suma = 0
+    variable recibidos = 0
+    mientras (recibidos < 5) {
+        suma = suma + hilos.recibir(c)
+        recibidos = recibidos + 1
+    }
+    imprimir(suma)
+
+    hilos.unir(h)
+    hilos.cerrar_canal(c)
+    retornar 0
+}

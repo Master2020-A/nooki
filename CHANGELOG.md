@@ -3,7 +3,73 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.4.0] — 2026-12-14
+
+### Sprint 244 — El canal: dos hilos que se encuentren (2026-12-14)
+
+Los hilos ya funcionaban, pero **no podían compartir nada**: no hay variables globales mutables y una función de
+hilo no captura. La solución es la del plan: pasar mensajes.
+
+```nooki
+usar hilos
+
+funcion productor(canal: entero) -> vacio {
+    hilos.enviar(canal, 42)
+}
+
+funcion principal() -> entero {
+    variable c = hilos.canal_nuevo()
+    variable h = hilos.crear_con(funcion(n: entero) -> vacio => productor(n), c)
+    imprimir(hilos.recibir(c))
+    hilos.unir(h)
+    hilos.cerrar_canal(c)
+    retornar 0
+}
+```
+
+El canal es una **cola de anillo de enteros** con un cerrojo y una condición. Quien envía **copia** el número y
+quien recibe lo saca: no hay memoria compartida que proteger, ni dueño que transferir.
+
+| Función | Qué hace |
+|---|---|
+| `hilos.canal_nuevo()` | crea el canal; devuelve su identificador |
+| `hilos.enviar(canal, valor)` | mete un entero; espera si está lleno (64) |
+| `hilos.recibir(canal)` | saca el siguiente; espera si está vacío |
+| `hilos.pendientes(canal)` | cuántos hay, sin esperar |
+| `hilos.cerrar_canal(canal)` | lo libera |
+
+### El eslabón que faltaba: `crear_con`
+
+Un hilo no captura, así que no podía recibir el identificador del canal. Ahora hay una forma de pasarle **un
+entero**:
+
+```nooki
+funcion trabajo(canal: entero) -> vacio { ... }
+
+hilos.crear_con(funcion(n: entero) -> vacio => trabajo(n), canal)
+```
+
+El entero viaja **por valor** en una estructura que el hilo libera al terminar. Nada de punteros compartidos.
+
+Caso `0149-canal`: un productor envía cinco números y el principal suma lo que recibe. **Batería: 127 casos, 0
+bytes.**
+
+### Dos tropiezos
+
+1. La primera versión tenía `nooki_hilo_crear_con` **dentro** del bloque de Windows y la estructura del trabajo
+   también: en Linux no compilaba. Reescrita la capa con las dos ramas separadas.
+2. Los `static` de la capa los hacían invisibles para el archivo principal. Es el mismo tropiezo de la 1.3.0, y
+   esta vez lo encontré en un minuto.
+
+### Lo que un canal **no** hace
+
+- **No pasa textos.** Pasa enteros. Un canal de textos pide decidir quién es el dueño del texto al pasar; con
+  enteros no hay esa pregunta.
+- **No cierra a los que esperan.** `cerrar_canal` libera la memoria: se llama cuando ya nadie usa el canal.
+- **No tiene variante que no espere.** `pendientes` dice si hay, pero no hay `recibir_si_hay`.
+
 ## [1.3.0] — 2026-12-14
+
 
 ### Sprint 243 — Hilos (2026-12-14)
 
