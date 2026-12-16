@@ -68,13 +68,13 @@ o o o o o + + + + + + + + + +
 | Errores como valores (`resultado` y `?`), sin excepciones | sí |
 | Colecciones: `Vector<entero>`, `Vector<texto>`, `Vector<flotante>`, `Mapa<texto, entero>`, `Mapa<texto, flotante>` | sí |
 | Módulos con visibilidad y proyectos con `biblioteca/` | sí |
-| Biblioteca estándar escrita en Nooki | 23 módulos: datos, textos, JSON, red, hilos, interfaz gráfica, IA y procesos |
+| Biblioteca estándar escrita en Nooki | 24 módulos: datos, textos, JSON, HTTP, red, hilos, interfaz gráfica, IA y procesos |
 | Interfaz gráfica de escritorio | sí (Windows y Linux; macOS compila, sin backend de ventana) |
 | Redes neuronales y datos | sí: una y dos capas ocultas, CSV, tensores, tablas |
 | Control de hardware: punteros, `reservar`/`liberar`, `desde_direccion` y `asm!` | sí, dentro de `inseguro` |
 | **Verificación** | **111 casos de conformidad · 18 suites · Windows, Linux y ASan+UBSan** |
 
-**Versión actual: 1.7.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
+**Versión actual: 1.8.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
 error de compilación. Lo que falta son características planificadas, no fallos.
 
 ## Probar sin instalar nada

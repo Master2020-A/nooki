@@ -1,5 +1,6 @@
 #include "nooki/conductor/compilar.hpp"
 #include "nooki/hilos/runtime.hpp"
+#include "nooki/http/runtime.hpp"
 #include "nooki/ia/runtime_ia.hpp"
 #include "nooki/json/runtime.hpp"
 #include "nooki/red/runtime.hpp"
@@ -57,6 +58,9 @@ bool hace_falta_red = false;
 
 /// ¿El programa usa JSON? Entonces hay que compilar su capa C.
 bool hace_falta_json = false;
+
+/// ¿El programa usa HTTP? Entonces hay que compilar su capa C.
+bool hace_falta_http = false;
 
 /// Cabeceras que se anteponen a todo archivo de runtime. Cada runtime se compila
 /// como una unidad aparte, así que tiene que bastarse a sí mismo; anteponerlas
@@ -1845,6 +1849,89 @@ publico funcion recibir(conexion: entero) -> texto {
 }
 )";
     }
+    if (modulo == "http") {
+        return R"(// Biblioteca estándar: HTTP sobre TCP.
+//
+// Cliente: `traer` (GET) y `pedir` devuelven una `respuesta_http`. Servidor:
+// `escuchar`, `atender` una petición, `responder` y `cerrar`.
+publico enumeracion respuesta_http {
+    Respuesta(estado: entero, cuerpo: texto, cabeceras: texto)
+    Fallo(motivo: texto)
+}
+
+externo funcion nooki_ht_pedir(metodo: texto, url: texto, cuerpo: texto, cabeceras: texto) -> entero
+externo funcion nooki_ht_estado(id: entero) -> entero
+externo funcion nooki_ht_metodo(id: entero) -> texto
+externo funcion nooki_ht_ruta(id: entero) -> texto
+externo funcion nooki_ht_cuerpo(id: entero) -> texto
+externo funcion nooki_ht_cabeceras(id: entero) -> texto
+externo funcion nooki_ht_liberar(id: entero) -> vacio
+externo funcion nooki_ht_servidor(puerto: entero) -> entero
+externo funcion nooki_ht_puerto(servidor: entero) -> entero
+externo funcion nooki_ht_atender(servidor: entero) -> entero
+externo funcion nooki_ht_responder(peticion: entero, estado: entero, cuerpo: texto) -> vacio
+externo funcion nooki_ht_cerrar(servidor: entero) -> vacio
+
+publico funcion pedir(metodo: &texto, url: &texto, cuerpo: &texto, cabeceras: &texto) -> respuesta_http {
+    variable id = nooki_ht_pedir(*metodo, *url, *cuerpo, *cabeceras)
+    si (id == 0) {
+        retornar Fallo("no se pudo conectar" + "")
+    }
+    variable estado = nooki_ht_estado(id)
+    variable contenido = nooki_ht_cuerpo(id)
+    variable encabezados = nooki_ht_cabeceras(id)
+    nooki_ht_liberar(id)
+    retornar Respuesta(estado, contenido, encabezados)
+}
+
+// Una petición GET.
+publico funcion traer(url: &texto) -> respuesta_http {
+    variable metodo = "GET" + ""
+    variable nada = "" + ""
+    retornar pedir(&metodo, url, &nada, &nada)
+}
+
+publico funcion escuchar(puerto: entero) -> entero {
+    retornar nooki_ht_servidor(puerto)
+}
+
+publico funcion puerto(servidor: entero) -> entero {
+    retornar nooki_ht_puerto(servidor)
+}
+
+publico funcion atender(servidor: entero) -> entero {
+    retornar nooki_ht_atender(servidor)
+}
+
+publico funcion metodo(peticion: entero) -> texto {
+    retornar nooki_ht_metodo(peticion)
+}
+
+publico funcion ruta(peticion: entero) -> texto {
+    retornar nooki_ht_ruta(peticion)
+}
+
+publico funcion cuerpo(peticion: entero) -> texto {
+    retornar nooki_ht_cuerpo(peticion)
+}
+
+publico funcion cabeceras(peticion: entero) -> texto {
+    retornar nooki_ht_cabeceras(peticion)
+}
+
+publico funcion responder(peticion: entero, estado: entero, contenido: &texto) -> vacio {
+    nooki_ht_responder(peticion, estado, *contenido)
+}
+
+publico funcion liberar(peticion: entero) -> vacio {
+    nooki_ht_liberar(peticion)
+}
+
+publico funcion cerrar(servidor: entero) -> vacio {
+    nooki_ht_cerrar(servidor)
+}
+)";
+    }
     if (modulo == "json") {
         return R"(// Biblioteca estándar: JSON.
 //
@@ -2335,6 +2422,10 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
     if (clave == "json") {
         hace_falta_json = true;
     }
+    // Y HTTP, otra.
+    if (clave == "http") {
+        hace_falta_http = true;
+    }
 
     // Se busca junto al archivo que importa, en su carpeta «biblioteca» y
     // subiendo por los directorios padre hasta encontrar una.
@@ -2600,6 +2691,9 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         if (hace_falta_json) {
             salida << "\n/* Capa C de JSON. */\n" << json::fuente_runtime_json();
         }
+        if (hace_falta_http) {
+            salida << "\n/* Capa C de HTTP. */\n" << http::fuente_runtime_http();
+        }
         return resultado;
     }
 
@@ -2722,6 +2816,17 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         archivo_json << fuente_json;
     }
 
+    // La capa de HTTP, aparte y solo si se usa.
+    std::filesystem::path http_nativo;
+    if (hace_falta_http) {
+        const std::string fuente_http =
+            std::string(CABECERAS_RUNTIME) + std::string(http::fuente_runtime_http());
+        http_nativo = std::filesystem::temp_directory_path() /
+                      ("nooki_http_" + nombre_ascii(ruta_a_utf8(opciones.fuente.stem())) + ".c");
+        std::ofstream archivo_http(http_nativo, std::ios::binary | std::ios::trunc);
+        archivo_http << fuente_http;
+    }
+
     // La capa de ventanas se compila aparte, solo si el programa usa el módulo.
     std::filesystem::path ui_nativo;
     std::string fuente_ui;
@@ -2760,6 +2865,12 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
     }
     if (hace_falta_json) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(json_nativo.make_preferred()));
+    }
+    if (hace_falta_http) {
+        comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(http_nativo.make_preferred()));
+#if defined(_WIN32)
+        comando += " -lws2_32";
+#endif
     }
     if (hace_falta_ui) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(ui_nativo.make_preferred()));

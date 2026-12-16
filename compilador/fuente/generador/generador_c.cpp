@@ -3593,10 +3593,17 @@ private:
             salida_ << "    int etiqueta;\n";
             salida_ << "    union {\n";
             for (const sintactico::Variante& variante : enumeracion.variantes) {
-                for (const sintactico::Campo& campo : variante.campos) {
-                    salida_ << "        " << tipo_declarado_c(campo.tipo) << ' ' << variante.nombre
-                            << "_" << campo.nombre << ";\n";
+                if (variante.campos.empty()) {
+                    continue;
                 }
+                // Una estructura por variante: con todos los campos sueltos en la
+                // unión se pisaban entre sí si una variante tenía más de uno.
+                salida_ << "        struct {\n";
+                for (const sintactico::Campo& campo : variante.campos) {
+                    salida_ << "            " << tipo_declarado_c(campo.tipo) << ' ' << campo.nombre
+                            << ";\n";
+                }
+                salida_ << "        } " << variante.nombre << ";\n";
             }
             salida_ << "    } datos;\n";
             salida_ << "};\n\n";
@@ -3637,7 +3644,7 @@ private:
                     for (const sintactico::Campo& campo : variante.campos) {
                         if (campo.tipo == "texto") {
                             salida_ << "        nooki_texto_soltar(&valor->datos."
-                                    << variante.nombre << "_" << campo.nombre << ");\n";
+                                    << variante.nombre << "." << campo.nombre << ");\n";
                         }
                     }
                     salida_ << "    }\n";
@@ -4749,6 +4756,28 @@ private:
         }
     }
 
+    /// ¿La enumeración tiene alguna variante con un campo de texto? Entonces
+    /// es dueña de lo que lleva y necesita su `_soltar`.
+    static bool enum_lleva_texto(const sintactico::Enumeracion& enumeracion) {
+        for (const sintactico::Variante& variante : enumeracion.variantes) {
+            for (const sintactico::Campo& campo : variante.campos) {
+                if (campo.tipo == "texto") {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /// ¿El nombre C es el de una enumeración con texto?
+    bool es_enum_con_texto_c(const std::string& en_c) const {
+        if (en_c.rfind("nooki_", 0) != 0) {
+            return false;
+        }
+        const auto enumeracion = enumeraciones_.find(en_c.substr(6));
+        return enumeracion != enumeraciones_.end() && enum_lleva_texto(*enumeracion->second);
+    }
+
     /// La función que libera un tipo **de C** (`nooki_texto`, `nooki_vector_x`...).
     std::string soltar_de_tipo_c(const std::string& en_c) const {
         if (en_c == "nooki_texto") {
@@ -4760,6 +4789,11 @@ private:
         if (en_c.rfind("nooki_vector_", 0) == 0 || en_c.rfind("nooki_mapa_", 0) == 0 ||
             en_c.rfind("nooki_compartido", 0) == 0 || en_c.rfind("nooki_cierre", 0) == 0 ||
             en_c == "nooki_resultado" || en_c == "nooki_lectura") {
+            return en_c + "_soltar";
+        }
+        // Cualquier enumeración con texto: antes solo se conocían resultado y
+        // lectura, y las variantes de un módulo nuevo se fugaban.
+        if (es_enum_con_texto_c(en_c)) {
             return en_c + "_soltar";
         }
         return {};
@@ -4781,6 +4815,12 @@ private:
             tipo.rfind("Compartido<", 0) == 0 || tipo.rfind("cierre(", 0) == 0) {
             const std::string en_c = tipo_de_parametro_c(tipo);
             return en_c + "_soltar";
+        }
+        if (enumeraciones_.find(std::string(tipo)) != enumeraciones_.end()) {
+            const std::string en_c = tipo_de_parametro_c(tipo);
+            if (es_enum_con_texto_c(en_c)) {
+                return en_c + "_soltar";
+            }
         }
         return {};
     }
@@ -5645,7 +5685,7 @@ private:
             salida_ << indentacion() << "    return " << temporal << ";\n";
             salida_ << indentacion() << "}\n";
             salida_ << indentacion() << campo_exito << " " << sentencia.nombre << " = " << temporal
-                    << ".datos." << exito.nombre << "_" << exito.campos[0].nombre << ";\n";
+                    << ".datos." << exito.nombre << "." << exito.campos[0].nombre << ";\n";
             declarar(sentencia.nombre, campo_exito);
             return;
         }
@@ -5821,7 +5861,7 @@ private:
 
         // Un `resultado` —y su hermano `lectura`— son dueños del texto que llevan.
         const bool resultado_fresco =
-            (tipo == "nooki_resultado" || tipo == "nooki_lectura") &&
+            (tipo == "nooki_resultado" || tipo == "nooki_lectura" || es_enum_con_texto_c(tipo)) &&
             (sentencia.expresion->tipo == sintactico::TipoExpresion::Llamada ||
              sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion);
         if (tipo == "nooki_caja" || tipo == "nooki_texto" || tipo.rfind("nooki_vector_", 0) == 0 ||
@@ -6918,7 +6958,7 @@ private:
                         // `coincide`, y una vista dejaría el texto colgando.
                         salida_ << "nooki_texto_copiar(";
                     }
-                    salida_ << temporal << ".datos." << variante->nombre << "_"
+                    salida_ << temporal << ".datos." << variante->nombre << "."
                             << variante->campos[i].nombre;
                     if (texto_ligado) {
                         salida_ << ")";
@@ -7666,17 +7706,17 @@ private:
             const sintactico::Variante& datos = enumeracion.variantes[indice];
             if (!datos.campos.empty()) {
                 std::string salida = "(nooki_" + std::string(enumeracion.nombre) +
-                                     "){ .etiqueta = " + std::to_string(indice) + ", .datos = {";
+                                     "){ .etiqueta = " + std::to_string(indice) + ", .datos = { .";
+                salida += datos.nombre;
+                salida += " = {";
                 for (std::size_t i = 0; i < datos.campos.size() && i < nodo.lista.size(); ++i) {
                     salida += " .";
-                    salida += datos.nombre;
-                    salida += "_";
                     salida += datos.campos[i].nombre;
                     salida += " = ";
                     salida += nodo.lista[i] ? expresion(*nodo.lista[i]) : "0";
                     salida += ",";
                 }
-                salida += " } }";
+                salida += " } } }";
                 return salida;
             }
         }

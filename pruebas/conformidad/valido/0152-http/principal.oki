@@ -1,0 +1,58 @@
+// Cliente y servidor HTTP en el mismo proceso: el servidor atiende en un hilo
+// y el cliente pide en el principal. El puerto 0 pide uno libre al sistema.
+usar http
+usar hilos
+usar textos
+
+funcion atender_uno(servidor: entero) -> vacio {
+    variable peticion = http.atender(servidor)
+    si (peticion != 0) {
+        variable metodo = http.metodo(peticion)
+        variable ruta = http.ruta(peticion)
+        variable cuerpo = http.cuerpo(peticion)
+        variable respuesta = metodo + " " + ruta + " [" + cuerpo + "]" + ""
+        http.responder(peticion, 200, &respuesta)
+        http.liberar(peticion)
+    }
+}
+
+funcion principal() -> entero {
+    variable servidor = http.escuchar(0)
+    si (servidor == 0) {
+        imprimir("sin servidor")
+        retornar 1
+    }
+    variable puerto = http.puerto(servidor)
+    variable h = hilos.crear_con(funcion(n: entero) -> vacio => atender_uno(n), servidor)
+
+    variable url = "http://127.0.0.1:" + textos.de_entero(puerto) + "/saludo"
+    variable r = http.traer(&url)
+    coincide (r) {
+        caso Respuesta(estado, contenido, encabezados) => {
+            imprimir(estado)
+            imprimir(contenido)
+        }
+        caso Fallo(motivo) => {
+            imprimir(motivo)
+        }
+    }
+    hilos.unir(h)
+
+    variable h2 = hilos.crear_con(funcion(n: entero) -> vacio => atender_uno(n), servidor)
+    variable metodo = "POST" + ""
+    variable cuerpo = "{\"n\": 1}" + ""
+    variable sin_cabeceras = "" + ""
+    variable r2 = http.pedir(&metodo, &url, &cuerpo, &sin_cabeceras)
+    coincide (r2) {
+        caso Respuesta(estado, contenido, encabezados) => {
+            imprimir(estado)
+            imprimir(contenido)
+        }
+        caso Fallo(motivo) => {
+            imprimir(motivo)
+        }
+    }
+    hilos.unir(h2)
+    http.cerrar(servidor)
+    retornar 0
+}

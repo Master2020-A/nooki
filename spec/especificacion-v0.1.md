@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.7
+# Especificación del lenguaje NOOKI v1.8
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23) y la v1.7 (§24) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24) y la v1.8 (§25) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2061,3 +2061,52 @@ json.liberar(doc)
 - Un documento es un identificador; quien lo analiza o lo construye debe liberarlo.
 - `poner` y `anadir` toman la propiedad del hijo: no se libera aparte.
 - Un documento no se modifica tras analizarlo.
+
+## 25. Ampliación de la v1.8 — NORMATIVO
+
+### 25.1 Módulo `http`
+
+```nooki
+usar http
+
+variable r = http.traer(&url)
+coincide (r) {
+    caso Respuesta(estado, cuerpo, cabeceras) => { ... }
+    caso Fallo(motivo) => { ... }
+}
+```
+
+### 25.2 Cliente
+
+| Función | Devuelve |
+|---|---|
+| `traer(&url)` | `respuesta_http` de una petición GET |
+| `pedir(&metodo, &url, &cuerpo, &cabeceras)` | `respuesta_http` de cualquier método |
+| `Respuesta(estado, cuerpo, cabeceras)` | variante con la respuesta |
+| `Fallo(motivo)` | variante cuando no se pudo completar la petición |
+
+- El cuerpo es un `texto`; las cabeceras son el bloque crudo (cada línea con `\r\n`).
+- Una URL es `http://host[:puerto]/ruta`; el puerto es 80 por defecto.
+- La conexión se cierra tras la respuesta (`Connection: close`).
+
+### 25.3 Servidor
+
+| Función | Devuelve |
+|---|---|
+| `escuchar(puerto)` | identificador del servidor; `0` si falló; `0` como puerto pide uno libre |
+| `puerto(servidor)` | el puerto asignado |
+| `atender(servidor)` | el identificador de una petición; `0` si falló |
+| `metodo(peticion)`, `ruta(peticion)`, `cuerpo(peticion)`, `cabeceras(peticion)` | sobre la petición |
+| `responder(peticion, estado, &texto)` | envía la respuesta y cierra la conexión |
+| `liberar(peticion)` | suelta la petición |
+| `cerrar(servidor)` | cierra el servidor |
+
+- Solo se atiende a través de **loopback** (`127.0.0.1`).
+- Una petición por conexión; `responder` cierra la conexión.
+- No hay TLS ni `Transfer-Encoding: chunked`.
+
+### 25.4 Variantes con varios campos
+
+Desde esta versión, una variante puede llevar **varios campos** y el `union` de la enumeración reserva una
+estructura por variante. El liberador de cualquier enumeración con un campo de texto se genera y se usa
+automáticamente.

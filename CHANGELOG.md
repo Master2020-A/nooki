@@ -3,7 +3,95 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.8.0] — 2026-12-16
+
+### Sprint 250 — Módulo `http`: cliente y servidor (2026-12-16)
+
+Sobre `red` (sockets TCP) y `hilos`, el módulo `http` sirve y consume HTTP/1.1 con
+`Content-Length`.
+
+```nooki
+usar http
+usar hilos
+usar textos
+
+funcion atender_uno(servidor: entero) -> vacio {
+    variable peticion = http.atender(servidor)
+    si (peticion != 0) {
+        variable ruta = http.ruta(peticion)
+        variable respuesta = "ruta=" + ruta + " fin" + ""
+        http.responder(peticion, 200, &respuesta)
+        http.liberar(peticion)
+    }
+}
+
+funcion principal() -> entero {
+    variable servidor = http.escuchar(0)
+    variable puerto = http.puerto(servidor)
+    variable h = hilos.crear_con(funcion(n: entero) -> vacio => atender_uno(n), servidor)
+
+    variable url = "http://127.0.0.1:" + textos.de_entero(puerto) + "/saludo"
+    variable r = http.traer(&url)
+    coincide (r) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir(estado)
+            imprimir(cuerpo)
+        }
+        caso Fallo(motivo) => {
+            imprimir(motivo)
+        }
+    }
+    hilos.unir(h)
+    http.cerrar(servidor)
+    retornar 0
+}
+```
+
+| Cliente | Qué hace |
+|---|---|
+| `traer(&url)` | una petición GET; devuelve `respuesta_http` |
+| `pedir(&metodo, &url, &cuerpo, &cabeceras)` | cualquier método, con cuerpo y cabeceras |
+| `Respuesta(estado, cuerpo, cabeceras)` / `Fallo(motivo)` | las variantes de `respuesta_http` |
+
+| Servidor | Qué hace |
+|---|---|
+| `escuchar(puerto)` | abre el servidor en loopback; `0` pide un puerto libre |
+| `puerto(servidor)` | el puerto asignado |
+| `atender(servidor)` | espera una petición y la devuelve (identificador) |
+| `metodo(peticion)`, `ruta(peticion)`, `cuerpo(peticion)`, `cabeceras(peticion)` | consulta |
+| `responder(peticion, estado, &texto)` | contesta y cierra la conexión |
+| `liberar(peticion)`, `cerrar(servidor)` | sueltan memoria |
+
+Caso `0152-http`: servidor en un hilo y cliente en el principal; un GET y un POST con cuerpo. **Batería: 129 casos, 0 bytes.**
+
+### Lo que `http` no hace
+
+- **Solo `http://`**, sin TLS.
+- **Sin cabeceras de respuesta configurables**: `responder` manda `text/plain; charset=utf-8`.
+- **Sin `Transfer-Encoding: chunked`** ni respuestas parciales.
+- **Una petición por conexión**: la conexión se cierra tras cada respuesta.
+
+### Sprint 249 — Las variantes de varios campos se pisaban (2026-12-16)
+
+Preparando `respuesta_http` (tres campos en una variante) apareció un fallo que llevaba tiempo: el `union` de una
+enumeración metía **todos los campos de todas las variantes sueltos** dentro del mismo `union`. Con una variante de
+un solo campo no se notaba; con dos o más, se pisaban en memoria y el segundo campo se leía como basura.
+
+```c
+/* antes: Ok_estado y Ok_cuerpo se solapan */
+union { long long Ok_estado; nooki_texto Ok_cuerpo; nooki_texto Error_motivo; } datos;
+/* ahora: una estructura por variante */
+union { struct { long long estado; nooki_texto cuerpo; } Respuesta;
+        struct { nooki_texto motivo; } Fallo; } datos;
+```
+
+Dos fallos más de la misma familia salieron al medir: el liberador de variantes solo conocía `resultado` y
+`lectura` (cualquier enumeración nueva con texto se fugaba), y la transferencia de propiedad al asignar solo
+miraba esos dos tipos. Ahora se reconoce **cualquier enumeración con un campo de texto**. La batería lo destapó:
+4 asignaciones de 205 bytes en `nooki_http_pedir`.
+
 ## [1.7.0] — 2026-12-15
+
 
 ### Sprint 248 — JSON: leer, construir y escribir (2026-12-15)
 

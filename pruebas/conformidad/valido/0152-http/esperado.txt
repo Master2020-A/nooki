@@ -1,0 +1,4 @@
+200
+GET /saludo []
+200
+POST /saludo [{"n": 1}]

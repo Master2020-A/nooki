@@ -2651,6 +2651,46 @@ Para construir: `json.objeto()`, `json.lista()`, `json.de_texto`/`de_entero`/`de
 y `json.poner(destino, clave, hijo)` / `json.anadir(destino, hijo)`. Las rutas usan puntos e índices:
 `"usuario.nombre"`, `"items[2]"`.
 
+### HTTP
+
+Sobre `red` y `hilos`, el módulo `http` habla HTTP/1.1 con `Content-Length`.
+
+```nooki
+usar http
+
+funcion principal() -> entero {
+    variable url = "http://127.0.0.1:8080/saludo" + ""
+    variable r = http.traer(&url)
+    coincide (r) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir(estado)
+            imprimir(cuerpo)
+        }
+        caso Fallo(motivo) => {
+            imprimir(motivo)
+        }
+    }
+    retornar 0
+}
+```
+
+| Cliente | Qué hace |
+|---|---|
+| `http.traer(&url)` | GET; devuelve `respuesta_http` |
+| `http.pedir(&metodo, &url, &cuerpo, &cabeceras)` | cualquier método |
+| `Respuesta(estado, cuerpo, cabeceras)` / `Fallo(motivo)` | las variantes |
+
+| Servidor | Qué hace |
+|---|---|
+| `http.escuchar(puerto)` | abre el servidor en loopback; `0` pide un puerto libre |
+| `http.puerto(servidor)` | el puerto |
+| `http.atender(servidor)` | espera una petición |
+| `http.metodo`, `http.ruta`, `http.cuerpo`, `http.cabeceras` | consulta la petición |
+| `http.responder(peticion, estado, &texto)` | contesta y cierra |
+| `http.liberar(peticion)`, `http.cerrar(servidor)` | sueltan memoria |
+
+Solo `http://` (sin TLS), una petición por conexión, y el servidor escucha en loopback.
+
 ### Red: sockets TCP
 
 ```nooki
