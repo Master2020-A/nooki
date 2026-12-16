@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.8
+# Especificación del lenguaje NOOKI v1.9
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24) y la v1.8 (§25) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25) y la v1.9 (§26) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2110,3 +2110,22 @@ coincide (r) {
 Desde esta versión, una variante puede llevar **varios campos** y el `union` de la enumeración reserva una
 estructura por variante. El liberador de cualquier enumeración con un campo de texto se genera y se usa
 automáticamente.
+
+## 26. Ampliación de la v1.9 — NORMATIVO
+
+### 26.1 Resolución de nombres entre módulos
+
+Dos módulos pueden definir funciones con el mismo nombre (`textos.de_entero` y `json.de_entero`). Una llamada
+**sin calificar** dentro de un módulo resuelve primero a una función de **su propio módulo**; si no hay, al mapa
+general (funciones del programa y de los módulos cargados). Desde fuera de un módulo, la llamada va calificada:
+`textos.de_entero(x)`.
+
+### 26.2 Las constantes no se mueven
+
+Una `constante` de nivel superior no es una variable local: usarla no la vacía y no recibe propiedad. Copiar una
+constante de texto a una variable deja una vista sin dueño, que no se libera.
+
+### 26.3 Enumeraciones con texto por valor
+
+Pasar por valor una enumeración que tiene un campo de texto **mueve** su propiedad: el origen queda vacío y no
+debe liberarse. El mismo criterio que rige para `texto`, `Vector<T>` y `Caja<T>`.

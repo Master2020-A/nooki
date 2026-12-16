@@ -1,0 +1,182 @@
+// Servidor de tareas: HTTP + JSON + persistencia en un archivo.
+//
+//   nooki ejecutar ejemplos/17-servidor/principal.oki servir 8080
+//   curl http://127.0.0.1:8080/tareas
+//   curl -X POST -d '{"descripcion":"comprar pan"}' http://127.0.0.1:8080/tareas
+//
+// Sin argumentos hace una prueba de extremo a extremo: arranca el servidor en un
+// hilo, le hace dos peticiones y comprueba que el archivo quedó guardado.
+//
+// La lista vive en `tareas.json`, un arreglo de objetos:
+//   [{"descripcion":"comprar pan","hecha":false}]
+usar http
+usar hilos
+usar json
+usar archivo
+usar argumentos
+usar textos
+
+constante RUTA = "ejemplos/17-servidor/tareas.json"
+
+// --- Datos ---
+
+// Devuelve el documento con las tareas. Si el archivo no existe o no es válido,
+// empieza con una lista vacía: no es un error.
+funcion cargar(ruta: &texto) -> entero {
+    variable leido = archivo.leer(ruta)
+    coincide (leido) {
+        caso Bien(dentro) => {
+            variable doc = json.analizar(&dentro)
+            si (doc != 0) {
+                retornar doc
+            }
+        }
+        caso Mal(motivo) => {
+        }
+    }
+    retornar json.lista()
+}
+
+funcion guardar(ruta: &texto, documento: entero) -> vacio {
+    variable contenido = json.escribir(documento)
+    variable escrito = archivo.escribir(ruta, &contenido)
+}
+
+// --- Peticiones ---
+
+// Añade una tarea y devuelve el estado y el cuerpo de la respuesta.
+funcion agregar(ruta: &texto, cuerpo: &texto) -> texto {
+    variable tarea = json.analizar(cuerpo)
+    si (tarea == 0) {
+        retornar "{ \"error\": \"cuerpo invalido\" }" + ""
+    }
+    variable descripcion = json.como_texto(tarea, "descripcion")
+    json.liberar(tarea)
+    si (descripcion.largo() == 0) {
+        retornar "{ \"error\": \"falta la descripcion\" }" + ""
+    }
+
+    variable documento = cargar(ruta)
+    variable nueva = json.objeto()
+    json.poner(nueva, "descripcion", json.de_texto(&descripcion))
+    json.poner(nueva, "hecha", json.de_booleano(falso))
+    json.anadir(documento, nueva)
+    guardar(ruta, documento)
+    json.liberar(documento)
+    retornar "{ \"ok\": true }" + ""
+}
+
+// Contesta una petición: la ruta decide.
+funcion atender_peticion(peticion: entero, ruta_archivo: &texto) -> vacio {
+    variable metodo = http.metodo(peticion)
+    variable ruta = http.ruta(peticion)
+    variable cuerpo = http.cuerpo(peticion)
+
+    si (metodo == "GET" && ruta == "/tareas") {
+        variable documento = cargar(ruta_archivo)
+        variable respuesta = json.escribir(documento)
+        json.liberar(documento)
+        http.responder(peticion, 200, &respuesta)
+        retornar
+    }
+    si (metodo == "POST" && ruta == "/tareas") {
+        variable respuesta = agregar(ruta_archivo, &cuerpo)
+        http.responder(peticion, 200, &respuesta)
+        retornar
+    }
+    si (metodo == "GET" && ruta == "/salud") {
+        variable respuesta = "{ \"ok\": true }" + ""
+        http.responder(peticion, 200, &respuesta)
+        retornar
+    }
+    variable no = "{ \"error\": \"no encontrado\" }" + ""
+    http.responder(peticion, 404, &no)
+}
+
+// --- Servidor ---
+
+funcion servir(argumentos_restantes: entero) -> entero {
+    variable puerto = 8080
+    si (argumentos.cantidad() > 2) {
+        puerto = argumentos.de(2).a_entero()
+    }
+    variable ruta = RUTA
+    variable servidor = http.escuchar(puerto)
+    si (servidor == 0) {
+        imprimir("no se pudo escuchar en el puerto")
+        retornar 1
+    }
+    imprimir("escuchando en http://127.0.0.1:" + textos.de_entero(http.puerto(servidor)))
+    mientras (verdadero) {
+        variable peticion = http.atender(servidor)
+        si (peticion == 0) {
+            romper
+        }
+        atender_peticion(peticion, &ruta)
+        http.liberar(peticion)
+    }
+    http.cerrar(servidor)
+    retornar 0
+}
+
+// --- Prueba de extremo a extremo ---
+
+// El hilo atiende dos peticiones y se va: la prueba es determinista.
+funcion atender_dos(servidor: entero) -> vacio {
+    variable ruta = RUTA
+    variable i = 0
+    mientras (i < 2) {
+        variable peticion = http.atender(servidor)
+        si (peticion == 0) {
+            romper
+        }
+        atender_peticion(peticion, &ruta)
+        http.liberar(peticion)
+        i = i + 1
+    }
+}
+
+funcion mostrar(resultado: respuesta_http) -> vacio {
+    coincide (resultado) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir(estado)
+            imprimir(cuerpo)
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo: " + motivo)
+        }
+    }
+}
+
+funcion probar() -> entero {
+    // Se parte de una lista vacía cada vez: el archivo es el estado.
+    variable vacia = "[]" + ""
+    variable ruta = RUTA
+    variable escrito = archivo.escribir(&ruta, &vacia)
+
+    variable servidor = http.escuchar(0)
+    variable puerto = http.puerto(servidor)
+    variable hilo = hilos.crear_con(funcion(n: entero) -> vacio => atender_dos(n), servidor)
+
+    variable url = "http://127.0.0.1:" + textos.de_entero(puerto) + "/tareas"
+
+    variable metodo = "POST" + ""
+    variable cuerpo = "{ \"descripcion\": \"comprar pan\" }" + ""
+    variable sin_cabeceras = "" + ""
+    variable alta = http.pedir(&metodo, &url, &cuerpo, &sin_cabeceras)
+    mostrar(alta)
+
+    variable lista = http.traer(&url)
+    mostrar(lista)
+
+    hilos.unir(hilo)
+    http.cerrar(servidor)
+    retornar 0
+}
+
+funcion principal() -> entero {
+    si (argumentos.cantidad() > 1 && argumentos.de(1) == "servir") {
+        retornar servir(0)
+    }
+    retornar probar()
+}

@@ -50,3 +50,4 @@ ejemplos/**/duckdb.dll
 
 ejemplos/15-informe/informe.txt
 ejemplos/16-tareas/tareas.txt
+ejemplos/17-servidor/tareas.json

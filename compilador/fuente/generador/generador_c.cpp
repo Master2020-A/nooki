@@ -4677,6 +4677,19 @@ private:
         return false;
     }
 
+    /// ¿Es el nombre una constante de nivel superior? No es una variable local:
+    /// no se puede vaciar ni recibe propiedad.
+    bool es_constante_de_nivel(const std::string& nombre) const {
+        if (constantes_ != nullptr) {
+            for (const sintactico::Constante& constante : *constantes_) {
+                if (constante.nombre == nombre) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     std::string buscar(std::string_view nombre) const {
         if (constantes_ != nullptr) {
             for (const sintactico::Constante& constante : *constantes_) {
@@ -4740,7 +4753,7 @@ private:
                 tipo_argumento.rfind("nooki_vector_", 0) == 0 ||
                 tipo_argumento.rfind("nooki_mapa_", 0) == 0 ||
                 tipo_argumento.rfind("nooki_compartido", 0) == 0 ||
-                tipo_argumento == "nooki_cierre") {
+                tipo_argumento == "nooki_cierre" || es_enum_con_texto_c(tipo_argumento)) {
                 olvidar_liberable(std::string(argumento->lexema));
             }
         }
@@ -5871,7 +5884,9 @@ private:
                                      tipo.substr(std::string("nooki_opcional_").size()))) ||
             compuesto_fresco || referencia_de_clase || resultado_fresco) {
             // Asignar un valor con dueño transfiere la propiedad: el origen queda vacío.
-            if (sentencia.expresion->tipo == sintactico::TipoExpresion::Identificador) {
+            // Una constante no es variable local: no se vacía.
+            if (sentencia.expresion->tipo == sintactico::TipoExpresion::Identificador &&
+                !es_constante_de_nivel(std::string(sentencia.expresion->lexema))) {
                 const std::string& origen = std::string(sentencia.expresion->lexema);
                 if (referencia_de_clase) {
                     salida_ << indentacion() << origen << " = NULL;\n";
@@ -6541,6 +6556,15 @@ private:
                     const std::size_t puntero = declarado.find(" (*)(");
                     if (puntero != std::string::npos) {
                         return declarado.substr(0, puntero);
+                    }
+                }
+                if (!modulo_actual_.empty()) {
+                    const auto modulo = modulos_.find(modulo_actual_);
+                    if (modulo != modulos_.end()) {
+                        const auto suya = modulo->second.find(expresion.izquierda->lexema);
+                        if (suya != modulo->second.end()) {
+                            return tipo_declarado_c(suya->second->tipo_retorno);
+                        }
                     }
                 }
                 const auto encontrada = retornos_.find(std::string(expresion.izquierda->lexema));
@@ -8070,7 +8094,7 @@ private:
                     tipo_argumento.rfind("nooki_vector_", 0) == 0 ||
                     tipo_argumento.rfind("nooki_mapa_", 0) == 0 ||
                     tipo_argumento.rfind("nooki_compartido", 0) == 0 ||
-                    tipo_argumento == "nooki_cierre") {
+                    tipo_argumento == "nooki_cierre" || es_enum_con_texto_c(tipo_argumento)) {
                     olvidar_liberable(std::string(argumento->lexema));
                 }
             }
@@ -8287,6 +8311,9 @@ private:
 
             const std::string tipo = tipo_de(*argumento);
             const std::string nombre(argumento->lexema);
+            if (es_constante_de_nivel(nombre)) {
+                continue;  // una constante no recibe propiedad
+            }
             if (tipo == "nooki_caja") {
                 salida_ << indentacion() << nombre << ".datos = NULL;\n";
             } else if (tipo == "nooki_texto") {
@@ -8296,6 +8323,10 @@ private:
                 salida_ << indentacion() << nombre << ".datos = NULL;\n";
                 salida_ << indentacion() << nombre << ".largo = 0;\n";
                 salida_ << indentacion() << nombre << ".capacidad = 0;\n";
+            } else if (es_enum_con_texto_c(tipo)) {
+                // La variante viaja por valor al destinatario: su soltar no debe
+                // liberar lo que ya es del otro. Una etiqueta imposible lo apaga.
+                salida_ << indentacion() << nombre << ".etiqueta = -1;\n";
             }
         }
     }

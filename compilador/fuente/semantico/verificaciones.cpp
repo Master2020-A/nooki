@@ -458,6 +458,24 @@ private:
         return false;
     }
 
+    /// Busca una función por nombre: primero en el módulo donde se está
+    /// revisando, después en el mapa general. Dos módulos pueden tener la misma
+    /// función (`textos.de_entero` y `json.de_entero`): sin esto, una llamada sin
+    /// calificar dentro de un módulo podía ir a la del otro.
+    const sintactico::Funcion* buscar_funcion(std::string_view nombre) const {
+        if (funcion_actual_ != nullptr && !funcion_actual_->modulo.empty()) {
+            const auto modulo = modulos_.find(funcion_actual_->modulo);
+            if (modulo != modulos_.end()) {
+                const auto suya = modulo->second.find(nombre);
+                if (suya != modulo->second.end()) {
+                    return suya->second;
+                }
+            }
+        }
+        const auto general = funciones_.find(nombre);
+        return general != funciones_.end() ? general->second : nullptr;
+    }
+
     /// Tipo de retorno declarado de una llamada, si se puede saber.
     std::string_view retorno_de_llamada(const Expresion& expresion) const {
         if (expresion.tipo != TipoExpresion::Llamada || !expresion.izquierda) {
@@ -465,8 +483,8 @@ private:
         }
         const Expresion& destino = *expresion.izquierda;
         if (destino.tipo == TipoExpresion::Identificador) {
-            const auto funcion = funciones_.find(destino.lexema);
-            return funcion != funciones_.end() ? funcion->second->tipo_retorno : std::string_view{};
+            const sintactico::Funcion* funcion = buscar_funcion(destino.lexema);
+            return funcion != nullptr ? funcion->tipo_retorno : std::string_view{};
         }
         if (destino.tipo == TipoExpresion::Miembro && destino.izquierda &&
             destino.izquierda->tipo == TipoExpresion::Identificador) {
@@ -1022,10 +1040,10 @@ private:
             if (sentencia.expresion->tipo == TipoExpresion::Llamada &&
                 sentencia.expresion->izquierda &&
                 sentencia.expresion->izquierda->tipo == TipoExpresion::Identificador) {
-                const auto propia =
-                    funciones_.find(std::string(sentencia.expresion->izquierda->lexema));
-                if (propia != funciones_.end()) {
-                    const std::string_view devuelto = propia->second->tipo_retorno;
+                const sintactico::Funcion* propia =
+                    buscar_funcion(sentencia.expresion->izquierda->lexema);
+                if (propia != nullptr) {
+                    const std::string_view devuelto = propia->tipo_retorno;
                     if (devuelto.rfind("Vector<", 0) == 0 || devuelto.rfind("Mapa<", 0) == 0 ||
                         devuelto.rfind("Caja<", 0) == 0) {
                         declarar_prestable(sentencia.nombre);
@@ -2096,8 +2114,8 @@ private:
             return Tipo::Vacio;
         }
 
-        const auto encontrada = funciones_.find(nombre_llamado);
-        if (encontrada == funciones_.end()) {
+        const sintactico::Funcion* encontrada = buscar_funcion(nombre_llamado);
+        if (encontrada == nullptr) {
             // Una variable de tipo función se llama igual que una función.
             for (auto it = ambitos_.rbegin(); it != ambitos_.rend(); ++it) {
                 const auto variable = it->funciones.find(std::string(nombre_llamado));
@@ -2135,8 +2153,7 @@ private:
             return Tipo::Desconocido;
         }
 
-        return comprobar_argumentos(*encontrada->second, expresion,
-                                    std::string(encontrada->second->nombre));
+        return comprobar_argumentos(*encontrada, expresion, std::string(encontrada->nombre));
     }
 
     Tipo tipo_llamada_metodo(const Expresion& expresion) {

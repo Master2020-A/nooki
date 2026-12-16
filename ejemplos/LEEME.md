@@ -32,6 +32,21 @@ Para dejarlo fijo, añade esa carpeta al `PATH` de tu sistema.
 | `06-tareas` | aplicación con ratón y teclado |
 | `07-formulario` | campo de texto editable |
 | **`08-red`** | **una red neuronal que aprende un círculo** |
+| `17-servidor` | aplicación completa: API de tareas con HTTP, JSON y persistencia |
+
+### 17 — Servidor de tareas
+
+Una API HTTP en un solo programa: `GET /tareas` (lista en JSON), `POST /tareas`
+(`{"descripcion": "..."}`) y `GET /salud`. Guarda en `tareas.json`.
+
+```bash
+$ nooki ejecutar ejemplos/17-servidor/principal.oki servir 8080
+$ curl http://127.0.0.1:8080/tareas
+```
+
+Sin argumentos hace una prueba de extremo a extremo: servidor en un hilo, un POST y un GET.
+Usa `http`, `hilos`, `json`, `archivo`, `argumentos` y `textos`.
+
 
 ### 01 — Hola
 

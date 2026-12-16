@@ -74,12 +74,12 @@ o o o o o + + + + + + + + + +
 | Control de hardware: punteros, `reservar`/`liberar`, `desde_direccion` y `asm!` | sí, dentro de `inseguro` |
 | **Verificación** | **111 casos de conformidad · 18 suites · Windows, Linux y ASan+UBSan** |
 
-**Versión actual: 1.8.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
+**Versión actual: 1.9.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
 error de compilación. Lo que falta son características planificadas, no fallos.
 
 ## Probar sin instalar nada
 
-El repositorio trae nueve programas listos en [`ejemplos/`](ejemplos/):
+El repositorio trae diecisiete programas listos en [`ejemplos/`](ejemplos/):
 
 ```bash
 $ export PATH="$PWD/build/linux/compilador:$PATH"   # Windows: ver ejemplos/LEEME.md

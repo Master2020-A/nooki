@@ -3,7 +3,40 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.9.0] — 2026-12-16
+
+### Sprint 252 — Ejemplo: servidor de tareas con HTTP, JSON y persistencia (2026-12-16)
+
+`ejemplos/17-servidor` es una aplicación completa: una API de tareas en un solo programa.
+
+- `GET /tareas` — la lista en JSON, guardada en `ejemplos/17-servidor/tareas.json`.
+- `POST /tareas` con `{"descripcion": "..."}` — añade una tarea y la persiste.
+- `GET /salud` — `{"ok": true}`.
+- `nooki ejecutar ejemplos/17-servidor/principal.oki servir 8080` la levanta de verdad.
+  Sin argumentos hace una prueba de extremo a extremo: servidor en un hilo, un POST y un GET.
+
+Es la primera que usa a la vez `http`, `hilos`, `json`, `archivo`, `argumentos` y `textos`. Tiene
+`esperado.txt` (la prueba de `prueba_ejemplos`) y sale **limpia en la batería de memoria**.
+
+### Sprint 251 — Los huecos que destapó la aplicación (2026-12-16)
+
+Escribir 17-servidor topó con tres fallos que ninguna prueba anterior había tocado:
+
+1. **Los módulos compartían los nombres de función.** `textos.de_entero` y `json.de_entero` convivían mal: el
+   verificador y el generador buscaban primero en un mapa plano por nombre, y una llamada sin calificar dentro
+   de un módulo podía ir a la función del otro. Ahora se busca primero en el módulo donde se está y después en
+   el mapa general (en el verificador y en el generador).
+2. **Una constante de nivel superior se vaciaba.** `variable ruta = RUTA` generaba `RUTA.datos = NULL`: el
+   generador lo trataba como el movimiento de una variable local. Las constantes no son variables: no se vacían
+   ni reciben propiedad.
+3. **Las enumeraciones con texto no se movían al pasar por valor.** `mostrar(alta)` liberaba el texto dos
+   veces: el callee soltaba su parámetro y el llamante su variable. El proceso terminaba con el montículo
+   corrupto (`0xC0000374`). Ahora el origen se vacía (`etiqueta = -1`) y su liberable se olvida.
+
+**Batería: 129 casos, 0 bytes** (más el ejemplo 17). 19 suites en los cuatro presets.
+
 ## [1.8.0] — 2026-12-16
+
 
 ### Sprint 250 — Módulo `http`: cliente y servidor (2026-12-16)
 
