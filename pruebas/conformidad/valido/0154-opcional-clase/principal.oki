@@ -1,0 +1,26 @@
+// Opcional de una clase: se crea con `nuevo`, se devuelve como `punto?`, se
+// comprueba con `== nulo` y se accede con `?.`.
+clase punto {
+    publico x: entero
+    publico y: entero
+}
+
+funcion buscar(hay: booleano) -> punto? {
+    si (hay) {
+        retornar nuevo punto { x: 3, y: 4 }
+    }
+    retornar nulo
+}
+
+funcion principal() -> entero {
+    variable hay = buscar(verdadero)
+    variable no = buscar(falso)
+    si (hay != nulo) {
+        imprimir(hay?.x ?? 0)
+    }
+    si (no == nulo) {
+        imprimir("no hay")
+    }
+    imprimir(no?.y ?? 7)
+    retornar 0
+}

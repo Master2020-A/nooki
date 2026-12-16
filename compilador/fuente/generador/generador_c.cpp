@@ -3690,27 +3690,50 @@ private:
 
             // El opcional de esta estructura: `persona?`. Solo para estructuras con
             // campos: las enumeraciones y las clases tienen otra representación.
-            if (campos_planos_.count(nombre_c) != 0 && !definicion.es_clase) {
+            if (campos_planos_.count(nombre_c) != 0) {
                 const std::string base_opcional =
                     nombre_c.rfind("nooki_", 0) == 0 ? nombre_c.substr(6) : nombre_c;
-                const bool con_dueno = es_estructura_con_dueno(nombre_c);
-                if (con_dueno) {
-                    // Su `_soltar` se define más abajo: se declara delante.
-                    salida_ << "static void " << nombre_c << "_soltar(" << nombre_c
-                            << "* valor);\n";
-                }
-                salida_ << "typedef struct {\n"
-                        << "    int hay;\n"
-                        << "    " << nombre_c << " valor;\n"
-                        << "} nooki_opcional_" << base_opcional << ";\n\n";
-                if (con_dueno) {
+                if (definicion.es_clase) {
+                    // El opcional de una clase guarda el puntero; el objeto sigue
+                    // siendo suyo y el opcional lo libera cuando lo hay. El
+                    // `_soltar` de la clase se define más abajo: se declara delante.
+                    salida_ << "static void " << nombre_c
+                            << (necesita_tabla(nombre_c) ? "_soltar_virtual" : "_soltar")
+                            << "(void* puntero);\n";
+                    salida_ << "typedef struct {\n"
+                            << "    int hay;\n"
+                            << "    " << nombre_c << "* valor;\n"
+                            << "} nooki_opcional_" << base_opcional << ";\n\n";
                     salida_ << "static void nooki_opcional_" << base_opcional
                             << "_soltar(nooki_opcional_" << base_opcional << "* a) {\n"
                             << "    if (a->hay) {\n"
-                            << "        " << nombre_c << "_soltar(&a->valor);\n"
+                            << "        "
+                            << (necesita_tabla(nombre_c) ? nombre_c + "_soltar_virtual"
+                                                         : nombre_c + "_soltar")
+                            << "(a->valor);\n"
                             << "    }\n"
                             << "    a->hay = 0;\n"
                             << "}\n\n";
+                } else {
+                    const bool con_dueno = es_estructura_con_dueno(nombre_c);
+                    if (con_dueno) {
+                        // Su `_soltar` se define más abajo: se declara delante.
+                        salida_ << "static void " << nombre_c << "_soltar(" << nombre_c
+                                << "* valor);\n";
+                    }
+                    salida_ << "typedef struct {\n"
+                            << "    int hay;\n"
+                            << "    " << nombre_c << " valor;\n"
+                            << "} nooki_opcional_" << base_opcional << ";\n\n";
+                    if (con_dueno) {
+                        salida_ << "static void nooki_opcional_" << base_opcional
+                                << "_soltar(nooki_opcional_" << base_opcional << "* a) {\n"
+                                << "    if (a->hay) {\n"
+                                << "        " << nombre_c << "_soltar(&a->valor);\n"
+                                << "    }\n"
+                                << "    a->hay = 0;\n"
+                                << "}\n\n";
+                    }
                 }
             }
 
@@ -4835,6 +4858,15 @@ private:
                 return en_c + "_soltar";
             }
         }
+        if (!tipo.empty() && tipo.back() == '?') {
+            const std::string base(tipo.substr(0, tipo.size() - 1));
+            const std::string en_c = tipo_de_parametro_c(tipo);
+            const bool es_clase_base = tipo_ptr_.count(base) != 0 && tipo_ptr_.at(base)->es_clase;
+            if (en_c.rfind("nooki_opcional_", 0) == 0 &&
+                (es_estructura_con_dueno("nooki_" + base) || es_clase_base)) {
+                return en_c + "_soltar";
+            }
+        }
         return {};
     }
 
@@ -5876,8 +5908,10 @@ private:
         if (tipo == "nooki_caja" || tipo == "nooki_texto" || tipo.rfind("nooki_vector_", 0) == 0 ||
             tipo.rfind("nooki_mapa_", 0) == 0 || tipo == "nooki_opcional_texto" ||
             (tipo.rfind("nooki_opcional_", 0) == 0 &&
-             es_estructura_con_dueno("nooki_" +
-                                     tipo.substr(std::string("nooki_opcional_").size()))) ||
+             (es_estructura_con_dueno("nooki_" +
+                                      tipo.substr(std::string("nooki_opcional_").size())) ||
+              (tipo_ptr_.count(tipo.substr(std::string("nooki_opcional_").size())) != 0 &&
+               tipo_ptr_.at(tipo.substr(std::string("nooki_opcional_").size()))->es_clase))) ||
             compuesto_fresco || referencia_de_clase || resultado_fresco) {
             // Asignar un valor con dueño transfiere la propiedad: el origen queda vacío.
             // Una constante no es variable local: no se vacía.
@@ -5937,9 +5971,11 @@ private:
             if (tipo == "nooki_opcional_texto") {
                 liberar = "nooki_opcional_texto_soltar";
             } else if (tipo.rfind("nooki_opcional_", 0) == 0) {
-                // El opcional de una estructura con dueño libera su valor.
+                // El opcional de una estructura con dueño o de una clase libera su valor.
                 const std::string base = tipo.substr(std::string("nooki_opcional_").size());
-                if (es_estructura_con_dueno("nooki_" + base)) {
+                const bool es_clase_base =
+                    tipo_ptr_.count(base) != 0 && tipo_ptr_.at(base)->es_clase;
+                if (es_estructura_con_dueno("nooki_" + base) || es_clase_base) {
                     liberar = tipo + "_soltar";
                 }
             }
@@ -7201,9 +7237,11 @@ private:
                         }
                         const std::string opcional = opcional_de_c(suyo);
                         const std::string objeto = expresion(*nodo.izquierda);
-                        return "(" + objeto + ".hay ? (" + opcional + "){ 1, " + objeto +
-                               ".valor." + std::string(nodo.anotacion) + " } : (" + opcional +
-                               "){ 0 })";
+                        const bool base_clase =
+                            tipo_ptr_.count(base) != 0 && tipo_ptr_.at(base)->es_clase;
+                        const std::string acceso = base_clase ? ".valor->" : ".valor.";
+                        return "(" + objeto + ".hay ? (" + opcional + "){ 1, " + objeto + acceso +
+                               std::string(nodo.anotacion) + " } : (" + opcional + "){ 0 })";
                     }
                 }
             }

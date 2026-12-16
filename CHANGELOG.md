@@ -3,7 +3,41 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.11.0] — 2026-12-16
+
+### Sprint 254 — El opcional de una clase ya se genera (2026-12-16)
+
+Un `punto?` guarda un puntero y el opcional se libera al salir de su ámbito. Faltaba emitir el tipo y resolver el
+acceso:
+
+```nooki
+clase punto {
+    publico x: entero
+}
+
+funcion buscar(hay: booleano) -> punto? {
+    si (hay) {
+        retornar nuevo punto { x: 3 }
+    }
+    retornar nulo
+}
+
+variable p = buscar(verdadero)
+imprimir(p != nulo)      // hay
+imprimir(p?.x ?? 0)      // 3: el acceso usa `->` sobre el puntero
+```
+
+- El tipo `nooki_opcional_<clase>` guarda `{ hay; nooki_<clase>* valor; }`.
+- Su `_soltar` llama al `_soltar` de la clase (o al virtual, si tiene tabla).
+- `p?.campo` usa `->`; las variables y parámetros de tipo `punto?` se liberan.
+- El acceso plano `p.x` sobre un opcional sigue sin ser válido: se usa `p?.x`.
+
+Caso `0154-opcional-clase`, **limpio en memoria**.
+
+**Batería: 131 casos, 0 bytes.**
+
 ## [1.10.0] — 2026-12-16
+
 
 ### Sprint 253 — Una vista no es dueña: se copia al pasar por valor (2026-12-16)
 

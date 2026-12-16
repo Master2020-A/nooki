@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.10
+# Especificación del lenguaje NOOKI v1.11
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26) y la v1.10 (§27) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27) y la v1.11 (§28) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2141,3 +2141,19 @@ el nuevo liberarían el mismo búfer.
 
 Esto se aplica a los tipos con dueño: `texto`, `Vector<T>`, `Mapa<A, B>`, `Caja<T>`, estructuras con campos con
 dueño y enumeraciones con un campo de texto.
+
+## 28. Ampliación de la v1.11 — NORMATIVO
+
+### 28.1 Opcional de una clase
+
+Un tipo `Clase?` es el opcional de una clase: guarda una referencia o nada. Se construye con `nulo` o con una
+instancia, se comprueba con `== nulo` / `!= nulo` y se accede a un campo con `?.`:
+
+```nooki
+variable p = buscar(verdadero)
+imprimir(p?.x ?? 0)
+```
+
+- El acceso plano `p.x` sobre un opcional no es válido: se usa `p?.x`.
+- El opcional es dueño de la referencia cuando la hay: al salir de su ámbito libera el objeto.
+- El acceso `?.` a un campo con dueño produce un opcional de ese campo (una vista; `??` copia).

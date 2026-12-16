@@ -1578,8 +1578,27 @@ funcion principal() -> entero {
 }
 ```
 
-Los opcionales funcionan con los tipos primitivos y con las **estructuras** de campos planos. Un
-opcional de una **clase** (con métodos o con campos de texto) todavía no se genera.
+Los opcionales funcionan con los tipos primitivos, con las **estructuras** y con las **clases**. Un opcional de
+clase guarda el puntero (o `nulo`), se libera al salir de su ámbito y se accede a un campo con `?.`:
+
+```nooki
+clase punto {
+    publico x: entero
+}
+
+funcion buscar(hay: booleano) -> punto? {
+    si (hay) {
+        retornar nuevo punto { x: 3 }
+    }
+    retornar nulo
+}
+
+funcion principal() -> entero {
+    variable p = buscar(verdadero)
+    imprimir(p?.x ?? 0)      // 3
+    retornar 0
+}
+```
 
 
 ## 15. Errores como valores
