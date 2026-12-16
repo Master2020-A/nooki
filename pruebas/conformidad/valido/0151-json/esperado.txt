@@ -1,0 +1,9 @@
+Ana
+30
+3
+b
+activo
+hay usuario
+no hay
+0
+{"nombre":"Beto","edad":41,"items":["x",7]}

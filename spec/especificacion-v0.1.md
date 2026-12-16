@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.6
+# Especificación del lenguaje NOOKI v1.7
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22) y la v1.5 (§23) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23) y la v1.7 (§24) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2024,3 +2024,40 @@ imprimir(red.recibir(atencion))
 - `escuchar(0)` pide un puerto libre al sistema operativo.
 - `recibir` lee hasta el salto de línea, hasta 4096 bytes. El salto no se incluye.
 - No hay UDP, ni TLS, ni `async`. Un servidor con varios clientes usa `hilos.crear_con`.
+
+## 24. Ampliación de la v1.7 — NORMATIVO
+
+### 24.1 Módulo `json`
+
+```nooki
+usar json
+
+variable doc = json.analizar(&entrada)
+imprimir(json.como_texto(doc, "usuario.nombre"))
+imprimir(json.como_entero(doc, "items[1]"))
+json.liberar(doc)
+```
+
+| Función | Devuelve |
+|---|---|
+| `analizar(&texto)` | el documento, o `0` si el texto no es JSON válido |
+| `liberar(doc)` | nada |
+| `categoria(doc, ruta)` | 0 nulo, 1 booleano, 2 número, 3 texto, 4 lista, 5 objeto, -1 si no hay ruta |
+| `hay(doc, ruta)` | booleano |
+| `como_texto(doc, ruta)` | el texto; vacío si no es texto o no hay ruta |
+| `como_entero(doc, ruta)` | el número como entero; 0 si no es número |
+| `como_flotante(doc, ruta)` | el número como flotante |
+| `como_booleano(doc, ruta)` | el booleano |
+| `largo(doc, ruta)` | elementos de la lista u objeto |
+| `elemento(doc, ruta, i)` | el nodo del elemento `i` |
+| `clave_de(doc, ruta, i)` | la clave `i` de un objeto |
+| `campo(doc, ruta, clave)` | el nodo del campo `clave` |
+| `escribir(doc)` / `bonito(doc)` | el documento como texto, compacto o indentado |
+| `objeto()` / `lista()` | un nodo vacío |
+| `de_texto`, `de_entero`, `de_flotante`, `de_booleano`, `de_nulo` | un valor escalar |
+| `poner(destino, clave, hijo)` / `anadir(destino, hijo)` | cuelga el hijo |
+
+- Las rutas usan puntos e índices: `"usuario.nombre"`, `"items[2].id"`.
+- Un documento es un identificador; quien lo analiza o lo construye debe liberarlo.
+- `poner` y `anadir` toman la propiedad del hijo: no se libera aparte.
+- Un documento no se modifica tras analizarlo.

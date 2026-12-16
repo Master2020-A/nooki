@@ -2616,6 +2616,41 @@ funcion principal() -> entero {
 
 El canal **copia** números: no hay memoria compartida que proteger. Un canal de textos todavía no existe.
 
+### JSON
+
+```nooki
+usar json
+
+funcion principal() -> entero {
+    variable entrada = "{ \"nombre\": \"Ana\", \"edad\": 30 }" + ""
+    variable doc = json.analizar(&entrada)
+    si (doc == 0) {
+        imprimir("no es JSON")
+        retornar 1
+    }
+    imprimir(json.como_texto(doc, "nombre"))   // Ana
+    imprimir(json.como_entero(doc, "edad"))    // 30
+    variable salida = json.escribir(doc)
+    imprimir(salida)
+    json.liberar(doc)
+    retornar 0
+}
+```
+
+| Lectura | Qué hace |
+|---|---|
+| `json.analizar(&texto)` | el documento (0 si no es JSON válido) |
+| `json.categoria(doc, ruta)` | 0 nulo, 1 booleano, 2 número, 3 texto, 4 lista, 5 objeto |
+| `json.hay(doc, ruta)` | si existe la ruta |
+| `json.como_texto`, `como_entero`, `como_flotante`, `como_booleano` | el valor |
+| `json.largo(doc, ruta)` | elementos de una lista u objeto |
+| `json.escribir(doc)` / `json.bonito(doc)` | a texto |
+| `json.liberar(doc)` | suelta el documento |
+
+Para construir: `json.objeto()`, `json.lista()`, `json.de_texto`/`de_entero`/`de_flotante`/`de_booleano`/`de_nulo`,
+y `json.poner(destino, clave, hijo)` / `json.anadir(destino, hijo)`. Las rutas usan puntos e índices:
+`"usuario.nombre"`, `"items[2]"`.
+
 ### Red: sockets TCP
 
 ```nooki

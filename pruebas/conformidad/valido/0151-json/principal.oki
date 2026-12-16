@@ -1,0 +1,38 @@
+// Leer, consultar, construir y escribir JSON.
+usar json
+
+funcion principal() -> entero {
+    variable entrada = "{ \"usuario\": { \"nombre\": \"Ana\", \"edad\": 30 }, \"items\": [\"a\", \"b\", \"c\"], \"activo\": true, \"nada\": null }" + ""
+    variable doc = json.analizar(&entrada)
+    si (doc == 0) {
+        imprimir("invalido")
+        retornar 1
+    }
+
+    imprimir(json.como_texto(doc, "usuario.nombre"))
+    imprimir(json.como_entero(doc, "usuario.edad"))
+    imprimir(json.largo(doc, "items"))
+    imprimir(json.como_texto(doc, "items[1]"))
+    si (json.como_booleano(doc, "activo")) {
+        imprimir("activo")
+    }
+    si (json.hay(doc, "usuario")) {
+        imprimir("hay usuario")
+    }
+    si (!json.hay(doc, "no-existe")) {
+        imprimir("no hay")
+    }
+    imprimir(json.categoria(doc, "nada"))
+    json.liberar(doc)
+
+    variable objeto = json.objeto()
+    json.poner(objeto, "nombre", json.de_texto("Beto"))
+    json.poner(objeto, "edad", json.de_entero(41))
+    variable lista = json.lista()
+    json.anadir(lista, json.de_texto("x"))
+    json.anadir(lista, json.de_entero(7))
+    json.poner(objeto, "items", lista)
+    imprimir(json.escribir(objeto))
+    json.liberar(objeto)
+    retornar 0
+}

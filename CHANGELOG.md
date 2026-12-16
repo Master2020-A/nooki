@@ -3,7 +3,56 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.7.0] — 2026-12-15
+
+### Sprint 248 — JSON: leer, construir y escribir (2026-12-15)
+
+Una aplicación completa pide guardar configuración, hablar con un servicio o persistir datos. La forma en que se
+hace hoy es JSON, y no había.
+
+```nooki
+usar json
+
+variable doc = json.analizar(&entrada)      // 0 si no es JSON válido
+imprimir(json.como_texto(doc, "usuario.nombre"))
+imprimir(json.como_entero(doc, "items[1]"))
+json.liberar(doc)
+```
+
+| Lectura | Qué hace |
+|---|---|
+| `json.analizar(&texto)` | documento (0 si no es válido) |
+| `json.liberar(doc)` | lo suelta |
+| `json.categoria(doc, ruta)` | 0 nulo, 1 booleano, 2 número, 3 texto, 4 lista, 5 objeto (-1 si no hay) |
+| `json.hay(doc, ruta)` | si existe la ruta |
+| `json.como_texto`, `como_entero`, `como_flotante`, `como_booleano` | el valor convertido |
+| `json.largo(doc, ruta)` | elementos de una lista u objeto |
+| `json.elemento(doc, ruta, i)` | nodo del elemento i |
+| `json.clave_de(doc, ruta, i)` / `json.campo(doc, ruta, clave)` | navegación |
+| `json.escribir(doc)` / `json.bonito(doc)` | a texto compacto o indentado |
+
+| Construcción | Qué hace |
+|---|---|
+| `json.objeto()` / `json.lista()` | nodo vacío |
+| `json.de_texto`, `de_entero`, `de_flotante`, `de_booleano`, `de_nulo` | valor escalar |
+| `json.poner(destino, clave, hijo)` / `json.anadir(destino, hijo)` | cuelga el hijo |
+
+Las rutas usan puntos e índices: `"usuario.nombre"`, `"items[2].id"`.
+
+La capa C (analizador recursivo, árbol de nodos, escritor con escapes y `\uXXXX`) es un archivo aparte que se
+compila **solo si el programa usa `json`**. Un documento es un identificador (como los hilos y la red) y el texto
+que devuelven las funciones se copia al recibirlo.
+
+Caso `0151-json`. **Batería: 128 casos, 0 bytes.**
+
+### Lo que `json` no hace
+
+- **Sin comparar documentos.** No hay `json.igual(a, b)`.
+- **Sin modificar lo analizado.** Se consulta; para cambiar se construye con `objeto`/`lista` y se escribe.
+- **Un solo búfer de salida.** `escribir` reutiliza un búfer estático; el texto se copia al recibirlo.
+
 ## [1.6.0] — 2026-12-15
+
 
 ### Sprint 247 — El preludio se compila una vez (2026-12-15)
 

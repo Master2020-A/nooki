@@ -1,6 +1,7 @@
 #include "nooki/conductor/compilar.hpp"
 #include "nooki/hilos/runtime.hpp"
 #include "nooki/ia/runtime_ia.hpp"
+#include "nooki/json/runtime.hpp"
 #include "nooki/red/runtime.hpp"
 #include "nooki/rutas.hpp"
 #include "nooki/ui/runtime_ui.hpp"
@@ -53,6 +54,9 @@ bool hace_falta_hilos = false;
 
 /// ¿El programa usa red? Entonces hay que compilar su capa C.
 bool hace_falta_red = false;
+
+/// ¿El programa usa JSON? Entonces hay que compilar su capa C.
+bool hace_falta_json = false;
 
 /// Cabeceras que se anteponen a todo archivo de runtime. Cada runtime se compila
 /// como una unidad aparte, así que tiene que bastarse a sí mismo; anteponerlas
@@ -1841,6 +1845,166 @@ publico funcion recibir(conexion: entero) -> texto {
 }
 )";
     }
+    if (modulo == "json") {
+        return R"(// Biblioteca estándar: JSON.
+//
+// `analizar` devuelve un documento (0 si el texto no es JSON válido). Las
+// consultas toman una ruta con puntos e índices: "usuario.nombre", "items[2].id".
+externo funcion nooki_js_analizar(datos: texto) -> entero
+externo funcion nooki_js_liberar(id: entero) -> vacio
+externo funcion nooki_js_resolver(id: entero, ruta: texto) -> entero
+externo funcion nooki_js_tipo(id: entero) -> entero
+externo funcion nooki_js_texto(id: entero) -> texto
+externo funcion nooki_js_entero(id: entero) -> entero
+externo funcion nooki_js_numero(id: entero) -> flotante
+externo funcion nooki_js_booleano(id: entero) -> booleano
+externo funcion nooki_js_cuantos(id: entero) -> entero
+externo funcion nooki_js_hijo(id: entero, indice: entero) -> entero
+externo funcion nooki_js_clave(id: entero, indice: entero) -> texto
+externo funcion nooki_js_buscar(id: entero, clave: texto) -> entero
+externo funcion nooki_js_escribir(id: entero, bonito: entero) -> texto
+externo funcion nooki_js_objeto() -> entero
+externo funcion nooki_js_lista() -> entero
+externo funcion nooki_js_de_texto(valor: texto) -> entero
+externo funcion nooki_js_de_numero(valor: flotante) -> entero
+externo funcion nooki_js_de_entero(valor: entero) -> entero
+externo funcion nooki_js_de_booleano(valor: booleano) -> entero
+externo funcion nooki_js_de_nulo() -> entero
+externo funcion nooki_js_poner(id: entero, clave: texto, hijo: entero) -> vacio
+externo funcion nooki_js_anadir(id: entero, hijo: entero) -> vacio
+
+publico funcion analizar(datos: &texto) -> entero {
+    retornar nooki_js_analizar(*datos)
+}
+
+publico funcion liberar(doc: entero) -> vacio {
+    nooki_js_liberar(doc)
+}
+
+// -1 si no existe la ruta. 0 nulo, 1 booleano, 2 número, 3 texto, 4 lista, 5 objeto.
+publico funcion categoria(doc: entero, ruta: &texto) -> entero {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar -1
+    }
+    retornar nooki_js_tipo(nodo)
+}
+
+publico funcion hay(doc: entero, ruta: &texto) -> booleano {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    retornar nodo != 0
+}
+
+publico funcion como_texto(doc: entero, ruta: &texto) -> texto {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar "" + ""
+    }
+    retornar nooki_js_texto(nodo)
+}
+
+publico funcion como_entero(doc: entero, ruta: &texto) -> entero {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar 0
+    }
+    retornar nooki_js_entero(nodo)
+}
+
+publico funcion como_flotante(doc: entero, ruta: &texto) -> flotante {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar 0.0
+    }
+    retornar nooki_js_numero(nodo)
+}
+
+publico funcion como_booleano(doc: entero, ruta: &texto) -> booleano {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar falso
+    }
+    retornar nooki_js_booleano(nodo)
+}
+
+publico funcion largo(doc: entero, ruta: &texto) -> entero {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar 0
+    }
+    retornar nooki_js_cuantos(nodo)
+}
+
+// El nodo de un elemento de una lista o de un objeto.
+publico funcion elemento(doc: entero, ruta: &texto, indice: entero) -> entero {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar 0
+    }
+    retornar nooki_js_hijo(nodo, indice)
+}
+
+publico funcion clave_de(doc: entero, ruta: &texto, indice: entero) -> texto {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar "" + ""
+    }
+    retornar nooki_js_clave(nodo, indice)
+}
+
+publico funcion campo(doc: entero, ruta: &texto, clave: &texto) -> entero {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar 0
+    }
+    retornar nooki_js_buscar(nodo, *clave)
+}
+
+publico funcion escribir(doc: entero) -> texto {
+    retornar nooki_js_escribir(doc, 0)
+}
+
+publico funcion bonito(doc: entero) -> texto {
+    retornar nooki_js_escribir(doc, 1)
+}
+
+publico funcion objeto() -> entero {
+    retornar nooki_js_objeto()
+}
+
+publico funcion lista() -> entero {
+    retornar nooki_js_lista()
+}
+
+publico funcion de_texto(valor: &texto) -> entero {
+    retornar nooki_js_de_texto(*valor)
+}
+
+publico funcion de_entero(valor: entero) -> entero {
+    retornar nooki_js_de_entero(valor)
+}
+
+publico funcion de_flotante(valor: flotante) -> entero {
+    retornar nooki_js_de_numero(valor)
+}
+
+publico funcion de_booleano(valor: booleano) -> entero {
+    retornar nooki_js_de_booleano(valor)
+}
+
+publico funcion de_nulo() -> entero {
+    retornar nooki_js_de_nulo()
+}
+
+publico funcion poner(destino: entero, clave: &texto, hijo: entero) -> vacio {
+    nooki_js_poner(destino, *clave, hijo)
+}
+
+publico funcion anadir(destino: entero, hijo: entero) -> vacio {
+    nooki_js_anadir(destino, hijo)
+}
+)";
+    }
     if (modulo == "hilos") {
         return R"(// Biblioteca estándar: hilos.
 //
@@ -2167,6 +2331,10 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
     if (clave == "red") {
         hace_falta_red = true;
     }
+    // Y JSON, otra.
+    if (clave == "json") {
+        hace_falta_json = true;
+    }
 
     // Se busca junto al archivo que importa, en su carpeta «biblioteca» y
     // subiendo por los directorios padre hasta encontrar una.
@@ -2429,6 +2597,9 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         if (hace_falta_red) {
             salida << "\n/* Capa C de red. */\n" << red::fuente_runtime_red();
         }
+        if (hace_falta_json) {
+            salida << "\n/* Capa C de JSON. */\n" << json::fuente_runtime_json();
+        }
         return resultado;
     }
 
@@ -2540,6 +2711,17 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         archivo_red << fuente_red;
     }
 
+    // La capa de JSON, aparte y solo si se usa.
+    std::filesystem::path json_nativo;
+    if (hace_falta_json) {
+        const std::string fuente_json =
+            std::string(CABECERAS_RUNTIME) + std::string(json::fuente_runtime_json());
+        json_nativo = std::filesystem::temp_directory_path() /
+                      ("nooki_json_" + nombre_ascii(ruta_a_utf8(opciones.fuente.stem())) + ".c");
+        std::ofstream archivo_json(json_nativo, std::ios::binary | std::ios::trunc);
+        archivo_json << fuente_json;
+    }
+
     // La capa de ventanas se compila aparte, solo si el programa usa el módulo.
     std::filesystem::path ui_nativo;
     std::string fuente_ui;
@@ -2575,6 +2757,9 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
 #if defined(_WIN32)
         comando += " -lws2_32";
 #endif
+    }
+    if (hace_falta_json) {
+        comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(json_nativo.make_preferred()));
     }
     if (hace_falta_ui) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(ui_nativo.make_preferred()));
