@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.9
+# Especificación del lenguaje NOOKI v1.10
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25) y la v1.9 (§26) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26) y la v1.10 (§27) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2129,3 +2129,15 @@ constante de texto a una variable deja una vista sin dueño, que no se libera.
 
 Pasar por valor una enumeración que tiene un campo de texto **mueve** su propiedad: el origen queda vacío y no
 debe liberarse. El mismo criterio que rige para `texto`, `Vector<T>` y `Caja<T>`.
+
+## 27. Ampliación de la v1.10 — NORMATIVO
+
+### 27.1 Vistas y copia
+
+Un valor que viene de una **vista** —un campo (`a.nombre`), un elemento (`v[i]`) o `*prestamo`— no es dueño de
+su búfer. Cuando ese valor se guarda o se pasa **por valor** a alguien que toma la propiedad (un campo de una
+estructura, una variable, un parámetro que no es préstamo), el compilador lo **copia**. Si no, el dueño antiguo y
+el nuevo liberarían el mismo búfer.
+
+Esto se aplica a los tipos con dueño: `texto`, `Vector<T>`, `Mapa<A, B>`, `Caja<T>`, estructuras con campos con
+dueño y enumeraciones con un campo de texto.

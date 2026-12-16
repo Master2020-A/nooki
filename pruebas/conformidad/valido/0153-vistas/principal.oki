@@ -1,0 +1,34 @@
+// Una estructura con dueño se devuelve por valor, se guarda en una variable y se
+// pasa a una función. Si el valor viene de una vista (un campo, un elemento o
+// `*prestamo`), se copia: la vista no es dueña del búfer.
+estructura ficha {
+    publico nombre: texto
+    publico edad: entero
+}
+
+funcion crear(nombre: &texto) -> ficha {
+    variable f = ficha { nombre: *nombre, edad: 30 }
+    retornar f
+}
+
+funcion medir(t: texto) -> entero {
+    retornar t.largo()
+}
+
+funcion largo_prestado(r: &texto) -> entero {
+    retornar medir(*r)
+}
+
+funcion principal() -> entero {
+    variable ana = "Ana" + ""
+    variable f = crear(&ana)
+    imprimir(f.nombre)
+    imprimir(f.edad)
+
+    variable copia = f.nombre
+    imprimir(copia)
+
+    variable beto = "Beto" + ""
+    imprimir(largo_prestado(&beto))
+    retornar 0
+}

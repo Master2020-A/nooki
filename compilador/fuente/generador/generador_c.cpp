@@ -5835,16 +5835,12 @@ private:
             valor = expresion(*sentencia.expresion->izquierda);
         }
 
-        // `variable x = *prestamo` copia: compartir el búfer del prestamista haría
-        // que los dos lo liberaran.
+        // Un valor con dueño que viene de una vista (un campo, un elemento o
+        // `*prestamo`) se copia: la vista no es suya y liberar los dos sería un
+        // doble `free`. Antes esto solo se hacía con `*prestamo` de texto.
         std::string valor_inicial = valor;
-        const bool copia_de_prestamo =
-            tipo == "nooki_texto" &&
-            sentencia.expresion->tipo == sintactico::TipoExpresion::Unaria &&
-            sentencia.expresion->lexema == "*" && sentencia.expresion->izquierda &&
-            tipo_de(*sentencia.expresion->izquierda) == "nooki_texto*";
-        if (copia_de_prestamo) {
-            valor_inicial = "nooki_texto_copiar(" + valor + ")";
+        if (es_vista_de_otro(*sentencia.expresion) && tipo_con_dueno(tipo)) {
+            valor_inicial = tipo + "_copiar(" + valor + ")";
         }
         salida_ << tipo << ' ' << sentencia.nombre << " = " << valor_inicial << ";\n";
 
@@ -6883,6 +6879,25 @@ private:
         return "((" + destino + ")(" + valor + "))";
     }
 
+    /// ¿La expresión es una vista de otro dueño: un campo, un elemento o
+    /// `*prestamo`? Si se guarda en un campo con dueño hay que copiarla.
+    static bool es_vista_de_otro(const sintactico::Expresion& expresion) {
+        if (expresion.tipo == sintactico::TipoExpresion::Miembro ||
+            expresion.tipo == sintactico::TipoExpresion::Indice ||
+            expresion.tipo == sintactico::TipoExpresion::MiembroOpcional) {
+            return true;
+        }
+        return expresion.tipo == sintactico::TipoExpresion::Unaria && expresion.lexema == "*";
+    }
+
+    /// ¿El tipo de C de un campo es dueño de lo que lleva?
+    bool tipo_con_dueno(const std::string& tipo_campo) const {
+        return tipo_campo == "nooki_texto" || tipo_campo == "nooki_caja" ||
+               tipo_campo.rfind("nooki_vector_", 0) == 0 ||
+               tipo_campo.rfind("nooki_mapa_", 0) == 0 || es_estructura_con_dueno(tipo_campo) ||
+               es_enum_con_texto_c(tipo_campo);
+    }
+
     std::string construccion(const sintactico::Expresion& nodo) {
         const auto conocido = tipo_c_de_.find(std::string(nodo.anotacion));
         const std::string tipo =
@@ -6905,6 +6920,9 @@ private:
                         if (nodo.nombres_campo[i] == campo && i < nodo.lista.size() &&
                             nodo.lista[i]) {
                             valor = expresion(*nodo.lista[i]);
+                            if (es_vista_de_otro(*nodo.lista[i]) && tipo_con_dueno(tipo_campo)) {
+                                valor = tipo_campo + "_copiar(" + valor + ")";
+                            }
                             break;
                         }
                     }
@@ -6920,15 +6938,31 @@ private:
             return salida;
         }
 
+        const auto planos = campos_planos_.find(tipo);
         std::string salida = "(" + tipo + "){ ";
         for (std::size_t i = 0; i < nodo.lista.size(); ++i) {
             if (i != 0) {
                 salida += ", ";
             }
+            const std::string nombre_campo =
+                i < nodo.nombres_campo.size() ? std::string(nodo.nombres_campo[i]) : "?";
             salida += '.';
-            salida += i < nodo.nombres_campo.size() ? nodo.nombres_campo[i] : "?";
+            salida += nombre_campo;
             salida += " = ";
-            salida += nodo.lista[i] ? expresion(*nodo.lista[i]) : "0";
+            std::string valor = nodo.lista[i] ? expresion(*nodo.lista[i]) : "0";
+            // Un campo con dueño que recibe una vista necesita su propia copia.
+            if (nodo.lista[i] && planos != campos_planos_.end() &&
+                es_vista_de_otro(*nodo.lista[i])) {
+                for (const auto& [campo, tipo_campo] : planos->second) {
+                    if (campo == nombre_campo) {
+                        if (tipo_con_dueno(tipo_campo)) {
+                            valor = tipo_campo + "_copiar(" + valor + ")";
+                        }
+                        break;
+                    }
+                }
+            }
+            salida += valor;
         }
         salida += " }";
         return salida;
@@ -8131,6 +8165,20 @@ private:
                 valor = expresion(*argumento);
             } else {
                 valor = expresion(*argumento);
+            }
+
+            // Un argumento con dueño que viene de una vista no se puede mover: se
+            // pasa una copia. Una `externo` no toma propiedad, así que no aplica.
+            if (!externa && declarados != parametros_.end() && i < declarados->second.size()) {
+                const std::string& declarado = declarados->second[i];
+                const bool por_valor =
+                    declarado.empty() || (declarado.front() != '&' && declarado.front() != '*');
+                if (por_valor && es_vista_de_otro(*argumento)) {
+                    const std::string tipo_arg = tipo_de(*argumento);
+                    if (tipo_con_dueno(tipo_arg)) {
+                        valor = tipo_arg + "_copiar(" + valor + ")";
+                    }
+                }
             }
 
             // `&p` donde `p` ya es una referencia (una clase): se pasa tal cual.

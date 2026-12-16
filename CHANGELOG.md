@@ -3,7 +3,45 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.10.0] — 2026-12-16
+
+### Sprint 253 — Una vista no es dueña: se copia al pasar por valor (2026-12-16)
+
+Escribiendo la aplicación del ejemplo 17 apareció un fallo de familia: un valor con dueño que venía de una
+**vista** (un campo, un elemento o `*prestamo`) se guardaba con el mismo búfer que su dueño, y los dos lo
+liberaban. Con la estructura por valor revienta el montículo (`0xC0000374`):
+
+```nooki
+funcion crear(nombre: &texto) -> ficha {
+    variable f = ficha { nombre: *nombre, edad: 30 }   // compartía el búfer de quien presta
+    retornar f
+}
+```
+
+Tres sitios, un mismo criterio: si un valor con dueño llega de una vista y se guarda o se pasa por valor, se
+**copia** (`_copiar`). El mismo criterio que ya existía para `variable x = *prestamo` de texto.
+
+| Sitio | Antes | Ahora |
+|---|---|---|
+| campo de una construcción (`ficha { nombre: *prestamo }`) | mismo búfer | copia |
+| declaración (`variable x = a.nombre`) | mismo búfer | copia |
+| argumento por valor (`medir(*r)`) | mismo búfer | copia |
+
+Caso `0153-vistas`, **limpio en memoria**.
+
+### Los cuatro huecos del lenguaje, probados (2026-12-16)
+
+| Hueco | Estado |
+|---|---|
+| devolver clase por valor | una clase es **referencia** (se crea con `nuevo` y se devuelve el puntero: funciona). Devolver una **estructura** por valor funciona; el fallo era la vista, ya corregido |
+| opcional de clase | **verifica** pero el generador no emite `nooki_opcional_<clase>` ni resuelve `p.x` como `p.valor.x` |
+| `constructor` / `destructor` | las palabras son reservadas, pero el analizador no las acepta (`NOK2002`) |
+| `importar … como` | `NOK2004`; `importar modulo.{a, b}` se analiza pero genera `nooki_a` sin el módulo |
+
+Quedan para los sprints siguientes. **Batería: 130 casos, 0 bytes.**
+
 ## [1.9.0] — 2026-12-16
+
 
 ### Sprint 252 — Ejemplo: servidor de tareas con HTTP, JSON y persistencia (2026-12-16)
 
