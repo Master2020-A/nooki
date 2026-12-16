@@ -3,7 +3,29 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
-## [1.5.0] — 2026-12-15
+## [1.5.1] — 2026-12-15
+
+### Sprint 246 — El texto que se pasaba a una `externo` ya no fuga (2026-12-15)
+
+El fallo que encontró la batería en la 1.5.0, cerrado. El caso vuelve a usar una variable, que es la forma
+natural:
+
+```nooki
+variable saludo = "hola desde el cliente\n" + ""
+red.enviar(cliente, saludo)
+```
+
+**La causa** no era `emitir_movimientos` (donde lo busqué primero y donde el `es_externa` no surtía efecto), sino
+la emisión de la llamada directa: al mover un argumento con dueño, el generador **olvidaba el liberable** del
+llamante sin mirar si el destino era una `externo`. Como C no libera nada, el texto se quedaba sin dueño. Dos
+arreglos: no olvidar el liberable si la función es `externo`, y no propagar el movimiento en la llamada a módulos
+para sus `externo`.
+
+**El caso `0150-red` ya no usa literales**: pasa el texto en una variable, y sale limpio en memoria.
+
+**Batería: 127 casos, 0 bytes.**
+
+## [1.5.0] — 2026-12-15 
 
 ### Sprint 245 — `red`: sockets TCP (2026-12-15)
 

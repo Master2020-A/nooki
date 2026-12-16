@@ -7795,7 +7795,9 @@ private:
         // dueño, así que el ámbito del llamante deja de liberarlo. Antes esto
         // solo se hacía cuando la llamada era una sentencia, y una llamada
         // anidada liberaba dos veces (o no liberaba, según el camino).
-        if (declarados != parametros_.end()) {
+        // Una `externo` es C: no toma propiedad de nada. Si se olvidara el
+        // liberable igualmente, el texto se quedaría sin dueño.
+        if (!externa && declarados != parametros_.end()) {
             for (std::size_t i = 0; i < nodo.lista.size() && i < declarados->second.size(); ++i) {
                 const sintactico::ExpresionPtr& argumento = nodo.lista[i];
                 if (!argumento || argumento->tipo != sintactico::TipoExpresion::Identificador) {
@@ -7939,7 +7941,8 @@ private:
                 const auto modulo = modulos_.find(acceso.izquierda->lexema);
                 if (modulo != modulos_.end()) {
                     const auto funcion = modulo->second.find(acceso.anotacion);
-                    if (funcion != modulo->second.end()) {
+                    // Una `externo` del módulo tampoco toma propiedad: es C.
+                    if (funcion != modulo->second.end() && !funcion->second->es_externa) {
                         emitir_movimientos(nodo, funcion->second->parametros);
                     }
                 }

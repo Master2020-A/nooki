@@ -14,13 +14,15 @@ funcion principal() -> entero {
     variable cliente = red.conectar("127.0.0.1", puerto)
     variable atencion = red.aceptar(servidor)
 
-    // Literal, sin concatenar: el argumento de un `externo` se marca como movido
-    // y la cadena no se libera. Un literal no reserva y el fallo queda anotado.
-    red.enviar(cliente, "hola desde el cliente\n")
+    // Un texto con dueño pasado a `red.enviar`: el módulo lo libera al salir y
+    // el llamante deja de ser su dueño. Antes se fugaba.
+    variable saludo = "hola desde el cliente\n" + ""
+    red.enviar(cliente, saludo)
     variable recibido = red.recibir(atencion)
     imprimir(recibido)
 
-    red.enviar(atencion, "y esto vuelve\n")
+    variable vuelta = "y esto vuelve\n" + ""
+    red.enviar(atencion, vuelta)
     variable respuesta = red.recibir(cliente)
     imprimir(respuesta)
 
