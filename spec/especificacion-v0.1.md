@@ -1,4 +1,4 @@
-# Especificación del lenguaje NOOKI v1.5.1
+# Especificación del lenguaje NOOKI v1.6
 
 | Campo | Valor |
 |---|---|

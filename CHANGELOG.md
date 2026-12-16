@@ -3,7 +3,38 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.6.0] — 2026-12-15
+
+### Sprint 247 — El preludio se compila una vez (2026-12-15)
+
+`nooki bench` había dejado medido el techo de productividad: **~1.044 ms por programa**, de los que 741 son `cc`
+compilando una biblioteca de 2.350 líneas que es idéntica en todos los programas.
+
+El preludio se parte en dos:
+
+- **cabecera** (`cabecera_runtime`): tipos, prototipos y `extern` de los globales. Va en el C de cada programa.
+- **cuerpo** (`cuerpo_runtime`): las definiciones. Se compila **una vez** a un objeto cacheado en
+  `%TEMP%/nooki_cache` (o `/tmp/nooki_cache`), con el hash de su texto en el nombre, y se enlaza.
+
+La división es automática: un escáner sobre el texto del preludio distingue funciones de estructuras, quita
+`static` para que el enlace las vea y convierte los globales en `extern`. `--emitir-c` sigue siendo autocontenido
+(cuerpo + programa sin cabecera), así que la batería de memoria mide igual que antes.
+
+| | antes | con caché | con caché + LTO |
+|---|---|---|---|
+| compila `.oki` (fib) | 1.044 ms | ~560 ms | **844 ms** |
+| ejecuta fib | 1,07× C | **1,58× C** | **1,07× C** |
+
+### El tropiezo que el bench destapó a tiempo
+
+Sin `-flto`, la caché **empeoraba** la ejecución: fib pasaba de 1,07× a 1,58× y matmul a 2,08×. Con el preludio
+en la misma unidad de traducción, `cc` inlinaba sus funciones en el programa; separado, ya no. Esa es la razon
+por la que el objeto se compila **y enlaza** con `-flto`.
+
+**Batería: 127 casos, 0 bytes.** 19 suites en los cuatro presets.
+
 ## [1.5.1] — 2026-12-15
+
 
 ### Sprint 246 — El texto que se pasaba a una `externo` ya no fuga (2026-12-15)
 

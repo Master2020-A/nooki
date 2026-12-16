@@ -2415,7 +2415,14 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         // Quien pide solo el C lo compila por su cuenta, así que la capa de hilos
         // tiene que ir dentro: si no, no enlaza. En el camino normal se compila
         // aparte y aquí no se duplica.
-        salida << resultado.c_generado;
+        // El archivo se basta solo: el cuerpo de la biblioteca (que ya trae los
+        // tipos) y detrás solo el programa, sin su cabecera de prototipos.
+        const std::string cabecera = generador::cabecera_runtime();
+        std::string solo_programa = resultado.c_generado;
+        if (solo_programa.compare(0, cabecera.size(), cabecera) == 0) {
+            solo_programa = solo_programa.substr(cabecera.size());
+        }
+        salida << generador::cuerpo_runtime() << "\n" << solo_programa;
         if (hace_falta_hilos) {
             salida << "\n/* Capa C de hilos. */\n" << hilos::fuente_runtime_hilos();
         }
@@ -2441,6 +2448,50 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
     {
         std::ofstream archivo_c(intermedio, std::ios::binary | std::ios::trunc);
         archivo_c << resultado.c_generado;
+    }
+
+    // Las definiciones de la biblioteca se compilan una vez y se cachean por el
+    // hash de su texto: el C del programa solo lleva la cabecera. La primera vez
+    // cuesta igual que antes; las siguientes, solo compilar el programa.
+    std::filesystem::path objeto_runtime;
+    {
+        const std::string cuerpo = generador::cuerpo_runtime();
+        unsigned long long hash = 1469598103934665603ULL;
+        for (const unsigned char letra : cuerpo) {
+            hash ^= letra;
+            hash *= 1099511628211ULL;
+        }
+        std::ostringstream nombre;
+        nombre << std::hex << hash;
+        const std::filesystem::path cache = std::filesystem::temp_directory_path() / "nooki_cache";
+        std::error_code error_cache;
+        std::filesystem::create_directories(cache, error_cache);
+        const std::filesystem::path fuente_runtime = cache / ("runtime_" + nombre.str() + ".c");
+        objeto_runtime = cache / ("runtime_" + nombre.str() + ".o");
+        if (!std::filesystem::exists(objeto_runtime)) {
+            std::filesystem::path fuente_temporal = cache / ("runtime_" + nombre.str() + ".tmp.c");
+            std::filesystem::path objeto_temporal = cache / ("runtime_" + nombre.str() + ".tmp.o");
+            {
+                std::ofstream archivo_runtime(fuente_temporal, std::ios::binary | std::ios::trunc);
+                archivo_runtime << cuerpo;
+            }
+            // `-flto` para que el compilador pueda inlinear entre el programa y
+            // la biblioteca: sin eso, el preludio aparte cuesta un 50 % de ejecución.
+            const std::string compilar_runtime =
+                entrecomillar_si_hace_falta(compilador) + " -O2 -flto -c -o " +
+                entrecomillar_si_hace_falta(ruta_a_utf8(objeto_temporal.make_preferred())) + " " +
+                entrecomillar_si_hace_falta(ruta_a_utf8(fuente_temporal.make_preferred()));
+            if (ejecutar_comando(compilar_runtime) != 0) {
+                emisor.error(diagnostico::codigos::FALLO_COMPILADOR_C, diagnostico::Span{})
+                    .parametro("compilador", compilador)
+                    .parametro("codigo", "1")
+                    .nota("no se pudo compilar la biblioteca en " + ruta_a_utf8(fuente_temporal));
+                return Resultado{1, resultado.c_generado, {}};
+            }
+            std::error_code error_renombrar;
+            std::filesystem::rename(fuente_temporal, fuente_runtime, error_renombrar);
+            std::filesystem::rename(objeto_temporal, objeto_runtime, error_renombrar);
+        }
     }
 
     const std::filesystem::path salida_binario = ruta_de_salida(opciones);
@@ -2504,9 +2555,12 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
     std::filesystem::path binario_nativo = destino_enlace;
     std::filesystem::path intermedio_nativo = intermedio;
     std::string comando =
-        entrecomillar_si_hace_falta(compilador) + " -O2 -o " +
+        entrecomillar_si_hace_falta(compilador) + " -O2 -flto -o " +
         entrecomillar_si_hace_falta(ruta_a_utf8(binario_nativo.make_preferred())) + " " +
         entrecomillar_si_hace_falta(ruta_a_utf8(intermedio_nativo.make_preferred()));
+    if (!objeto_runtime.empty()) {
+        comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(objeto_runtime.make_preferred()));
+    }
     if (hace_falta_ia) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(ia_nativo.make_preferred()));
     }

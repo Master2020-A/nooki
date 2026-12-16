@@ -2659,6 +2659,224 @@ const char* PRELUDIO =
     "    return resultado;\n"
     "}\n";
 
+namespace {
+
+/// Posición siguiente al final de un literal de texto o de carácter. Si no
+/// termina (no debería), devuelve el final del texto.
+std::size_t fin_de_literal(const std::string& fuente, std::size_t i) {
+    const char comilla = fuente[i];
+    std::size_t j = i + 1;
+    while (j < fuente.size()) {
+        if (fuente[j] == '\\') {
+            j += 2;
+            continue;
+        }
+        if (fuente[j] == comilla) {
+            return j + 1;
+        }
+        ++j;
+    }
+    return j;
+}
+
+/// Posición siguiente a un comentario que empieza en `i`.
+std::size_t fin_de_comentario(const std::string& fuente, std::size_t i) {
+    if (i + 1 >= fuente.size()) {
+        return i + 1;
+    }
+    if (fuente.compare(i, 2, "//") == 0) {
+        const std::size_t salto = fuente.find('\n', i);
+        return salto == std::string::npos ? fuente.size() : salto + 1;
+    }
+    const std::size_t fin = fuente.find("*/", i + 2);
+    return fin == std::string::npos ? fuente.size() : fin + 2;
+}
+
+bool es_nombre(char c) {
+    return static_cast<bool>(std::isalnum(static_cast<unsigned char>(c))) || c == '_';
+}
+
+/// ¿El texto empieza (tras espacios) por la palabra `static`?
+bool empieza_por_static(const std::string& texto) {
+    std::size_t i = 0;
+    while (i < texto.size() && std::isspace(static_cast<unsigned char>(texto[i]))) {
+        ++i;
+    }
+    return texto.compare(i, 6, "static") == 0 &&
+           (i + 6 >= texto.size() || !es_nombre(texto[i + 6]));
+}
+
+/// Quita la palabra `static` del principio, si está.
+std::string sin_static(const std::string& texto) {
+    if (!empieza_por_static(texto)) {
+        return texto;
+    }
+    std::size_t i = 0;
+    while (i < texto.size() && std::isspace(static_cast<unsigned char>(texto[i]))) {
+        ++i;
+    }
+    std::size_t j = i + 6;
+    while (j < texto.size() && (texto[j] == ' ' || texto[j] == '\t')) {
+        ++j;
+    }
+    return texto.substr(0, i) + texto.substr(j);
+}
+
+/// Posición del `}` que cierra la llave en `i` (que es una `{`).
+std::size_t cierre_de_llave(const std::string& fuente, std::size_t i) {
+    int nivel = 0;
+    std::size_t j = i;
+    while (j < fuente.size()) {
+        const char c = fuente[j];
+        if (c == '"' || c == '\'') {
+            j = fin_de_literal(fuente, j);
+            continue;
+        }
+        if (c == '/' && j + 1 < fuente.size() && (fuente[j + 1] == '/' || fuente[j + 1] == '*')) {
+            j = fin_de_comentario(fuente, j);
+            continue;
+        }
+        if (c == '{') {
+            ++nivel;
+        } else if (c == '}') {
+            --nivel;
+            if (nivel == 0) {
+                return j;
+            }
+        }
+        ++j;
+    }
+    return fuente.size();
+}
+
+/// Divide el preludio en cabecera (tipos, prototipos y declaraciones de los
+/// globales) y cuerpo (las definiciones). Una función o un global `static` pasa
+/// a ser externo en los dos: la cabecera declara y el cuerpo define, y el
+/// objeto del cuerpo se enlaza con el programa.
+std::pair<std::string, std::string> dividir_preludio() {
+    std::string cabecera;
+    std::string cuerpo;
+    const std::string fuente = PRELUDIO;
+    const std::size_t n = fuente.size();
+    const auto a_las_dos = [&](const std::string& texto) {
+        cabecera += texto;
+        cuerpo += texto;
+    };
+    std::size_t i = 0;
+    while (i < n) {
+        const char c = fuente[i];
+        if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+            a_las_dos(fuente.substr(i, 1));
+            ++i;
+            continue;
+        }
+        if (c == '/' && i + 1 < n && (fuente[i + 1] == '/' || fuente[i + 1] == '*')) {
+            const std::size_t fin = fin_de_comentario(fuente, i);
+            a_las_dos(fuente.substr(i, fin - i));
+            i = fin;
+            continue;
+        }
+        if (c == '"' || c == '\'') {
+            const std::size_t fin = fin_de_literal(fuente, i);
+            a_las_dos(fuente.substr(i, fin - i));
+            i = fin;
+            continue;
+        }
+        if (c == '#') {
+            // Directiva de preprocesador: hasta el final de la línea, con las
+            // continuaciones que empiezan con barra invertida.
+            std::size_t j = i;
+            for (;;) {
+                const std::size_t salto = fuente.find('\n', j);
+                if (salto == std::string::npos) {
+                    j = n;
+                    break;
+                }
+                if (salto > 0 && fuente[salto - 1] == '\\') {
+                    j = salto + 1;
+                    continue;
+                }
+                j = salto + 1;
+                break;
+            }
+            a_las_dos(fuente.substr(i, j - i));
+            i = j;
+            continue;
+        }
+        // Nivel superior: una declaración o una definición.
+        std::size_t j = i;
+        int parentesis = 0;
+        bool termina_en_punto_y_coma = false;
+        while (j < n) {
+            const char ch = fuente[j];
+            if (ch == '"' || ch == '\'') {
+                j = fin_de_literal(fuente, j);
+                continue;
+            }
+            if (ch == '/' && j + 1 < n && (fuente[j + 1] == '/' || fuente[j + 1] == '*')) {
+                j = fin_de_comentario(fuente, j);
+                continue;
+            }
+            if (ch == '(') {
+                ++parentesis;
+            } else if (ch == ')') {
+                if (parentesis > 0) {
+                    --parentesis;
+                }
+            } else if (parentesis == 0 && ch == ';') {
+                termina_en_punto_y_coma = true;
+                break;
+            } else if (parentesis == 0 && ch == '{') {
+                break;
+            }
+            ++j;
+        }
+        if (j >= n) {
+            a_las_dos(fuente.substr(i));
+            break;
+        }
+        if (termina_en_punto_y_coma) {
+            const std::string texto = fuente.substr(i, j - i + 1);
+            const std::string vista = fuente.substr(i, j - i);
+            if (vista.find('(') != std::string::npos) {
+                a_las_dos(sin_static(texto));
+            } else if (empieza_por_static(texto)) {
+                std::string declaracion = sin_static(texto);
+                const std::size_t igual = declaracion.find('=');
+                if (igual != std::string::npos) {
+                    declaracion = declaracion.substr(0, igual);
+                    while (!declaracion.empty() &&
+                           std::isspace(static_cast<unsigned char>(declaracion.back()))) {
+                        declaracion.pop_back();
+                    }
+                    declaracion += ";";
+                }
+                cabecera += "extern " + declaracion + "\n";
+                cuerpo += sin_static(texto);
+            } else {
+                a_las_dos(texto);
+            }
+            i = j + 1;
+        } else {
+            const std::size_t cierre = cierre_de_llave(fuente, j);
+            const std::string bloque = fuente.substr(i, cierre - i + 1);
+            const std::string vista = fuente.substr(i, j - i);
+            if (vista.find('(') != std::string::npos) {
+                // Función: la cabecera lleva el prototipo, el cuerpo la define.
+                cabecera += sin_static(vista) + ";\n";
+                cuerpo += sin_static(bloque) + "\n\n";
+            } else {
+                // Estructura, unión o enumeración: igual en los dos.
+                a_las_dos(bloque);
+            }
+            i = cierre < n ? cierre + 1 : n;
+        }
+    }
+    return {cabecera, cuerpo};
+}
+
+}  // namespace
+
 std::string manglear(const std::string& nombre, const std::vector<std::string_view>& tipos) {
     std::string salida = "nooki_" + nombre;
     for (const std::string_view tipo : tipos) {
@@ -2720,7 +2938,7 @@ public:
             salida_ = std::move(original);
         }
 
-        salida_ << PRELUDIO;
+        salida_ << cabecera_runtime();
 
         // Constantes de nivel superior: son globales y no se pueden cambiar.
         for (const sintactico::Constante& constante : programa.constantes) {
@@ -8365,6 +8583,16 @@ private:
 };
 
 }  // namespace
+
+std::string cabecera_runtime() {
+    static const std::string cabecera = dividir_preludio().first;
+    return cabecera;
+}
+
+std::string cuerpo_runtime() {
+    static const std::string cuerpo = dividir_preludio().second;
+    return cuerpo;
+}
 
 ResultadoGeneracion generar_c(const sintactico::Programa& programa) {
     EmisorC emisor;

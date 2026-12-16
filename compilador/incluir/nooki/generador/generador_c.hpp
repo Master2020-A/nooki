@@ -18,4 +18,11 @@ struct ResultadoGeneracion {
 /// (ver ADR-014). El C generado se entrega a un compilador del sistema.
 [[nodiscard]] ResultadoGeneracion generar_c(const sintactico::Programa& programa);
 
+/// El preludo partido en dos: la cabecera (types, prototipos y `extern` de los
+/// globales) viaja en el C del programa, y el cuerpo (las definiciones) se
+/// compila una vez y se enlaza. El C que produce `generar_c` ya trae la
+/// cabecera; el cuerpo lo necesita quien compile ese C por su cuenta.
+[[nodiscard]] std::string cabecera_runtime();
+[[nodiscard]] std::string cuerpo_runtime();
+
 }  // namespace nooki::generador
