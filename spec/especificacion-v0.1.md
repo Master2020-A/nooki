@@ -2206,7 +2206,7 @@ clase contador {
 - `destructor()` se ejecuta al liberar el objeto, **antes** de soltar sus campos.
 - Ambos se buscan en la jerarquía de la clase (el más derivado que los defina).
 - El constructor de la base se llama con `super(...)`; ver §30.1.
-- Por versión v1.13 el constructor admite parámetros y el destructor sigue sin ellos.
+- Desde la v1.13 el constructor admite parámetros; el destructor sigue sin ellos.
 - En el cuerpo se accede a los campos con `este.campo`.
 
 ## 30. Ampliación de la v1.13 — NORMATIVO
