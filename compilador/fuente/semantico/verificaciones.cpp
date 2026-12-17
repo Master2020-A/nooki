@@ -26,6 +26,12 @@ public:
         : programa_(programa), emisor_(emisor) {}
 
     int ejecutar() {
+        for (const sintactico::AliasModulo& alias : programa_.alias_modulos) {
+            alias_modulos_[alias.alias] = alias.modulo;
+        }
+        for (const sintactico::NombreImportado& importado : programa_.nombres_importados) {
+            importados_[importado.nombre] = importado.modulo;
+        }
         // Las funciones del módulo principal van primero y ganan: una función del
         // programa con el mismo nombre que una de la biblioteca (`dividir`, por
         // ejemplo) tiene que resolver a la del programa.
@@ -458,6 +464,13 @@ private:
         return false;
     }
 
+    /// El nombre real del módulo: si `nombre` es un alias de
+    /// `importar modulo como alias`, el módulo; si no, el propio nombre.
+    std::string_view modulo_de(std::string_view nombre) const {
+        const auto alias = alias_modulos_.find(nombre);
+        return alias != alias_modulos_.end() ? alias->second : nombre;
+    }
+
     /// Busca una función por nombre: primero en el módulo donde se está
     /// revisando, después en el mapa general. Dos módulos pueden tener la misma
     /// función (`textos.de_entero` y `json.de_entero`): sin esto, una llamada sin
@@ -465,6 +478,15 @@ private:
     const sintactico::Funcion* buscar_funcion(std::string_view nombre) const {
         if (funcion_actual_ != nullptr && !funcion_actual_->modulo.empty()) {
             const auto modulo = modulos_.find(funcion_actual_->modulo);
+            if (modulo != modulos_.end()) {
+                const auto suya = modulo->second.find(nombre);
+                if (suya != modulo->second.end()) {
+                    return suya->second;
+                }
+            }
+        }
+        if (const auto importado = importados_.find(nombre); importado != importados_.end()) {
+            const auto modulo = modulos_.find(importado->second);
             if (modulo != modulos_.end()) {
                 const auto suya = modulo->second.find(nombre);
                 if (suya != modulo->second.end()) {
@@ -488,7 +510,7 @@ private:
         }
         if (destino.tipo == TipoExpresion::Miembro && destino.izquierda &&
             destino.izquierda->tipo == TipoExpresion::Identificador) {
-            const auto modulo = modulos_.find(destino.izquierda->lexema);
+            const auto modulo = modulos_.find(modulo_de(destino.izquierda->lexema));
             if (modulo != modulos_.end()) {
                 const auto funcion = modulo->second.find(destino.anotacion);
                 if (funcion != modulo->second.end()) {
@@ -1072,7 +1094,7 @@ private:
                 sentencia.expresion->izquierda->tipo == TipoExpresion::Miembro) {
                 const Expresion& acceso = *sentencia.expresion->izquierda;
                 if (acceso.izquierda && acceso.izquierda->tipo == TipoExpresion::Identificador) {
-                    const auto modulo = modulos_.find(acceso.izquierda->lexema);
+                    const auto modulo = modulos_.find(modulo_de(acceso.izquierda->lexema));
                     if (modulo != modulos_.end()) {
                         const auto encontrada = modulo->second.find(acceso.anotacion);
                         if (encontrada != modulo->second.end()) {
@@ -1843,7 +1865,7 @@ private:
                 // Una variable local con el nombre del módulo tiene prioridad.
                 const auto modulo = declarada(acceso.izquierda->lexema)
                                         ? modulos_.end()
-                                        : modulos_.find(acceso.izquierda->lexema);
+                                        : modulos_.find(modulo_de(acceso.izquierda->lexema));
                 if (modulo != modulos_.end()) {
                     const auto funcion = modulo->second.find(acceso.anotacion);
                     if (funcion == modulo->second.end()) {
@@ -2502,6 +2524,10 @@ private:
     std::map<std::string, const sintactico::Rasgo*> rasgos_;
     std::map<std::string, std::pair<const sintactico::Enumeracion*, std::size_t>> variantes_;
     std::map<std::string_view, std::map<std::string_view, const sintactico::Funcion*>> modulos_;
+    /// `importar modulo como alias`: alias -> módulo.
+    std::map<std::string_view, std::string_view> alias_modulos_;
+    /// `importar modulo.{a, b}`: nombre importado -> módulo.
+    std::map<std::string_view, std::string_view> importados_;
     std::set<std::string> parametros_tipo_;
     std::set<std::string> parametros_actuales_;
     /// Dentro de cuántos bloques `inseguro` estamos.

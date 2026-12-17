@@ -3,7 +3,66 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.12.0] — 2026-12-16
+
+### Sprint 256 — Constructor y destructor (2026-12-16)
+
+```nooki
+clase contador {
+    publico valor: entero
+    publico nombre: texto
+
+    constructor() {
+        este.valor = 0
+        este.nombre = "inicio" + ""
+    }
+
+    destructor() {
+        imprimir("adios " + este.nombre)
+    }
+}
+
+variable c = nuevo contador { valor: 5, nombre: "x" + "" }   // el constructor fija 0 y "inicio"
+```
+
+- El **constructor** corre en `nuevo Clase { ... }` después de rellenar los campos, y su
+  `_nuevo` lo llama con el objeto recién creado.
+- El **destructor** corre al liberar el objeto, con los campos todavía vivos.
+- Se buscan en la jerarquía (el más derivado que los defina).
+- Solo sin parámetros: un constructor con parámetros se rechaza (`NOK6003`).
+- El cuerpo de ambos usa `este.campo`, como cualquier método.
+
+Caso `0156-constructor`, **limpio en memoria**.
+
+### Sprint 255 — `importar modulo como alias` y los nombres sin calificar (2026-12-16)
+
+- **`importar textos como t`**: el alias designa al módulo. `t.de_entero(5)` llama a `nooki_textos_de_entero`.
+  Se resuelve en el verificador y en el generador (llamada, tipo de retorno y movimientos).
+- **`importar textos.{de_entero}`** ya funciona: el nombre sin calificar se liga a su módulo (antes el
+  generador emitía `nooki_de_entero` y no enlazaba). Con dos módulos que tengan la misma función, cada uno va
+  al suyo: `textos.de_entero` devuelve texto y `json.de_entero` un nodo.
+
+```nooki
+importar textos como t
+importar textos.{de_entero}
+usar json
+
+imprimir(t.de_entero(5))    // 5
+imprimir(de_entero(6))      // 6
+variable nodo = json.de_entero(7)
+```
+
+Caso `0155-importar`, **limpio en memoria**. **Batería: 132 casos, 0 bytes.**
+
+### Lo que queda del objetivo
+
+- ✅ `http` (1.8.0)
+- ✅ ejemplo completo 17-servidor (1.9.0)
+- ✅ vista por valor (1.10.0), opcional de clase (1.11.0), `importar` (1.12.0)
+- ⬜ **constructor / destructor** — el último hueco del lenguaje
+
 ## [1.11.0] — 2026-12-16
+
 
 ### Sprint 254 — El opcional de una clase ya se genera (2026-12-16)
 

@@ -257,6 +257,18 @@ struct Rasgo {
     diagnostico::Span span;
 };
 
+/// `importar modulo como alias`: el alias con el que se llama al módulo.
+struct AliasModulo {
+    std::string_view alias;
+    std::string_view modulo;
+};
+
+/// `importar modulo.{a, b}`: nombre importado sin calificar y su módulo.
+struct NombreImportado {
+    std::string_view nombre;
+    std::string_view modulo;
+};
+
 struct Programa {
     std::vector<Rasgo> rasgos;
     std::vector<Funcion> funciones;
@@ -269,6 +281,10 @@ struct Programa {
 
     /// Módulos que este archivo importa (`usar nombre`).
     std::vector<std::string_view> usos;
+    /// `importar modulo como alias`.
+    std::vector<AliasModulo> alias_modulos;
+    /// `importar modulo.{a, b}`.
+    std::vector<NombreImportado> nombres_importados;
 };
 
 }  // namespace nooki::sintactico

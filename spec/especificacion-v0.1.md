@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.11
+# Especificación del lenguaje NOOKI v1.12
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27) y la v1.11 (§28) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28) y la v1.12 (§29) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2157,3 +2157,54 @@ imprimir(p?.x ?? 0)
 - El acceso plano `p.x` sobre un opcional no es válido: se usa `p?.x`.
 - El opcional es dueño de la referencia cuando la hay: al salir de su ámbito libera el objeto.
 - El acceso `?.` a un campo con dueño produce un opcional de ese campo (una vista; `??` copia).
+
+## 29. Ampliación de la v1.12 — NORMATIVO
+
+### 29.1 Alias de módulo
+
+```nooki
+importar textos como t
+
+imprimir(t.de_entero(5))
+```
+
+- `importar modulo como alias` carga el módulo y da al alias el valor de su nombre.
+- `alias.funcion(args)` resuelve a la función del módulo.
+- El alias no se puede usar como nombre de variable conflictivo: una variable local con ese nombre tiene
+  prioridad en la expresión.
+
+### 29.2 Nombres importados sin calificar
+
+```nooki
+importar textos.{de_entero}
+
+imprimir(de_entero(5))
+```
+
+- Cada nombre de la lista queda ligado a su módulo: una llamada sin calificar `de_entero(...)` va a la función
+  de `textos`, aunque otro módulo cargado tenga una función con el mismo nombre.
+- Dentro de un módulo, una función propia con el mismo nombre tiene prioridad.
+
+### 29.3 Constructor y destructor
+
+```nooki
+clase contador {
+    publico valor: entero
+
+    constructor() {
+        este.valor = 0
+    }
+
+    destructor() {
+        // ...
+    }
+}
+```
+
+- `constructor()` se ejecuta en `nuevo Clase { ... }`, **después** de asignar los campos de la
+  construcción.
+- `destructor()` se ejecuta al liberar el objeto, **antes** de soltar sus campos.
+- Ambos se buscan en la jerarquía de la clase (el más derivado que los defina).
+- Ambos se declaran **sin parámetros** en esta versión; un constructor o destructor con parámetros
+  no está soportado.
+- En el cuerpo se accede a los campos con `este.campo`.

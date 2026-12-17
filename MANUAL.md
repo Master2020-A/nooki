@@ -1153,6 +1153,37 @@ Dos diferencias con una `estructura`:
 - Se crea con **`nuevo`**.
 - Dentro de un método, **`este`** se refiere al objeto.
 
+### Constructor y destructor
+
+```nooki
+clase contador {
+    publico valor: entero
+
+    constructor() {
+        este.valor = 0
+    }
+
+    destructor() {
+        imprimir("adios")
+    }
+
+    publico funcion sumar() -> vacio {
+        este.valor = este.valor + 1
+    }
+}
+
+funcion principal() -> entero {
+    variable c = nuevo contador { valor: 5 }   // el constructor deja valor en 0
+    c.sumar()
+    imprimir(c.valor)                         // 1
+    retornar 0                                // al salir del ámbito: «adios»
+}
+```
+
+El **constructor** corre al crear el objeto (después de los campos de `nuevo ... { ... }`) y el
+**destructor** al liberarlo, con los campos todavía vivos. Los dos se buscan en la jerarquía y, por
+ahora, se declaran **sin parámetros**. En su cuerpo los campos se tocan con `este.campo`.
+
 ### Herencia
 
 `clase hija hereda base`. La hija hereda campos y métodos, y puede **redefinir** los métodos:
@@ -1799,6 +1830,17 @@ importar textos.{de_entero, ordenar}
 
 funcion principal() -> entero {
     imprimir(de_entero(42))
+    retornar 0
+}
+```
+
+Con `como` se le da otro nombre al módulo:
+
+```nooki
+importar textos como t
+
+funcion principal() -> entero {
+    imprimir(t.de_entero(42))
     retornar 0
 }
 ```

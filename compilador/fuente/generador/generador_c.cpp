@@ -213,6 +213,14 @@ std::string nombre_c(std::string_view nombre) {
 }
 
 /// Nombre de C de una función, con el módulo por delante cuando lo tiene.
+/// El nombre real del módulo de un alias de `importar modulo como alias`.
+static std::string_view
+modulo_real(std::string_view nombre,
+            const std::map<std::string_view, std::string_view>& alias_modulos) {
+    const auto alias = alias_modulos.find(nombre);
+    return alias != alias_modulos.end() ? alias->second : nombre;
+}
+
 std::string nombre_funcion_c(const sintactico::Funcion& funcion) {
     if (funcion.nombre == "principal") {
         return "main";
@@ -3533,6 +3541,12 @@ private:
                 funciones_ast_[std::string(funcion.nombre)] = &funcion;
             }
         }
+        for (const sintactico::AliasModulo& alias : programa.alias_modulos) {
+            alias_modulos_[alias.alias] = alias.modulo;
+        }
+        for (const sintactico::NombreImportado& importado : programa.nombres_importados) {
+            importados_[importado.nombre] = importado.modulo;
+        }
         for (const sintactico::Enumeracion& enumeracion : programa.enumeraciones) {
             enumeraciones_[std::string(enumeracion.nombre)] = &enumeracion;
             // El nombre del tipo de una enumeración se resuelve a su nombre de C.
@@ -4420,6 +4434,29 @@ private:
             for (const auto& [campo, tipo_campo] : campos) {
                 salida_ << "    objeto->" << campo << " = " << campo << ";\n";
             }
+            // El constructor corre tras rellenar los campos: inicializa lo que no
+            // venga en la construcción.
+            {
+                const std::string dueno = clase_con_metodo(nombre_c, "constructor");
+                if (!dueno.empty()) {
+                    const sintactico::DefinicionTipo* tipo_dueno = por_c_.at(dueno);
+                    const sintactico::Funcion* ctor = nullptr;
+                    for (const sintactico::Funcion& candidato : tipo_dueno->metodos) {
+                        if (candidato.nombre == "constructor") {
+                            ctor = &candidato;
+                            break;
+                        }
+                    }
+                    if (ctor != nullptr && ctor->parametros.empty()) {
+                        salida_ << "    " << dueno << "_constructor("
+                                << (dueno == nombre_c ? std::string("objeto")
+                                                      : "(" + dueno + "*)objeto")
+                                << ");\n";
+                    } else if (ctor != nullptr) {
+                        no_soportado("un constructor con parámetros");
+                    }
+                }
+            }
             salida_ << "    return objeto;\n}\n\n";
             // El destructor libera los campos con dueño antes de la memoria del
             // objeto. Antes solo hacía `free(objeto)`, así que cada clase con un
@@ -4429,6 +4466,26 @@ private:
             salida_ << "static void " << nombre_c << "_soltar(void* puntero) {\n";
             salida_ << "    " << nombre_c << "* objeto = (" << nombre_c << "*)puntero;\n";
             salida_ << "    if (objeto == NULL) {\n        return;\n    }\n";
+            // El destructor corre con los campos todavía vivos.
+            {
+                const std::string dueno = clase_con_metodo(nombre_c, "destructor");
+                if (!dueno.empty()) {
+                    const sintactico::DefinicionTipo* tipo_dueno = por_c_.at(dueno);
+                    for (const sintactico::Funcion& candidato : tipo_dueno->metodos) {
+                        if (candidato.nombre == "destructor") {
+                            if (candidato.parametros.empty()) {
+                                salida_ << "    " << dueno << "_destructor("
+                                        << (dueno == nombre_c ? std::string("objeto")
+                                                              : "(" + dueno + "*)objeto")
+                                        << ");\n";
+                            } else {
+                                no_soportado("un destructor con parámetros");
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
             for (const auto& [campo, tipo_campo] : campos) {
                 if (tipo_campo == "nooki_texto") {
                     salida_ << "    nooki_texto_soltar(&objeto->" << campo << ");\n";
@@ -4453,6 +4510,27 @@ private:
                 salida_ << "}\n\n";
             }
         }
+    }
+
+    /// La clase de la jerarquía (la más derivada) que define `nombre`, o vacío.
+    std::string clase_con_metodo(const std::string& clase, const std::string& nombre) const {
+        std::string actual = clase;
+        for (int guarda = 0; guarda < 32; ++guarda) {
+            const auto tipo = por_c_.find(actual);
+            if (tipo != por_c_.end()) {
+                for (const sintactico::Funcion& declarado : tipo->second->metodos) {
+                    if (declarado.nombre == nombre) {
+                        return actual;
+                    }
+                }
+            }
+            const auto base = base_de_.find(actual);
+            if (base == base_de_.end()) {
+                break;
+            }
+            actual = base->second;
+        }
+        return {};
     }
 
     /// Clase de la jerarquía que implementa el método (la más derivada que lo define).
@@ -6404,7 +6482,8 @@ private:
                     return "nooki_compartido";
                 }
                 if (acceso.izquierda && acceso.izquierda->tipo == TipoExpresion::Identificador) {
-                    const auto modulo = modulos_.find(acceso.izquierda->lexema);
+                    const auto modulo =
+                        modulos_.find(modulo_real(acceso.izquierda->lexema, alias_modulos_));
                     if (modulo != modulos_.end()) {
                         const auto funcion = modulo->second.find(acceso.anotacion);
                         if (funcion != modulo->second.end()) {
@@ -6592,6 +6671,15 @@ private:
                 }
                 if (!modulo_actual_.empty()) {
                     const auto modulo = modulos_.find(modulo_actual_);
+                    if (modulo != modulos_.end()) {
+                        const auto suya = modulo->second.find(expresion.izquierda->lexema);
+                        if (suya != modulo->second.end()) {
+                            return tipo_declarado_c(suya->second->tipo_retorno);
+                        }
+                    }
+                } else if (const auto importado = importados_.find(expresion.izquierda->lexema);
+                           importado != importados_.end()) {
+                    const auto modulo = modulos_.find(importado->second);
                     if (modulo != modulos_.end()) {
                         const auto suya = modulo->second.find(expresion.izquierda->lexema);
                         if (suya != modulo->second.end()) {
@@ -7623,10 +7711,11 @@ private:
             if (acceso.izquierda &&
                 acceso.izquierda->tipo == sintactico::TipoExpresion::Identificador &&
                 !declarada(acceso.izquierda->lexema) &&
-                modulos_.count(acceso.izquierda->lexema) != 0) {
-                std::string salida = "nooki_" + std::string(acceso.izquierda->lexema) + "_" +
-                                     std::string(acceso.anotacion) + "(";
-                const auto generico = modulos_.find(acceso.izquierda->lexema);
+                modulos_.count(modulo_real(acceso.izquierda->lexema, alias_modulos_)) != 0) {
+                const std::string_view real = modulo_real(acceso.izquierda->lexema, alias_modulos_);
+                std::string salida =
+                    "nooki_" + std::string(real) + "_" + std::string(acceso.anotacion) + "(";
+                const auto generico = modulos_.find(real);
                 const sintactico::Funcion* modulo_funcion = nullptr;
                 if (generico != modulos_.end()) {
                     const auto encontrada = generico->second.find(acceso.anotacion);
@@ -8106,6 +8195,11 @@ private:
                 nombre_para_c =
                     "nooki_" + std::string(modulo_actual_) + "_" + std::string(nombre_llamado);
             }
+        } else if (const auto importado = importados_.find(nombre_llamado);
+                   importado != importados_.end()) {
+            // `importar modulo.{a, b}`: el nombre sin calificar va con su módulo.
+            nombre_para_c =
+                "nooki_" + std::string(importado->second) + "_" + std::string(nombre_llamado);
         }
         // Una llamada que mueve un valor con dueño no puede ir anidada en otra
         // expresión: no habría dónde emitir el vaciado del origen.
@@ -8299,6 +8393,17 @@ private:
             // argumentos siguen siendo del llamante y se liberan aquí.
             if (funcion != funciones_ast_.end() && !funcion->second->es_externa) {
                 emitir_movimientos(nodo, funcion->second->parametros);
+                return;
+            }
+            if (const auto importado = importados_.find(nodo.izquierda->lexema);
+                importado != importados_.end()) {
+                const auto modulo = modulos_.find(importado->second);
+                if (modulo != modulos_.end()) {
+                    const auto suya = modulo->second.find(nodo.izquierda->lexema);
+                    if (suya != modulo->second.end() && !suya->second->es_externa) {
+                        emitir_movimientos(nodo, suya->second->parametros);
+                    }
+                }
             }
             return;
         }
@@ -8655,6 +8760,10 @@ private:
     /// Tipos declarados de los parámetros, para saber cuáles son préstamos.
     std::map<std::string, std::vector<std::string>> parametros_;
     std::map<std::string_view, std::map<std::string_view, const sintactico::Funcion*>> modulos_;
+    /// `importar modulo como alias`: alias -> módulo.
+    std::map<std::string_view, std::string_view> alias_modulos_;
+    /// `importar modulo.{a, b}`: nombre importado -> módulo.
+    std::map<std::string_view, std::string_view> importados_;
     std::map<std::string, const sintactico::Funcion*> funciones_ast_;
     std::map<std::string, const sintactico::DefinicionTipo*> genericos_tipo_;
     std::set<std::string> instancias_tipo_;

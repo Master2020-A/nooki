@@ -1,0 +1,25 @@
+// El constructor corre al crear (`nuevo`) y el destructor al salir del ámbito.
+clase contador {
+    publico valor: entero
+    publico nombre: texto
+
+    constructor() {
+        este.valor = 0
+        este.nombre = "inicio" + ""
+    }
+
+    destructor() {
+        imprimir("adios " + este.nombre)
+    }
+
+    publico funcion sumar() -> vacio {
+        este.valor = este.valor + 1
+    }
+}
+
+funcion principal() -> entero {
+    variable c = nuevo contador { valor: 5, nombre: "x" + "" }
+    c.sumar()
+    imprimir(c.valor)
+    retornar 0
+}

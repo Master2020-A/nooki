@@ -1,0 +1,13 @@
+// `importar` con llaves (nombres sin calificar) y con alias.
+importar textos como t
+importar textos.{de_entero}
+usar json
+
+funcion principal() -> entero {
+    imprimir(t.de_entero(5))
+    imprimir(de_entero(6))
+    variable nodo = json.de_entero(7)
+    imprimir(json.escribir(nodo))
+    json.liberar(nodo)
+    retornar 0
+}

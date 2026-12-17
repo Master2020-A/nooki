@@ -176,33 +176,37 @@ Programa Parser::analizar() {
             if (const Token& modulo = actual(); modulo.es(TipoToken::Identificador)) {
                 programa.usos.push_back(modulo.lexema);
                 avanzar();
-                // `importar modulo.{a, b}`: se carga el módulo entero y las
-                // comprobaciones de nombres avisan si algo no existe.
+                // `importar modulo.{a, b}`: cada nombre queda ligado a su módulo
+                // para poder llamarlo sin calificar.
                 if (actual().lexema == ".") {
                     avanzar();
                     if (actual().lexema == "{") {
-                        int profundidad = 0;
-                        while (!actual().es(TipoToken::FinDeArchivo)) {
-                            if (actual().lexema == "{") {
-                                ++profundidad;
-                            } else if (actual().lexema == "}") {
-                                --profundidad;
+                        avanzar();
+                        while (!actual().es(TipoToken::FinDeArchivo) && actual().lexema != "}") {
+                            if (actual().es(TipoToken::Identificador)) {
+                                programa.nombres_importados.push_back(
+                                    NombreImportado{actual().lexema, modulo.lexema});
                             }
                             avanzar();
-                            if (profundidad == 0) {
-                                break;
+                            if (actual().lexema == ",") {
+                                avanzar();
                             }
+                        }
+                        if (actual().lexema == "}") {
+                            avanzar();
                         }
                     }
                 }
-                // `importar x como y` todavía no: se dice por qué.
+                // `importar modulo como alias`: el alias designa al módulo.
                 if (actual().lexema == "como") {
-                    emisor_.error(diagnostico::codigos::NO_SOPORTADO, actual().span)
-                        .parametro("construccion", "«importar … como …»")
-                        .ayuda("se importa con su nombre y se llama «modulo.funcion»");
                     avanzar();
                     if (actual().es(TipoToken::Identificador)) {
+                        programa.alias_modulos.push_back(
+                            AliasModulo{actual().lexema, modulo.lexema});
                         avanzar();
+                    } else {
+                        error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO,
+                                 "un nombre de alias");
                     }
                 }
             } else {
@@ -489,6 +493,21 @@ DefinicionTipo Parser::analizar_definicion_tipo(bool es_clase) {
         // Un método se analiza con el mismo código que una función, pero la
         // visibilidad la pone el `publico`/`privado` que se acaba de leer: sin esto
         // todos los métodos quedaban privados y `nooki documentar` no los veía.
+        // `constructor(...)` y `destructor()`: se guardan como métodos con ese
+        // nombre (son reservadas: no chocan con métodos normales).
+        if (actual().lexema == "constructor" || actual().lexema == "destructor") {
+            Funcion especial;
+            especial.span = actual().span;
+            especial.publico = campo.publico;
+            especial.nombre = actual().lexema;
+            avanzar();
+            analizar_parametros(especial);
+            especial.tipo_retorno = "vacio";
+            especial.cuerpo = analizar_bloque();
+            definicion.metodos.push_back(std::move(especial));
+            continue;
+        }
+
         if (actual().es(TipoToken::PalabraClave) && actual().lexema == "funcion") {
             Funcion metodo = analizar_funcion();
             metodo.publico = campo.publico;
@@ -583,41 +602,7 @@ ExpresionPtr Parser::analizar_construccion(std::string_view tipo) {
     return nodo;
 }
 
-Funcion Parser::analizar_funcion(bool externa) {
-    Funcion funcion;
-    funcion.es_externa = externa;
-    funcion.span = actual().span;
-    avanzar();  // "funcion"
-
-    if (const Token& nombre = actual(); nombre.es(TipoToken::Identificador)) {
-        funcion.nombre = nombre.lexema;
-        funcion.span.fin = nombre.span.fin;
-        avanzar();
-    } else {
-        error_en(nombre, diagnostico::codigos::TOKEN_INESPERADO, "un nombre de función");
-    }
-
-    // Parámetros de tipo: `funcion identidad<T>(...)`.
-    if (actual().lexema == "<") {
-        avanzar();
-        while (!actual().es(TipoToken::FinDeArchivo) && actual().lexema != ">") {
-            if (const Token& parametro = actual();
-                parametro.es(TipoToken::Identificador) || parametro.es(TipoToken::PalabraClave)) {
-                funcion.tipo_parametros.push_back(parametro.lexema);
-                avanzar();
-            } else {
-                error_en(parametro, diagnostico::codigos::TOKEN_INESPERADO, "un parámetro de tipo");
-                break;
-            }
-            if (!aceptar_lexema(",")) {
-                break;
-            }
-        }
-        if (!aceptar_lexema(">")) {
-            error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«>»");
-        }
-    }
-
+void Parser::analizar_parametros(Funcion& funcion) {
     if (!aceptar_lexema("(")) {
         error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«(»");
     }
@@ -654,6 +639,44 @@ Funcion Parser::analizar_funcion(bool externa) {
     if (!aceptar_lexema(")")) {
         error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«)»");
     }
+}
+
+Funcion Parser::analizar_funcion(bool externa) {
+    Funcion funcion;
+    funcion.es_externa = externa;
+    funcion.span = actual().span;
+    avanzar();  // "funcion"
+
+    if (const Token& nombre = actual(); nombre.es(TipoToken::Identificador)) {
+        funcion.nombre = nombre.lexema;
+        funcion.span.fin = nombre.span.fin;
+        avanzar();
+    } else {
+        error_en(nombre, diagnostico::codigos::TOKEN_INESPERADO, "un nombre de función");
+    }
+
+    // Parámetros de tipo: `funcion identidad<T>(...)`.
+    if (actual().lexema == "<") {
+        avanzar();
+        while (!actual().es(TipoToken::FinDeArchivo) && actual().lexema != ">") {
+            if (const Token& parametro = actual();
+                parametro.es(TipoToken::Identificador) || parametro.es(TipoToken::PalabraClave)) {
+                funcion.tipo_parametros.push_back(parametro.lexema);
+                avanzar();
+            } else {
+                error_en(parametro, diagnostico::codigos::TOKEN_INESPERADO, "un parámetro de tipo");
+                break;
+            }
+            if (!aceptar_lexema(",")) {
+                break;
+            }
+        }
+        if (!aceptar_lexema(">")) {
+            error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«>»");
+        }
+    }
+
+    analizar_parametros(funcion);
 
     funcion.tipo_retorno = "vacio";
     if (aceptar_lexema("->")) {
