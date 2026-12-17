@@ -2782,10 +2782,13 @@ funcion principal() -> entero {
 | `http.puerto(servidor)` | el puerto |
 | `http.atender(servidor)` | espera una petición |
 | `http.metodo`, `http.ruta`, `http.cuerpo`, `http.cabeceras` | consulta la petición |
-| `http.responder(peticion, estado, &texto)` | contesta y cierra |
+| `http.cabecera(&cabeceras, &nombre)` | una cabecera por su nombre (sin distinguir mayúsculas) |
+| `http.responder(peticion, estado, &texto)` | contesta con `Content-Type: text/plain` |
+| `http.responder_con(peticion, estado, &texto, &cabeceras)` | contesta con cabeceras propias |
 | `http.liberar(peticion)`, `http.cerrar(servidor)` | sueltan memoria |
 
-Solo `http://` (sin TLS), una petición por conexión, y el servidor escucha en loopback.
+Solo `http://` (sin TLS) y el servidor escucha en loopback. Con `Connection: keep-alive` (o HTTP/1.1 sin
+`Connection: close`) la conexión sigue abierta para más peticiones; el cliente sigue pidiendo una por conexión.
 
 ### Red: sockets TCP
 

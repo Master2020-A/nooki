@@ -193,20 +193,102 @@ static const char* nooki_ht_razon(long long estado) {
     }
 }
 
+/* --- Cabeceras --- */
+
+#if defined(_MSC_VER)
+#define NOOKI_HT_HILO __declspec(thread)
+#else
+#define NOOKI_HT_HILO _Thread_local
+#endif
+
+/* ¿Aparece la aguja, sin distinguir mayúsculas, en el texto? */
+static int nooki_ht_contiene_mayusculas(const char* texto, const char* aguja) {
+    if (texto == NULL || aguja == NULL || aguja[0] == '\0') {
+        return 0;
+    }
+    for (const char* p = texto; *p != '\0'; ++p) {
+        if (nooki_ht_mayusculas_iguales(p, aguja)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* El valor de una cabecera, sin distinguir mayúsculas; vacío si no está. Se
+   copia a un búfer del hilo: el llamante lo pasa a `nooki_texto` enseguida. */
+const char* nooki_ht_cabecera(const char* cabeceras, const char* nombre) {
+    static NOOKI_HT_HILO char valor[1024];
+    valor[0] = '\0';
+    if (cabeceras == NULL || nombre == NULL || nombre[0] == '\0') {
+        return valor;
+    }
+    const size_t largo_nombre = strlen(nombre);
+    const char* p = cabeceras;
+    while (*p != '\0') {
+        const char* salto = strstr(p, "\r\n");
+        const size_t largo = salto != NULL ? (size_t)(salto - p) : strlen(p);
+        if (largo > largo_nombre && p[largo_nombre] == ':' &&
+            nooki_ht_mayusculas_iguales(p, nombre)) {
+            const char* v = p + largo_nombre + 1;
+            const char* fin = p + largo;
+            while (v < fin && (*v == ' ' || *v == '\t')) {
+                v = v + 1;
+            }
+            while (fin > v && (fin[-1] == ' ' || fin[-1] == '\t')) {
+                fin = fin - 1;
+            }
+            size_t n = (size_t)(fin - v);
+            if (n > sizeof(valor) - 1) {
+                n = sizeof(valor) - 1;
+            }
+            memcpy(valor, v, n);
+            valor[n] = '\0';
+            return valor;
+        }
+        if (salto == NULL) {
+            break;
+        }
+        p = salto + 2;
+    }
+    return valor;
+}
+
+/* Conexiones abiertas de un servidor: una misma conexión puede traer varias
+   peticiones (keep-alive). Se guarda lo que llegue de más en su búfer. */
+#define NOOKI_HT_CUPO 24
+
+typedef struct {
+    nooki_ht_socket s;
+    char* datos;
+    size_t largo;
+    size_t capacidad;
+    int ocupada;
+} nooki_ht_conexion;
+
+typedef struct {
+    nooki_ht_socket escucha;
+    long long puerto;
+    nooki_ht_conexion conexiones[NOOKI_HT_CUPO];
+} nooki_ht_oyente;
+
 typedef struct nooki_ht {
     int es_peticion;
+    int http11;
     long long estado;
     char* metodo;
     char* ruta;
     char* cuerpo;
     char* cabeceras;
     nooki_ht_socket conexion;
+    nooki_ht_oyente* oyente;
+    int indice_conexion;
 } nooki_ht;
 
 static nooki_ht* nooki_ht_nuevo(void) {
     nooki_ht* r = (nooki_ht*)calloc(1, sizeof(nooki_ht));
     if (r != NULL) {
         r->conexion = NOOKI_HT_INVALIDO;
+        r->indice_conexion = -1;
     }
     return r;
 }
@@ -216,7 +298,22 @@ static void nooki_ht_destruir(nooki_ht* r) {
         return;
     }
     if (r->conexion != NOOKI_HT_INVALIDO) {
-        nooki_ht_cerrar_socket(r->conexion);
+        if (r->oyente != NULL && r->indice_conexion >= 0 &&
+            r->indice_conexion < NOOKI_HT_CUPO) {
+            /* Petición de servidor sin responder: se cierra su conexión. */
+            nooki_ht_conexion* c = &r->oyente->conexiones[r->indice_conexion];
+            if (c->s != NOOKI_HT_INVALIDO) {
+                nooki_ht_cerrar_socket(c->s);
+                c->s = NOOKI_HT_INVALIDO;
+            }
+            free(c->datos);
+            c->datos = NULL;
+            c->largo = 0;
+            c->capacidad = 0;
+            c->ocupada = 0;
+        } else {
+            nooki_ht_cerrar_socket(r->conexion);
+        }
     }
     free(r->metodo);
     free(r->ruta);
@@ -377,11 +474,6 @@ long long nooki_ht_pedir(const char* metodo, const char* url, const char* cuerpo
                                       R"NOOKI(
 /* --- Servidor --- */
 
-typedef struct {
-    nooki_ht_socket escucha;
-    long long puerto;
-} nooki_ht_oyente;
-
 long long nooki_ht_servidor(long long puerto) {
     nooki_ht_iniciar();
     nooki_ht_socket s = socket(AF_INET, SOCK_STREAM, 0);
@@ -405,13 +497,16 @@ long long nooki_ht_servidor(long long puerto) {
         nooki_ht_cerrar_socket(s);
         return 0;
     }
-    nooki_ht_oyente* sv = (nooki_ht_oyente*)malloc(sizeof(nooki_ht_oyente));
+    nooki_ht_oyente* sv = (nooki_ht_oyente*)calloc(1, sizeof(nooki_ht_oyente));
     if (sv == NULL) {
         nooki_ht_cerrar_socket(s);
         return 0;
     }
     sv->escucha = s;
     sv->puerto = (long long)ntohs(direccion.sin_port);
+    for (int i = 0; i < NOOKI_HT_CUPO; ++i) {
+        sv->conexiones[i].s = NOOKI_HT_INVALIDO;
+    }
     return (long long)(size_t)sv;
 }
 
@@ -426,63 +521,108 @@ void nooki_ht_cerrar(long long id) {
         return;
     }
     nooki_ht_cerrar_socket(sv->escucha);
+    for (int i = 0; i < NOOKI_HT_CUPO; ++i) {
+        nooki_ht_conexion* c = &sv->conexiones[i];
+        if (c->s != NOOKI_HT_INVALIDO) {
+            nooki_ht_cerrar_socket(c->s);
+            c->s = NOOKI_HT_INVALIDO;
+        }
+        free(c->datos);
+        c->datos = NULL;
+        c->largo = 0;
+        c->capacidad = 0;
+        c->ocupada = 0;
+    }
     free(sv);
 }
 
-/* Lee una petición: línea de petición, cabeceras y el cuerpo que diga
-   Content-Length. */
-static nooki_ht* nooki_ht_leer_peticion(nooki_ht_socket s) {
-    nooki_ht_texto todo = {NULL, 0, 0};
+/* Añade al búfer de la conexión lo que llegue; falso si cerró el otro extremo. */
+static int nooki_ht_recibir_mas(nooki_ht_conexion* c) {
+    char parte[4096];
+    const int leido = (int)recv(c->s, parte, sizeof(parte), 0);
+    if (leido <= 0) {
+        return 0;
+    }
+    if (c->largo + (size_t)leido + 1 > c->capacidad) {
+        size_t nueva = c->capacidad == 0 ? 8192 : c->capacidad * 2;
+        while (nueva < c->largo + (size_t)leido + 1) {
+            nueva *= 2;
+        }
+        char* datos = (char*)realloc(c->datos, nueva);
+        if (datos == NULL) {
+            return 0;
+        }
+        c->datos = datos;
+        c->capacidad = nueva;
+    }
+    memcpy(c->datos + c->largo, parte, (size_t)leido);
+    c->largo += (size_t)leido;
+    c->datos[c->largo] = '\0';
+    return 1;
+}
+
+/* Si el búfer tiene una petición completa, la extrae y deja el resto. */
+static nooki_ht* nooki_ht_extraer(nooki_ht_oyente* sv, int indice) {
+    nooki_ht_conexion* c = &sv->conexiones[indice];
     size_t hasta = 0;
-    for (;;) {
-        char parte[4096];
-        const int leido = (int)recv(s, parte, sizeof(parte), 0);
-        if (leido <= 0) {
+    int completo = 0;
+    for (size_t i = 0; i + 3 < c->largo; ++i) {
+        if (c->datos[i] == '\r' && c->datos[i + 1] == '\n' && c->datos[i + 2] == '\r' &&
+            c->datos[i + 3] == '\n') {
+            hasta = i + 4;
+            completo = 1;
             break;
-        }
-        nooki_ht_agregar(&todo, parte, (size_t)leido);
-        if (todo.datos == NULL) {
-            break;
-        }
-        const char* fin_cabeceras = strstr(todo.datos, "\r\n\r\n");
-        if (fin_cabeceras != NULL) {
-            hasta = (size_t)(fin_cabeceras - todo.datos) + 4;
-            const long long esperado = nooki_ht_largo_cuerpo(todo.datos, hasta);
-            if (esperado <= 0 || (long long)todo.largo >= (long long)hasta + esperado) {
-                break;
-            }
         }
     }
-    if (todo.datos == NULL || hasta == 0) {
-        free(todo.datos);
+    if (!completo) {
         return NULL;
     }
+    long long esperado = nooki_ht_largo_cuerpo(c->datos, hasta);
+    if (esperado < 0) {
+        esperado = 0;
+    }
+    const size_t total = hasta + (size_t)esperado;
+    if (c->largo < total) {
+        return NULL;
+    }
+
     nooki_ht* r = nooki_ht_nuevo();
     if (r == NULL) {
-        free(todo.datos);
         return NULL;
     }
-    const char* fin_linea = strstr(todo.datos, "\r\n");
-    const char* espacio = strchr(todo.datos, ' ');
+    const char* fin_linea = strstr(c->datos, "\r\n");
+    const char* espacio = strchr(c->datos, ' ');
     const size_t largo_metodo =
         (espacio != NULL && (fin_linea == NULL || espacio < fin_linea))
-            ? (size_t)(espacio - todo.datos)
+            ? (size_t)(espacio - c->datos)
             : 0;
-    r->metodo = nooki_ht_copiar_rango(todo.datos, largo_metodo);
-    const char* inicio_ruta = espacio != NULL ? espacio + 1 : todo.datos;
+    r->metodo = nooki_ht_copiar_rango(c->datos, largo_metodo);
+    const char* inicio_ruta = espacio != NULL ? espacio + 1 : c->datos;
     const char* fin_ruta = strchr(inicio_ruta, ' ');
     if (fin_ruta == NULL || (fin_linea != NULL && fin_ruta > fin_linea)) {
         fin_ruta = fin_linea != NULL ? fin_linea : inicio_ruta;
     }
     r->ruta = nooki_ht_copiar_rango(inicio_ruta, (size_t)(fin_ruta - inicio_ruta));
     const size_t inicio_cabeceras =
-        fin_linea != NULL ? (size_t)(fin_linea - todo.datos) + 2 : hasta;
+        fin_linea != NULL ? (size_t)(fin_linea - c->datos) + 2 : hasta;
     r->cabeceras =
-        nooki_ht_copiar_rango(todo.datos + inicio_cabeceras, hasta - inicio_cabeceras);
-    r->cuerpo = nooki_ht_copiar_rango(todo.datos + hasta, todo.largo - hasta);
+        nooki_ht_copiar_rango(c->datos + inicio_cabeceras, hasta - inicio_cabeceras);
+    r->cuerpo = nooki_ht_copiar_rango(c->datos + hasta, total - hasta);
     r->es_peticion = 1;
-    r->conexion = s;
-    free(todo.datos);
+    const char* version = strstr(c->datos, " HTTP/1.1");
+    r->http11 = version != NULL && version < c->datos + total;
+    r->conexion = c->s;
+    r->oyente = sv;
+    r->indice_conexion = indice;
+    c->ocupada = 1;
+    const size_t resto = c->largo - total;
+    if (resto > 0) {
+        memmove(c->datos, c->datos + total, resto);
+    }
+    c->largo = resto;
+    if (c->datos != NULL) {
+        c->datos[c->largo] = '\0';
+    }
     return r;
 }
 
@@ -491,35 +631,159 @@ long long nooki_ht_atender(long long id) {
     if (sv == NULL) {
         return 0;
     }
-    nooki_ht_socket conexion = accept(sv->escucha, NULL, NULL);
-    if (conexion == NOOKI_HT_INVALIDO) {
-        return 0;
+    for (;;) {
+        /* Una conexión ya abierta puede traer la siguiente petición en el búfer. */
+        for (int i = 0; i < NOOKI_HT_CUPO; ++i) {
+            nooki_ht_conexion* c = &sv->conexiones[i];
+            if (c->s == NOOKI_HT_INVALIDO || c->ocupada || c->largo == 0) {
+                continue;
+            }
+            nooki_ht* r = nooki_ht_extraer(sv, i);
+            if (r != NULL) {
+                return (long long)(size_t)r;
+            }
+        }
+
+        fd_set lectura;
+        FD_ZERO(&lectura);
+        FD_SET(sv->escucha, &lectura);
+        nooki_ht_socket maximo = sv->escucha;
+        for (int i = 0; i < NOOKI_HT_CUPO; ++i) {
+            nooki_ht_conexion* c = &sv->conexiones[i];
+            if (c->s == NOOKI_HT_INVALIDO || c->ocupada) {
+                continue;
+            }
+            FD_SET(c->s, &lectura);
+            if (c->s > maximo) {
+                maximo = c->s;
+            }
+        }
+        if (select((int)(maximo + 1), &lectura, NULL, NULL, NULL) < 0) {
+            return 0;
+        }
+
+        if (FD_ISSET(sv->escucha, &lectura)) {
+            nooki_ht_socket nueva = accept(sv->escucha, NULL, NULL);
+            if (nueva != NOOKI_HT_INVALIDO) {
+                int hueco = -1;
+                for (int i = 0; i < NOOKI_HT_CUPO; ++i) {
+                    if (sv->conexiones[i].s == NOOKI_HT_INVALIDO) {
+                        hueco = i;
+                        break;
+                    }
+                }
+                if (hueco < 0) {
+                    /* Sin cupo: se rechaza la conexión nueva. */
+                    nooki_ht_cerrar_socket(nueva);
+                } else {
+                    nooki_ht_conexion* c = &sv->conexiones[hueco];
+                    c->s = nueva;
+                    c->datos = NULL;
+                    c->largo = 0;
+                    c->capacidad = 0;
+                    c->ocupada = 0;
+                }
+            }
+        }
+
+        for (int i = 0; i < NOOKI_HT_CUPO; ++i) {
+            nooki_ht_conexion* c = &sv->conexiones[i];
+            if (c->s == NOOKI_HT_INVALIDO || c->ocupada) {
+                continue;
+            }
+            if (!FD_ISSET(c->s, &lectura)) {
+                continue;
+            }
+            if (!nooki_ht_recibir_mas(c)) {
+                nooki_ht_cerrar_socket(c->s);
+                c->s = NOOKI_HT_INVALIDO;
+                free(c->datos);
+                c->datos = NULL;
+                c->largo = 0;
+                c->capacidad = 0;
+                continue;
+            }
+            nooki_ht* r = nooki_ht_extraer(sv, i);
+            if (r != NULL) {
+                return (long long)(size_t)r;
+            }
+        }
     }
-    nooki_ht* r = nooki_ht_leer_peticion(conexion);
-    if (r == NULL) {
-        nooki_ht_cerrar_socket(conexion);
-        return 0;
-    }
-    return (long long)(size_t)r;
 }
 
-void nooki_ht_responder(long long id, long long estado, const char* cuerpo) {
-    nooki_ht* r = (nooki_ht*)(size_t)id;
+/* Envía la respuesta. Mantiene viva la conexión si el cliente la quiere para
+   más peticiones (`Connection: keep-alive`, o HTTP/1.1 sin `close`). */
+static void nooki_ht_enviar_respuesta(nooki_ht* r, long long estado, const char* cuerpo,
+                                      const char* extra) {
     if (r == NULL || !r->es_peticion || r->conexion == NOOKI_HT_INVALIDO) {
         return;
     }
     const char* datos = cuerpo == NULL ? "" : cuerpo;
-    char cabecera[256];
-    snprintf(cabecera, sizeof(cabecera),
-             "HTTP/1.1 %lld %s\r\nContent-Length: %zu\r\n"
-             "Content-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\n",
-             estado, nooki_ht_razon(estado), strlen(datos));
-    nooki_ht_enviar_todo(r->conexion, cabecera, strlen(cabecera));
+    int cerrar = r->http11 ? 0 : 1;
+    const char* conexion = nooki_ht_cabecera(r->cabeceras, "Connection");
+    if (conexion[0] != '\0' && nooki_ht_contiene_mayusculas(conexion, "close")) {
+        cerrar = 1;
+    } else if (conexion[0] != '\0' &&
+               nooki_ht_contiene_mayusculas(conexion, "keep-alive")) {
+        cerrar = 0;
+    }
+
+    nooki_ht_texto respuesta = {NULL, 0, 0};
+    char parte[160];
+    snprintf(parte, sizeof(parte), "HTTP/1.1 %lld %s\r\n", estado, nooki_ht_razon(estado));
+    nooki_ht_agregar(&respuesta, parte, strlen(parte));
+    snprintf(parte, sizeof(parte), "Content-Length: %zu\r\n", strlen(datos));
+    nooki_ht_agregar(&respuesta, parte, strlen(parte));
+    nooki_ht_agregar(&respuesta, "Connection: ", strlen("Connection: "));
+    nooki_ht_agregar(&respuesta, cerrar ? "close" : "keep-alive",
+                     strlen(cerrar ? "close" : "keep-alive"));
+    nooki_ht_agregar(&respuesta, "\r\n", 2);
+    if (extra != NULL && extra[0] != '\0') {
+        nooki_ht_agregar(&respuesta, extra, strlen(extra));
+        const size_t largo_extra = strlen(extra);
+        if (extra[largo_extra - 1] != '\n') {
+            nooki_ht_agregar(&respuesta, "\r\n", 2);
+        }
+    }
+    nooki_ht_agregar(&respuesta, "\r\n", 2);
+    nooki_ht_enviar_todo(r->conexion, respuesta.datos, respuesta.largo);
     if (datos[0] != '\0') {
         nooki_ht_enviar_todo(r->conexion, datos, strlen(datos));
     }
-    nooki_ht_cerrar_socket(r->conexion);
+    free(respuesta.datos);
+
     r->conexion = NOOKI_HT_INVALIDO;
+    if (r->oyente != NULL && r->indice_conexion >= 0 &&
+        r->indice_conexion < NOOKI_HT_CUPO) {
+        nooki_ht_conexion* c = &r->oyente->conexiones[r->indice_conexion];
+        c->ocupada = 0;
+        if (cerrar) {
+            nooki_ht_cerrar_socket(c->s);
+            c->s = NOOKI_HT_INVALIDO;
+            free(c->datos);
+            c->datos = NULL;
+            c->largo = 0;
+            c->capacidad = 0;
+        }
+    }
+    r->oyente = NULL;
+    r->indice_conexion = -1;
+}
+
+void nooki_ht_responder(long long id, long long estado, const char* cuerpo) {
+    nooki_ht_enviar_respuesta((nooki_ht*)(size_t)id, estado, cuerpo,
+                              "Content-Type: text/plain; charset=utf-8\r\n");
+}
+
+void nooki_ht_responder_con(long long id, long long estado, const char* cuerpo,
+                            const char* cabeceras) {
+    nooki_ht* r = (nooki_ht*)(size_t)id;
+    if (cabeceras == NULL || cabeceras[0] == '\0') {
+        nooki_ht_enviar_respuesta(r, estado, cuerpo,
+                                  "Content-Type: text/plain; charset=utf-8\r\n");
+        return;
+    }
+    nooki_ht_enviar_respuesta(r, estado, cuerpo, cabeceras);
 }
 
 /* --- Consulta --- */

@@ -3,7 +3,24 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.15.0] — 2026-12-17
+
+### Sprint 259 — HTTP: cabeceras por cabecera y keep-alive (2026-12-17)
+
+- **`http.cabecera(&cabeceras, &nombre)`**: el valor de una cabecera, sin distinguir mayúsculas; vacío si no
+  está. Sirve para lo que devuelve `http.cabeceras` (cliente y servidor).
+- **`http.responder_con(peticion, estado, &cuerpo, &cabeceras)`**: contesta con cabeceras propias, por
+  ejemplo `Content-Type: text/html; charset=utf-8`. (`responder` sigue mandando `text/plain`.)
+- **Keep-alive en el servidor**: si el cliente pide `Connection: keep-alive` (o es HTTP/1.1 sin `Connection:
+  close`), la conexión sigue abierta y `http.atender` devuelve la siguiente petición que venga por ella. Se
+  atienden hasta 24 conexiones abiertas; lo que llegue de más se guarda en un búfer. `http.cerrar` las cierra.
+- El cliente HTTP sigue pidiendo una petición por conexión (`Connection: close`).
+- Casos `0160-http-cabeceras` y `0161-http-keep-alive`, limpios en memoria.
+
+**Batería: 138 casos medidos en memoria, 0 bytes.**
+
 ## [1.14.0] — 2026-12-17
+
 
 ### Sprint 258 — Ejemplo 18-gastos y `json.quitar` (2026-12-17)
 

@@ -1,0 +1,52 @@
+// Keep-alive: dos peticiones por la misma conexión TCP, con un socket crudo.
+usar http
+usar hilos
+usar red
+
+// Atiende dos peticiones por la misma conexión y contesta con un cuerpo distinto.
+funcion atender_dos(servidor: entero) -> vacio {
+    variable i = 0
+    mientras (i < 2) {
+        variable peticion = http.atender(servidor)
+        si (peticion == 0) {
+            romper
+        }
+        variable cuerpo = "uno\n" + ""
+        si (i == 1) {
+            cuerpo = "dos\n" + ""
+        }
+        variable propias = "Content-Type: text/plain; charset=utf-8\r\n" + ""
+        http.responder_con(peticion, 200, &cuerpo, &propias)
+        http.liberar(peticion)
+        i = i + 1
+    }
+}
+
+// Una petición HTTP que pide keep-alive (el texto se mueve al enviarlo).
+funcion pedir_pagina() -> texto {
+    retornar "GET / HTTP/1.1\r\nHost: nooki\r\nConnection: keep-alive\r\n\r\n" + ""
+}
+
+// Lee una respuesta: cabeceras línea a línea y la línea del cuerpo.
+funcion leer_respuesta(conexion: entero) -> texto {
+    variable linea = red.recibir(conexion)
+    mientras (linea.largo() > 0) {
+        linea = red.recibir(conexion)
+    }
+    retornar red.recibir(conexion)
+}
+
+funcion principal() -> entero {
+    variable servidor = http.escuchar(0)
+    variable puerto = http.puerto(servidor)
+    variable hilo = hilos.crear_con(funcion(n: entero) -> vacio => atender_dos(n), servidor)
+    variable conexion = red.conectar("127.0.0.1", puerto)
+    red.enviar(conexion, pedir_pagina())
+    imprimir(leer_respuesta(conexion))
+    red.enviar(conexion, pedir_pagina())
+    imprimir(leer_respuesta(conexion))
+    hilos.unir(hilo)
+    red.cerrar(conexion)
+    http.cerrar(servidor)
+    retornar 0
+}

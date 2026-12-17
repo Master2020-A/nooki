@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.14
+# Especificación del lenguaje NOOKI v1.15
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30) y la v1.14 (§31) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31) y la v1.15 (§32) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2266,3 +2266,29 @@ json.quitar(doc, "items", 1)    // quita el 20; verdadero
 - `json.quitar(doc, ruta, indice) -> booleano`: quita el elemento `indice` de la lista (o el miembro
   `indice` del objeto) que hay en `ruta`, y suelta el nodo. La ruta vacía es el documento.
 - Devuelve verdadero si lo quitó; falso si la ruta no existe o el índice está fuera de rango.
+
+## 32. Ampliación de la v1.15 — NORMATIVO
+
+### 32.1 Cabeceras por cabecera
+
+```nooki
+variable valor = http.cabecera(&cabeceras, "content-type")
+```
+
+- `http.cabecera(cabeceras, nombre) -> texto` devuelve el valor de la cabecera `nombre`, sin distinguir
+  mayúsculas, y `""` si no está. `cabeceras` es el texto que dan `http.cabeceras` (servidor) o la variante
+  `Respuesta(..., cabeceras)`.
+- `http.responder_con(peticion, estado, cuerpo, cabeceras) -> vacio` contesta con esas cabeceras propias
+  (sin `Content-Length` ni `Connection`, que los pone el servidor). `http.responder` mantiene
+  `Content-Type: text/plain; charset=utf-8`.
+
+### 32.2 Keep-alive
+
+- Si la petición pide `Connection: keep-alive`, o es HTTP/1.1 sin `Connection: close`, la respuesta lleva
+  `Connection: keep-alive` y la conexión sigue abierta: `http.atender` devuelve la siguiente petición que
+  llegue por ella. Con `Connection: close` o HTTP/1.0 sin keep-alive, la respuesta lo dice y la conexión se
+  cierra.
+- El servidor guarda hasta 24 conexiones abiertas y un búfer por conexión para lo que llegue de más
+  (peticiones encadenadas). Sin cupo, una conexión nueva se rechaza al cerrarla.
+- `http.atender` no devuelve otra petición de una conexión mientras la anterior siga sin responder.
+- El cliente (`http.pedir`/`http.traer`) sigue pidiendo una petición por conexión (`Connection: close`).

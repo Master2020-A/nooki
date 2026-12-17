@@ -1853,7 +1853,10 @@ publico funcion recibir(conexion: entero) -> texto {
         return R"(// Biblioteca estándar: HTTP sobre TCP.
 //
 // Cliente: `traer` (GET) y `pedir` devuelven una `respuesta_http`. Servidor:
-// `escuchar`, `atender` una petición, `responder` y `cerrar`.
+// `escuchar`, `atender` una petición, `responder` (o `responder_con` para dar
+// cabeceras) y `cerrar`. Las cabeceras se leen con `cabecera`.
+// Una conexión puede traer varias peticiones: si el cliente pide `keep-alive`
+// (o es HTTP/1.1 sin `Connection: close`), la conexión sigue abierta.
 publico enumeracion respuesta_http {
     Respuesta(estado: entero, cuerpo: texto, cabeceras: texto)
     Fallo(motivo: texto)
@@ -1870,6 +1873,8 @@ externo funcion nooki_ht_servidor(puerto: entero) -> entero
 externo funcion nooki_ht_puerto(servidor: entero) -> entero
 externo funcion nooki_ht_atender(servidor: entero) -> entero
 externo funcion nooki_ht_responder(peticion: entero, estado: entero, cuerpo: texto) -> vacio
+externo funcion nooki_ht_responder_con(peticion: entero, estado: entero, cuerpo: texto, cabeceras: texto) -> vacio
+externo funcion nooki_ht_cabecera(cabeceras: texto, nombre: texto) -> texto
 externo funcion nooki_ht_cerrar(servidor: entero) -> vacio
 
 publico funcion pedir(metodo: &texto, url: &texto, cuerpo: &texto, cabeceras: &texto) -> respuesta_http {
@@ -1929,6 +1934,16 @@ publico funcion liberar(peticion: entero) -> vacio {
 
 publico funcion cerrar(servidor: entero) -> vacio {
     nooki_ht_cerrar(servidor)
+}
+
+// El valor de una cabecera, sin distinguir mayusculas; "" si no esta.
+publico funcion cabecera(cabeceras: &texto, nombre: &texto) -> texto {
+    retornar nooki_ht_cabecera(*cabeceras, *nombre)
+}
+
+// Responde con cabeceras propias, como "Content-Type: text/html; charset=utf-8".
+publico funcion responder_con(peticion: entero, estado: entero, contenido: &texto, cabeceras: &texto) -> vacio {
+    nooki_ht_responder_con(peticion, estado, *contenido, *cabeceras)
 }
 )";
     }

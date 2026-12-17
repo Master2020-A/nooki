@@ -1,0 +1,44 @@
+// Cabeceras por cabecera: se leen del cliente y se mandan con `responder_con`.
+usar http
+usar hilos
+usar textos
+
+funcion atender_uno(servidor: entero) -> vacio {
+    variable peticion = http.atender(servidor)
+    si (peticion == 0) {
+        retornar
+    }
+    variable cabeceras = http.cabeceras(peticion)
+    variable eco = http.cabecera(&cabeceras, "X-Prueba")
+    variable respuesta = "eco: " + eco + ""
+    variable propias = "Content-Type: text/html; charset=utf-8\r\nX-Respuesta: si\r\n" + ""
+    http.responder_con(peticion, 200, &respuesta, &propias)
+    http.liberar(peticion)
+}
+
+funcion principal() -> entero {
+    variable servidor = http.escuchar(0)
+    variable puerto = http.puerto(servidor)
+    variable hilo = hilos.crear_con(funcion(n: entero) -> vacio => atender_uno(n), servidor)
+    variable url = "http://127.0.0.1:" + textos.de_entero(puerto) + "/"
+    variable metodo = "GET" + ""
+    variable sin_cuerpo = "" + ""
+    variable extra = "X-Prueba: hola\r\n" + ""
+    variable r = http.pedir(&metodo, &url, &sin_cuerpo, &extra)
+    coincide (r) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir(estado)
+            imprimir(cuerpo)
+            imprimir(http.cabecera(&cabeceras, "content-type"))
+            imprimir(http.cabecera(&cabeceras, "X-Respuesta"))
+            variable falta = http.cabecera(&cabeceras, "X-No-Existe")
+            imprimir(falta.largo())
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo: " + motivo)
+        }
+    }
+    hilos.unir(hilo)
+    http.cerrar(servidor)
+    retornar 0
+}
