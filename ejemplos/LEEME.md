@@ -33,6 +33,7 @@ Para dejarlo fijo, añade esa carpeta al `PATH` de tu sistema.
 | `07-formulario` | campo de texto editable |
 | **`08-red`** | **una red neuronal que aprende un círculo** |
 | `17-servidor` | aplicación completa: API de tareas con HTTP, JSON y persistencia |
+| `18-gastos` | aplicación completa: CLI de gastos con JSON y persistencia |
 
 ### 17 — Servidor de tareas
 
@@ -47,6 +48,20 @@ $ curl http://127.0.0.1:8080/tareas
 Sin argumentos hace una prueba de extremo a extremo: servidor en un hilo, un POST y un GET.
 Usa `http`, `hilos`, `json`, `archivo`, `argumentos` y `textos`.
 
+
+### 18 — Gastos
+
+Un CLI que guarda una lista de gastos en `gastos.json`: `agregar`, `listar`, `total`, `borrar` y
+`limpiar`. La lógica de datos (cargar, guardar, crear un gasto) está separada de las órdenes.
+
+```bash
+$ nooki ejecutar ejemplos/18-gastos/principal.oki agregar 12,5 "cafe"
+$ nooki ejecutar ejemplos/18-gastos/principal.oki listar
+$ nooki ejecutar ejemplos/18-gastos/principal.oki total
+```
+
+Sin argumentos hace una prueba de extremo a extremo sobre la lista (la deja vacía): es determinista.
+Usa `archivo`, `json`, `argumentos` y `textos`.
 
 ### 01 — Hola
 

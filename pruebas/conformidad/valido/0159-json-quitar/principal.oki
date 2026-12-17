@@ -1,0 +1,16 @@
+// `json.quitar`: de una lista o de un objeto, por su posicion.
+usar json
+
+funcion principal() -> entero {
+    variable texto_json = "{\"items\":[10,20,30],\"a\":1,\"b\":2}" + ""
+    variable doc = json.analizar(&texto_json)
+    imprimir(json.largo(doc, "items"))
+    variable quitado = json.quitar(doc, "items", 1)
+    imprimir(quitado)
+    imprimir(json.largo(doc, "items"))
+    imprimir(json.quitar(doc, "", 0))
+    imprimir(json.quitar(doc, "items", 9))
+    imprimir(json.escribir(doc))
+    json.liberar(doc)
+    retornar 0
+}

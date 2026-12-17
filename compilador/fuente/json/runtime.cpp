@@ -664,6 +664,26 @@ void nooki_js_poner(long long id, const char* clave, long long hijo) {
     }
 }
 
+/* Quita el hijo en esa posición (lista o miembro de objeto) y lo suelta. */
+int nooki_js_quitar(long long id, long long indice) {
+    nooki_js_nodo* nodo = (nooki_js_nodo*)(size_t)id;
+    if (nodo == NULL || indice < 0 || indice >= nodo->cuantos) {
+        return 0;
+    }
+    nooki_js_soltar(nodo->hijos[indice]);
+    if (nodo->claves != NULL) {
+        free(nodo->claves[indice]);
+    }
+    for (long long i = indice + 1; i < nodo->cuantos; ++i) {
+        nodo->hijos[i - 1] = nodo->hijos[i];
+        if (nodo->claves != NULL) {
+            nodo->claves[i - 1] = nodo->claves[i];
+        }
+    }
+    nodo->cuantos = nodo->cuantos - 1;
+    return 1;
+}
+
 void nooki_js_anadir(long long id, long long hijo) {
     nooki_js_nodo* lista = (nooki_js_nodo*)(size_t)id;
     nooki_js_nodo* nodo = (nooki_js_nodo*)(size_t)hijo;

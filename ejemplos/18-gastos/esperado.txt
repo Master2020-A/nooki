@@ -1,0 +1,10 @@
+agregado: 12,5 cafe
+agregado: 3,25 pan
+0. cafe - 12,5
+1. pan - 3,25
+total: 15,75
+borrado: cafe
+0. pan - 3,25
+total: 3,25
+lista vacia
+(sin gastos)

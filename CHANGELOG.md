@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.14.0] — 2026-12-17
+
+### Sprint 258 — Ejemplo 18-gastos y `json.quitar` (2026-12-17)
+
+Un CLI completo con persistencia JSON: `agregar`, `listar`, `total`, `borrar` y `limpiar` sobre
+`gastos.json`. Sin argumentos hace una prueba de extremo a extremo determinista.
+
+- **`json.quitar(doc, ruta, indice)`**: quita el elemento (o el miembro) en esa posición de una lista o un
+  objeto y suelta el nodo. Añadido al runtime (`nooki_js_quitar`) y al módulo.
+- Caso `0159-json-quitar` y ejemplo `ejemplos/18-gastos`.
+
+**Batería: 136 casos medidos en memoria, 0 bytes.**
+
 ## [1.13.0] — 2026-12-16
+
 
 ### Sprint 257 — Constructores con parámetros, constantes de módulo y el diagnóstico del opcional (2026-12-16)
 

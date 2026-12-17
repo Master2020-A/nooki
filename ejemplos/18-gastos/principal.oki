@@ -1,0 +1,185 @@
+// Gastos: un CLI que guarda una lista de gastos en un archivo JSON.
+//
+//   nooki ejecutar ejemplos/18-gastos/principal.oki agregar 12,5 "cafe"
+//   nooki ejecutar ejemplos/18-gastos/principal.oki listar
+//   nooki ejecutar ejemplos/18-gastos/principal.oki total
+//   nooki ejecutar ejemplos/18-gastos/principal.oki borrar 0
+//   nooki ejecutar ejemplos/18-gastos/principal.oki limpiar
+//
+// Sin argumentos hace una prueba de extremo a extremo sobre la lista (la deja
+// vacia): es determinista.
+//
+// El estado vive en `gastos.json`, un arreglo de objetos:
+//   [{"monto":12.5,"descripcion":"cafe"}]
+usar archivo
+usar json
+usar argumentos
+usar textos
+
+constante RUTA = "ejemplos/18-gastos/gastos.json"
+
+// --- Datos ---
+
+// Devuelve el documento con los gastos. Si el archivo no existe o no es JSON
+// valido, empieza con una lista vacia: no es un error.
+funcion cargar(ruta: &texto) -> entero {
+    variable leido = archivo.leer(ruta)
+    coincide (leido) {
+        caso Bien(dentro) => {
+            variable doc = json.analizar(&dentro)
+            si (doc != 0) {
+                retornar doc
+            }
+        }
+        caso Mal(motivo) => {
+        }
+    }
+    retornar json.lista()
+}
+
+funcion guardar(ruta: &texto, documento: entero) -> vacio {
+    variable contenido = json.escribir(documento)
+    variable escrito = archivo.escribir(ruta, &contenido)
+}
+
+// Un gasto como objeto JSON.
+funcion nuevo_gasto(monto: flotante, descripcion: &texto) -> entero {
+    variable objeto = json.objeto()
+    json.poner(objeto, "monto", json.de_flotante(monto))
+    json.poner(objeto, "descripcion", json.de_texto(descripcion))
+    retornar objeto
+}
+
+// --- Ordenes ---
+
+funcion agregar(ruta: &texto, monto_texto: &texto, descripcion: &texto) -> entero {
+    variable desc = *descripcion
+    variable monto = (*monto_texto).a_flotante()
+    variable documento = cargar(ruta)
+    json.anadir(documento, nuevo_gasto(monto, &desc))
+    guardar(ruta, documento)
+    json.liberar(documento)
+    imprimir("agregado: " + textos.de_flotante(monto) + " " + desc)
+    retornar 0
+}
+
+funcion listar(ruta: &texto) -> entero {
+    variable documento = cargar(ruta)
+    variable cuantos = json.largo(documento, "")
+    si (cuantos == 0) {
+        imprimir("(sin gastos)")
+        json.liberar(documento)
+        retornar 0
+    }
+    variable i = 0
+    mientras (i < cuantos) {
+        variable uno = json.elemento(documento, "", i)
+        variable monto = json.como_flotante(uno, "monto")
+        variable descripcion = json.como_texto(uno, "descripcion")
+        imprimir(textos.de_entero(i) + ". " + descripcion + " - " + textos.de_flotante(monto))
+        i = i + 1
+    }
+    json.liberar(documento)
+    retornar 0
+}
+
+funcion total(ruta: &texto) -> entero {
+    variable documento = cargar(ruta)
+    variable cuantos = json.largo(documento, "")
+    variable suma = 0.0
+    variable i = 0
+    mientras (i < cuantos) {
+        variable uno = json.elemento(documento, "", i)
+        suma = suma + json.como_flotante(uno, "monto")
+        i = i + 1
+    }
+    json.liberar(documento)
+    imprimir("total: " + textos.de_flotante(suma))
+    retornar 0
+}
+
+funcion borrar(ruta: &texto, indice: entero) -> entero {
+    variable documento = cargar(ruta)
+    variable cuantos = json.largo(documento, "")
+    si (indice < 0 || indice >= cuantos) {
+        json.liberar(documento)
+        imprimir("no existe el gasto " + textos.de_entero(indice))
+        retornar 1
+    }
+    variable uno = json.elemento(documento, "", indice)
+    variable descripcion = json.como_texto(uno, "descripcion")
+    variable quitado = json.quitar(documento, "", indice)
+    guardar(ruta, documento)
+    json.liberar(documento)
+    imprimir("borrado: " + descripcion)
+    retornar 0
+}
+
+funcion limpiar(ruta: &texto) -> entero {
+    variable vacia = json.lista()
+    guardar(ruta, vacia)
+    json.liberar(vacia)
+    imprimir("lista vacia")
+    retornar 0
+}
+
+// --- Prueba de extremo a extremo ---
+
+funcion probar() -> entero {
+    variable ruta = RUTA
+    variable poca = "[]" + ""
+    variable escrito = archivo.escribir(&ruta, &poca)
+
+    variable cafe = "cafe" + ""
+    variable pan = "pan" + ""
+    variable precio_cafe = "12,5" + ""
+    variable precio_pan = "3,25" + ""
+
+    variable uno = agregar(&ruta, &precio_cafe, &cafe)
+    variable dos = agregar(&ruta, &precio_pan, &pan)
+    listar(&ruta)
+    total(&ruta)
+    variable fuera = borrar(&ruta, 0)
+    listar(&ruta)
+    total(&ruta)
+    limpiar(&ruta)
+    listar(&ruta)
+    retornar 0
+}
+
+funcion principal() -> entero {
+    variable ruta = RUTA
+    variable cuantos_argumentos = argumentos.cantidad()
+    si (cuantos_argumentos < 2) {
+        retornar probar()
+    }
+    variable orden = argumentos.de(1)
+    si (orden == "agregar") {
+        si (cuantos_argumentos < 4) {
+            imprimir("uso: agregar <monto> <descripcion>")
+            retornar 1
+        }
+        variable monto = argumentos.de(2)
+        variable descripcion = argumentos.de(3)
+        retornar agregar(&ruta, &monto, &descripcion)
+    }
+    si (orden == "listar") {
+        retornar listar(&ruta)
+    }
+    si (orden == "total") {
+        retornar total(&ruta)
+    }
+    si (orden == "borrar") {
+        si (cuantos_argumentos < 3) {
+            imprimir("uso: borrar <indice>")
+            retornar 1
+        }
+        variable indice = argumentos.de(2).a_entero()
+        retornar borrar(&ruta, indice)
+    }
+    si (orden == "limpiar") {
+        retornar limpiar(&ruta)
+    }
+    imprimir("orden desconocida: " + orden)
+    retornar 1
+}

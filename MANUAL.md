@@ -2740,6 +2740,7 @@ funcion principal() -> entero {
 | `json.como_texto`, `como_entero`, `como_flotante`, `como_booleano` | el valor |
 | `json.largo(doc, ruta)` | elementos de una lista u objeto |
 | `json.escribir(doc)` / `json.bonito(doc)` | a texto |
+| `json.quitar(doc, ruta, i)` | quita el elemento (o miembro) `i`; verdadero si lo quitó |
 | `json.liberar(doc)` | suelta el documento |
 
 Para construir: `json.objeto()`, `json.lista()`, `json.de_texto`/`de_entero`/`de_flotante`/`de_booleano`/`de_nulo`,

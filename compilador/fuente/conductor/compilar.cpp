@@ -1959,6 +1959,7 @@ externo funcion nooki_js_de_booleano(valor: booleano) -> entero
 externo funcion nooki_js_de_nulo() -> entero
 externo funcion nooki_js_poner(id: entero, clave: texto, hijo: entero) -> vacio
 externo funcion nooki_js_anadir(id: entero, hijo: entero) -> vacio
+externo funcion nooki_js_quitar(id: entero, indice: entero) -> booleano
 
 publico funcion analizar(datos: &texto) -> entero {
     retornar nooki_js_analizar(*datos)
@@ -2089,6 +2090,15 @@ publico funcion poner(destino: entero, clave: &texto, hijo: entero) -> vacio {
 
 publico funcion anadir(destino: entero, hijo: entero) -> vacio {
     nooki_js_anadir(destino, hijo)
+}
+
+// Quita el elemento (o el miembro) en esa posición. Verdadero si lo quitó.
+publico funcion quitar(doc: entero, ruta: &texto, indice: entero) -> booleano {
+    variable nodo = nooki_js_resolver(doc, *ruta)
+    si (nodo == 0) {
+        retornar falso
+    }
+    retornar nooki_js_quitar(nodo, indice)
 }
 )";
     }

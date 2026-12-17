@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.13
+# Especificación del lenguaje NOOKI v1.14
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29) y la v1.13 (§30) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30) y la v1.14 (§31) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2252,3 +2252,17 @@ constantes privadas no se ven.
 | Código | Significado |
 |---|---|
 | `NOK3014` | Acceso a un campo o método de un opcional; hay que usar `?.` |
+
+## 31. Ampliación de la v1.14 — NORMATIVO
+
+### 31.1 `json.quitar`
+
+```nooki
+variable texto_json = "{\"items\":[10,20,30]}" + ""
+variable doc = json.analizar(&texto_json)
+json.quitar(doc, "items", 1)    // quita el 20; verdadero
+```
+
+- `json.quitar(doc, ruta, indice) -> booleano`: quita el elemento `indice` de la lista (o el miembro
+  `indice` del objeto) que hay en `ruta`, y suelta el nodo. La ruta vacía es el documento.
+- Devuelve verdadero si lo quitó; falso si la ruta no existe o el índice está fuera de rango.
