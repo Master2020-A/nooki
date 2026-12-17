@@ -84,6 +84,13 @@ public:
             const std::string_view anterior = estructura_actual_;
             estructura_actual_ = definicion.nombre;
             for (const Funcion& metodo : definicion.metodos) {
+                if (metodo.nombre == "destructor" && !metodo.parametros.empty()) {
+                    error(diagnostico::codigos::ARIDAD_INCORRECTA, metodo.span)
+                        .parametro("funcion", "destructor")
+                        .parametro("esperados", "0")
+                        .parametro("dados", std::to_string(metodo.parametros.size()))
+                        .ayuda("un destructor no lleva parámetros");
+                }
                 revisar_funcion(metodo);
             }
             estructura_actual_ = anterior;
@@ -129,6 +136,8 @@ private:
         std::set<std::string> prestables;
         std::set<std::string> referencias;
         std::set<std::string> compuestos;
+        // Nombres con tipo opcional `T?`: `x.campo` sobre ellos es error.
+        std::set<std::string> opcionales;
         std::set<std::string> vectores_texto;
         std::set<std::string> vectores_flotante;
         std::set<std::string> mapas_flotante;
@@ -606,6 +615,39 @@ private:
         return {};
     }
 
+    /// ¿La expresión tiene un tipo opcional `T?`? Para el diagnóstico de `x.campo`.
+    bool expresion_es_opcional(const Expresion& expresion) {
+        for (auto it = ambitos_.rbegin(); it != ambitos_.rend(); ++it) {
+            if (expresion.tipo == TipoExpresion::Identificador &&
+                it->opcionales.count(std::string(expresion.lexema)) != 0) {
+                return true;
+            }
+        }
+        if (expresion.tipo == TipoExpresion::MiembroOpcional) {
+            return true;
+        }
+        if (expresion.tipo == TipoExpresion::Llamada && expresion.izquierda != nullptr) {
+            if (expresion.izquierda->tipo == TipoExpresion::Identificador) {
+                const sintactico::Funcion* funcion = buscar_funcion(expresion.izquierda->lexema);
+                return funcion != nullptr && !funcion->tipo_retorno.empty() &&
+                       funcion->tipo_retorno.back() == '?';
+            }
+            if (expresion.izquierda->tipo == TipoExpresion::Miembro &&
+                expresion.izquierda->izquierda != nullptr &&
+                expresion.izquierda->izquierda->tipo == TipoExpresion::Identificador) {
+                const auto modulo =
+                    modulos_.find(modulo_de(expresion.izquierda->izquierda->lexema));
+                if (modulo != modulos_.end()) {
+                    const auto funcion = modulo->second.find(expresion.izquierda->anotacion);
+                    return funcion != modulo->second.end() &&
+                           !funcion->second->tipo_retorno.empty() &&
+                           funcion->second->tipo_retorno.back() == '?';
+                }
+            }
+        }
+        return false;
+    }
+
     const sintactico::DefinicionTipo* tipo_por_nombre(std::string_view nombre) const {
         const auto encontrada = tipos_.find(std::string(nombre));
         return encontrada == tipos_.end() ? nullptr : encontrada->second;
@@ -732,6 +774,10 @@ private:
                 continue;
             }
             for (const sintactico::Funcion& metodo : definicion.metodos) {
+                // Constructor y destructor no se sobrescriben: cada clase tiene los suyos.
+                if (metodo.nombre == "constructor" || metodo.nombre == "destructor") {
+                    continue;
+                }
                 const sintactico::Funcion* heredado =
                     metodo_en_jerarquia(*padre->second, metodo.nombre);
                 if (heredado == nullptr) {
@@ -770,6 +816,9 @@ private:
             }
             declarar(parametro.nombre, tipo,
                      estructura != nullptr ? parametro.tipo : std::string_view{});
+            if (!parametro.tipo.empty() && parametro.tipo.back() == '?') {
+                ambitos_.back().opcionales.insert(std::string(parametro.nombre));
+            }
             if (es_prestamo(parametro.tipo)) {
                 registrar_prestamo(parametro.nombre, parametro.tipo.rfind("&mutable", 0) == 0);
             }
@@ -916,6 +965,10 @@ private:
             // El tipo que se escribe tiene que existir. Sin esto, `variable n:
             // natural = 1` se aceptaba y acababa siendo un `entero` en C.
             revisar_tipo_declarado(sentencia.tipo_declarado, sentencia.span);
+            if ((!sentencia.tipo_declarado.empty() && sentencia.tipo_declarado.back() == '?') ||
+                expresion_es_opcional(*sentencia.expresion)) {
+                ambitos_.back().opcionales.insert(std::string(sentencia.nombre));
+            }
             if (sentencia.tipo_declarado.rfind("funcion(", 0) == 0 ||
                 sentencia.tipo_declarado.rfind("cierre(", 0) == 0) {
                 ambitos_.back().funciones[std::string(sentencia.nombre)] =
@@ -1861,6 +1914,12 @@ private:
 
         if (expresion.izquierda->tipo == TipoExpresion::Miembro) {
             const Expresion& acceso = *expresion.izquierda;
+            if (acceso.izquierda && expresion_es_opcional(*acceso.izquierda)) {
+                error(diagnostico::codigos::ACCESO_A_OPCIONAL, expresion.span)
+                    .parametro("nombre", acceso.anotacion)
+                    .ayuda("p?.funcion() da el opcional del resultado");
+                return Tipo::Desconocido;
+            }
             if (acceso.izquierda && acceso.izquierda->tipo == TipoExpresion::Identificador) {
                 // Una variable local con el nombre del módulo tiene prioridad.
                 const auto modulo = declarada(acceso.izquierda->lexema)
@@ -1886,6 +1945,26 @@ private:
                 }
             }
             return tipo_llamada_metodo(expresion);
+        }
+
+        // `super(args)`: llamada al constructor de la clase base.
+        if (expresion.izquierda->tipo == TipoExpresion::Super) {
+            const sintactico::DefinicionTipo* actual = tipo_por_nombre(estructura_actual_);
+            const sintactico::DefinicionTipo* base = actual != nullptr ? base_de(*actual) : nullptr;
+            if (base == nullptr) {
+                error(diagnostico::codigos::FUNCION_NO_DECLARADA, expresion.span)
+                    .parametro("nombre", "super")
+                    .ayuda("«super(...)» solo existe en una clase con base");
+                return Tipo::Desconocido;
+            }
+            const sintactico::Funcion* constructor = metodo_de(*base, "constructor");
+            if (constructor == nullptr) {
+                error(diagnostico::codigos::FUNCION_NO_DECLARADA, expresion.span)
+                    .parametro("nombre", "constructor de " + std::string(base->nombre));
+                return Tipo::Desconocido;
+            }
+            return comprobar_argumentos(*constructor, expresion,
+                                        "super(" + std::string(base->nombre) + ")");
         }
 
         if (expresion.izquierda->tipo != TipoExpresion::Identificador) {
@@ -2373,6 +2452,14 @@ private:
             return Tipo::Desconocido;
         }
 
+        // `x.campo` con `x: T?`: hay que usar `x?.campo`.
+        if (expresion_es_opcional(*expresion.izquierda)) {
+            error(diagnostico::codigos::ACCESO_A_OPCIONAL, expresion.span)
+                .parametro("nombre", expresion.anotacion)
+                .ayuda("p?.campo da el opcional del campo");
+            return Tipo::Desconocido;
+        }
+
         // ¿Es una variante de enumeración? `color.rojo`.
         if (expresion.izquierda->tipo == TipoExpresion::Identificador) {
             const auto enumeracion = enumeraciones_.find(std::string(expresion.izquierda->lexema));
@@ -2470,6 +2557,35 @@ private:
         }
 
         const sintactico::DefinicionTipo& definicion = *encontrado->second;
+
+        // El constructor de la clase (el más derivado que lo defina).
+        const sintactico::Funcion* constructor = nullptr;
+        for (const sintactico::DefinicionTipo* actual = &definicion; actual != nullptr;
+             actual = base_de(*actual)) {
+            constructor = metodo_de(*actual, "constructor");
+            if (constructor != nullptr) {
+                break;
+            }
+        }
+        if (expresion.por_constructor) {
+            // `nuevo Clase(args)`: los argumentos van al constructor.
+            if (constructor == nullptr) {
+                error(diagnostico::codigos::FUNCION_NO_DECLARADA, expresion.span)
+                    .parametro("nombre", "constructor de " + std::string(definicion.nombre))
+                    .ayuda("declare «constructor(...)» o use «nuevo Clase { campos }»");
+                return Tipo::Desconocido;
+            }
+            return comprobar_argumentos(*constructor, expresion,
+                                        "constructor de " + std::string(definicion.nombre));
+        }
+        if (constructor != nullptr && !constructor->parametros.empty()) {
+            error(diagnostico::codigos::ARIDAD_INCORRECTA, expresion.span)
+                .parametro("funcion", "constructor de " + std::string(definicion.nombre))
+                .parametro("esperados", std::to_string(constructor->parametros.size()))
+                .parametro("dados", "0")
+                .ayuda("use «nuevo " + std::string(definicion.nombre) + "(...)»");
+            return Tipo::Desconocido;
+        }
 
         const std::vector<const sintactico::Campo*> todos = campos_con_heredados(definicion);
 

@@ -1180,9 +1180,41 @@ funcion principal() -> entero {
 }
 ```
 
-El **constructor** corre al crear el objeto (después de los campos de `nuevo ... { ... }`) y el
-**destructor** al liberarlo, con los campos todavía vivos. Los dos se buscan en la jerarquía y, por
-ahora, se declaran **sin parámetros**. En su cuerpo los campos se tocan con `este.campo`.
+El **constructor** corre al crear el objeto (después de los campos de `nuevo ... { ... }`, si el
+constructor no lleva parámetros) y el **destructor** al liberarlo, con los campos todavía vivos. Los dos
+se buscan en la jerarquía y el destructor no lleva parámetros. En su cuerpo los campos se tocan con
+`este.campo`.
+
+Con **parámetros**, el objeto se crea con la forma `nuevo Clase(args)` y la clase base se inicializa con
+`super(...)`:
+
+```nooki
+clase animal {
+    publico nombre: texto
+
+    constructor(nombre: texto) {
+        este.nombre = nombre
+    }
+}
+
+clase perro hereda animal {
+    publico raza: texto
+
+    constructor(nombre: texto, raza: texto) {
+        super(nombre)
+        este.raza = raza
+    }
+}
+
+funcion principal() -> entero {
+    variable p = nuevo perro("Rex", "labrador")
+    imprimir(p.nombre)     // Rex
+    retornar 0
+}
+```
+
+Un constructor no se sobrescribe (cada clase tiene el suyo); si se usa `nuevo Clase { ... }` con una clase
+cuyo constructor lleva parámetros, el error lo dice y sugiere `nuevo Clase(...)`.
 
 ### Herencia
 
@@ -1609,7 +1641,8 @@ funcion principal() -> entero {
 }
 ```
 
-Los opcionales funcionan con los tipos primitivos, con las **estructuras** y con las **clases**. Un opcional de
+Los opcionales funcionan con los tipos primitivos, con las **estructuras** y con las **clases**. Un
+acceso plano `p.campo` sobre un opcional es el error `NOK3014`: hay que escribirlo con `p?.campo`. Un opcional de
 clase guarda el puntero (o `nulo`), se libera al salir de su ámbito y se accede a un campo con `?.`:
 
 ```nooki
@@ -1845,7 +1878,8 @@ funcion principal() -> entero {
 }
 ```
 
-`exportar` es `publico`: lo que se marca así se ve desde otros módulos.
+`exportar` es `publico`: lo que se marca así se ve desde otros módulos. Una `constante` marcada
+`publico` en un módulo se ve sin calificar en el archivo que lo importa (las privadas no).
 
 ```nooki
 exportar funcion doble(n: entero) -> entero {

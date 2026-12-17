@@ -17,7 +17,7 @@ struct EntradaMensaje {
 
 // Los mensajes viven aquí y en ningún otro sitio: cambiar una redacción es cambiar
 // una línea, y traducir es rellenar la tercera columna.
-constexpr std::array<EntradaMensaje, 47> MENSAJES{{
+constexpr std::array<EntradaMensaje, 48> MENSAJES{{
     {codigos::ARCHIVO_NO_ENCONTRADO, "no se pudo leer el archivo «{archivo}»",
      "cannot read file “{archivo}”"},
 
@@ -99,6 +99,8 @@ constexpr std::array<EntradaMensaje, 47> MENSAJES{{
     {codigos::PUNTERO_FUERA_DE_INSEGURO,
      "los punteros solo se usan dentro de un bloque «inseguro { }»",
      "pointers are only used inside an “inseguro { }” block"},
+    {codigos::ACCESO_A_OPCIONAL, "no se puede leer «{nombre}» de un opcional: use «?.»",
+     "cannot read “{nombre}” from an optional: use “?.”"},
 
     {codigos::METODO_DE_RASGO_FALTANTE,
      "a «{tipo}» le falta «{metodo}», que exige el rasgo «{rasgo}»",

@@ -1446,7 +1446,31 @@ ExpresionPtr Parser::prefijo() {
                     }
                     return nodo;
                 }
-                error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«{»");
+                if (actual().lexema == "(") {
+                    // `nuevo Clase(args)`: la construcción llama al constructor.
+                    auto nodo = std::make_unique<Expresion>();
+                    nodo->tipo = TipoExpresion::Construccion;
+                    nodo->anotacion = std::string(tipo);
+                    nodo->monticulo = true;
+                    nodo->por_constructor = true;
+                    nodo->span = token.span;
+                    avanzar();  // "("
+                    while (!actual().es(TipoToken::FinDeArchivo) && actual().lexema != ")") {
+                        ExpresionPtr argumento = expresion(0);
+                        if (!argumento) {
+                            break;
+                        }
+                        nodo->lista.push_back(std::move(argumento));
+                        if (!aceptar_lexema(",")) {
+                            break;
+                        }
+                    }
+                    if (!aceptar_lexema(")")) {
+                        error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«)»");
+                    }
+                    return nodo;
+                }
+                error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«{» o «(»");
                 return nullptr;
             }
             error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "un tipo");

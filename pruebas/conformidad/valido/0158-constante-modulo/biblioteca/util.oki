@@ -1,0 +1,5 @@
+publico constante LIMITE = 10
+
+publico funcion doble(n: entero) -> entero {
+    retornar n * 2
+}

@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.12
+# Especificación del lenguaje NOOKI v1.13
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28) y la v1.12 (§29) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29) y la v1.13 (§30) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2205,6 +2205,50 @@ clase contador {
   construcción.
 - `destructor()` se ejecuta al liberar el objeto, **antes** de soltar sus campos.
 - Ambos se buscan en la jerarquía de la clase (el más derivado que los defina).
-- Ambos se declaran **sin parámetros** en esta versión; un constructor o destructor con parámetros
-  no está soportado.
+- El constructor de la base se llama con `super(...)`; ver §30.1.
+- Por versión v1.13 el constructor admite parámetros y el destructor sigue sin ellos.
 - En el cuerpo se accede a los campos con `este.campo`.
+
+## 30. Ampliación de la v1.13 — NORMATIVO
+
+### 30.1 Constructores con parámetros
+
+```nooki
+clase animal {
+    publico nombre: texto
+
+    constructor(nombre: texto) {
+        este.nombre = nombre
+    }
+}
+
+clase perro hereda animal {
+    publico raza: texto
+
+    constructor(nombre: texto, raza: texto) {
+        super(nombre)
+        este.raza = raza
+    }
+}
+
+variable p = nuevo perro("Rex", "labrador")
+```
+
+- `nuevo Clase(args)` llama al constructor con esos argumentos (aridad y tipos comprobados).
+- `nuevo Clase { campos }` sigue siendo válido cuando la clase no tiene constructor con parámetros; si lo
+  tiene, es error `NOK4003` y se sugiere la forma `nuevo Clase(...)`.
+- `super(args)` llama al constructor de la clase base; `this` se pasa como la base.
+- Un constructor o destructor **no** se sobrescribe ni entra en la tabla virtual. En la jerarquía, el
+  constructor y el destructor que corren son los de la clase más derivada que los defina.
+- El destructor no lleva parámetros (`NOK4003`).
+
+### 30.2 Constantes de módulo
+
+Una `constante` marcada `publico` en un módulo se ve en el archivo que lo importa sin calificar; las
+constantes privadas no se ven.
+
+### 30.3 Código nuevo
+
+| Código | Significado |
+|---|---|
+| `NOK3014` | Acceso a un campo o método de un opcional; hay que usar `?.` |

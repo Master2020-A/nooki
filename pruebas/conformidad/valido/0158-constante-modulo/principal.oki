@@ -1,0 +1,8 @@
+// Una constante `publico` de un modulo se ve sin calificar.
+importar util.{LIMITE, doble}
+
+funcion principal() -> entero {
+    imprimir(LIMITE)
+    imprimir(doble(LIMITE))
+    retornar 0
+}

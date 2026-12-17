@@ -2530,6 +2530,13 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
         enumeracion.modulo = nombre;
         destino.enumeraciones.push_back(std::move(enumeracion));
     }
+    // Las constantes del módulo viajan al programa: una constante `publico` se ve
+    // sin calificar (como los tipos de un módulo).
+    for (sintactico::Constante& constante : sub.constantes) {
+        if (constante.publico) {
+            destino.constantes.push_back(std::move(constante));
+        }
+    }
     return true;
 }
 

@@ -76,6 +76,9 @@ struct Expresion {
     /// La construcción va al montículo (`nuevo persona { ... }`).
     bool monticulo = false;
 
+    /// `nuevo Clase(args)`: los argumentos son del constructor, no campos.
+    bool por_constructor = false;
+
     diagnostico::Span span;
 };
 

@@ -1,0 +1,9 @@
+estructura ficha {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    variable f: ficha? = ficha { nombre: "Ana" + "" }
+    imprimir(f.nombre)
+    retornar 0
+}

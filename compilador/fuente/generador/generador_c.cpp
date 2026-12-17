@@ -3466,6 +3466,10 @@ private:
                     if (metodo.es_estatica) {
                         continue;
                     }
+                    // Constructor y destructor no van en la tabla: no se despachan.
+                    if (metodo.nombre == "constructor" || metodo.nombre == "destructor") {
+                        continue;
+                    }
                     const std::string nombre_metodo(metodo.nombre);
                     if (std::find(virtuales_de_[raiz].begin(), virtuales_de_[raiz].end(),
                                   nombre_metodo) == virtuales_de_[raiz].end()) {
@@ -4452,12 +4456,45 @@ private:
                                 << (dueno == nombre_c ? std::string("objeto")
                                                       : "(" + dueno + "*)objeto")
                                 << ");\n";
-                    } else if (ctor != nullptr) {
-                        no_soportado("un constructor con parámetros");
                     }
                 }
             }
             salida_ << "    return objeto;\n}\n\n";
+            // `nuevo Clase(args)`: reserva el objeto en cero y llama al constructor.
+            {
+                const std::string dueno_ctor = clase_con_metodo(nombre_c, "constructor");
+                if (!dueno_ctor.empty()) {
+                    const sintactico::Funcion* ctor = nullptr;
+                    for (const sintactico::Funcion& candidato : por_c_.at(dueno_ctor)->metodos) {
+                        if (candidato.nombre == "constructor") {
+                            ctor = &candidato;
+                            break;
+                        }
+                    }
+                    if (ctor != nullptr) {
+                        salida_ << "static " << nombre_c << "* " << nombre_c << "_construir(";
+                        for (std::size_t i = 0; i < ctor->parametros.size(); ++i) {
+                            if (i != 0) {
+                                salida_ << ", ";
+                            }
+                            salida_ << tipo_de_parametro_c(ctor->parametros[i].tipo) << ' '
+                                    << ctor->parametros[i].nombre;
+                        }
+                        salida_ << ") {\n";
+                        salida_ << "    " << nombre_c << "* objeto = (" << nombre_c
+                                << "*)calloc(1, sizeof(" << nombre_c << "));\n";
+                        salida_ << "    if (objeto == NULL) {\n        return NULL;\n    }\n";
+                        salida_ << "    " << dueno_ctor << "_constructor("
+                                << (dueno_ctor == nombre_c ? std::string("objeto")
+                                                           : "(" + dueno_ctor + "*)objeto");
+                        for (const auto& parametro : ctor->parametros) {
+                            salida_ << ", " << parametro.nombre;
+                        }
+                        salida_ << ");\n";
+                        salida_ << "    return objeto;\n}\n\n";
+                    }
+                }
+            }
             // El destructor libera los campos con dueño antes de la memoria del
             // objeto. Antes solo hacía `free(objeto)`, así que cada clase con un
             // `texto` dentro lo perdía al morir.
@@ -7030,6 +7067,26 @@ private:
         // `nuevo persona { ... }`: se reserva y se rellenan los campos en orden de
         // declaración, porque la función de reserva recibe todos los valores.
         if (nodo.monticulo) {
+            if (nodo.por_constructor) {
+                // `nuevo Clase(args)`: la construcción llama al constructor.
+                std::string llamada_ctor = tipo + "_construir(";
+                bool primero = true;
+                for (const sintactico::ExpresionPtr& argumento : nodo.lista) {
+                    if (!argumento) {
+                        continue;
+                    }
+                    if (!primero) {
+                        llamada_ctor += ", ";
+                    }
+                    primero = false;
+                    llamada_ctor += expresion(*argumento);
+                }
+                llamada_ctor += ')';
+                if (necesita_tabla(tipo)) {
+                    llamada_ctor = tipo + "_con_tabla(" + llamada_ctor + ")";
+                }
+                return llamada_ctor;
+            }
             std::string salida = tipo + "_nuevo(";
             const auto planos = campos_planos_.find(tipo);
             if (planos != campos_planos_.end()) {
@@ -7362,6 +7419,10 @@ private:
             return "este->" + nodo.anotacion;
         }
         const std::string objeto = tipo_de(*nodo.izquierda);
+        if (objeto.rfind("nooki_opcional_", 0) == 0) {
+            no_soportado("un campo de un opcional: se accede con «?.»");
+            return "0";
+        }
         if (!objeto.empty() && objeto.back() == '*') {
             return expresion(*nodo.izquierda) + "->" + nodo.anotacion;
         }
@@ -7667,6 +7728,27 @@ private:
         if (!nodo.izquierda) {
             no_soportado("una llamada sin destino");
             return "0";
+        }
+
+        // `super(args)` en un constructor: llama al constructor de la clase base.
+        if (nodo.izquierda->tipo == sintactico::TipoExpresion::Super) {
+            const auto base = base_de_.find(estructura_actual_c_);
+            if (base == base_de_.end()) {
+                no_soportado("«super» en una clase sin base");
+                return "0";
+            }
+            const std::string dueno = clase_con_metodo(base->second, "constructor");
+            const std::string dueno_ctor = dueno.empty() ? base->second : dueno;
+            std::string salida = dueno_ctor + "_constructor((" + dueno_ctor + "*)este";
+            for (const sintactico::ExpresionPtr& argumento : nodo.lista) {
+                if (!argumento) {
+                    continue;
+                }
+                salida += ", ";
+                salida += expresion(*argumento);
+            }
+            salida += ')';
+            return salida;
         }
 
         if (nodo.izquierda->tipo == sintactico::TipoExpresion::Miembro) {
@@ -8429,6 +8511,20 @@ private:
     /// `ana` y la ficha apuntando a lo mismo, y liberar las dos reventaba.
     void emitir_movimientos_de_compuesto(const sintactico::Expresion& expresion) {
         if (expresion.tipo == sintactico::TipoExpresion::Construccion) {
+            if (expresion.por_constructor) {
+                // Un argumento con dueño que pasa al constructor se mueve.
+                const std::string tipo = tipo_estructura(expresion.anotacion);
+                const std::string dueno = clase_con_metodo(tipo, "constructor");
+                if (!dueno.empty()) {
+                    for (const sintactico::Funcion& metodo : por_c_.at(dueno)->metodos) {
+                        if (metodo.nombre == "constructor") {
+                            emitir_movimientos(expresion, metodo.parametros);
+                            break;
+                        }
+                    }
+                }
+                return;
+            }
             const auto encontrada = tipo_ptr_.find(std::string(expresion.anotacion));
             if (encontrada != tipo_ptr_.end()) {
                 const sintactico::DefinicionTipo* definicion = encontrada->second;
@@ -8612,7 +8708,8 @@ private:
                 no_soportado("«super» en una clase sin base");
                 return "0";
             }
-            std::string salida = base->second + "_" + std::string(acceso.anotacion) + "(este";
+            std::string salida =
+                base->second + "_" + std::string(acceso.anotacion) + "((" + base->second + "*)este";
             for (const sintactico::ExpresionPtr& argumento : nodo.lista) {
                 if (!argumento) {
                     continue;

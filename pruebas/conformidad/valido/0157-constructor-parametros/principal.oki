@@ -1,0 +1,31 @@
+// Constructor con parámetros: `nuevo Clase(args)`, y `super(...)` en la hija.
+clase animal {
+    publico nombre: texto
+    publico edad: entero
+
+    constructor(nombre: texto, edad: entero) {
+        este.nombre = nombre
+        este.edad = edad
+    }
+}
+
+clase perro hereda animal {
+    publico raza: texto
+
+    constructor(nombre: texto, edad: entero, raza: texto) {
+        super(nombre, edad)
+        este.raza = raza
+    }
+
+    publico funcion hablar() -> texto {
+        retornar "Guau, soy " + este.nombre
+    }
+}
+
+funcion principal() -> entero {
+    variable p = nuevo perro("Rex", 3, "labrador")
+    imprimir(p.hablar())
+    imprimir(p.edad)
+    imprimir(p.raza)
+    retornar 0
+}

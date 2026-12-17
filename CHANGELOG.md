@@ -3,7 +3,51 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.13.0] — 2026-12-16
+
+### Sprint 257 — Constructores con parámetros, constantes de módulo y el diagnóstico del opcional (2026-12-16)
+
+```nooki
+clase animal {
+    publico nombre: texto
+    publico edad: entero
+
+    constructor(nombre: texto, edad: entero) {
+        este.nombre = nombre
+        este.edad = edad
+    }
+}
+
+clase perro hereda animal {
+    publico raza: texto
+
+    constructor(nombre: texto, edad: entero, raza: texto) {
+        super(nombre, edad)
+        este.raza = raza
+    }
+}
+
+variable p = nuevo perro("Rex", 3, "labrador")
+```
+
+- **`constructor(parámetros)`** y **`nuevo Clase(args)`**: la construcción llama al constructor con los
+  argumentos. El `nuevo Clase { campos }` de antes sigue valiendo si el constructor no lleva parámetros.
+- **`super(args)`** dentro del constructor llama al constructor de la base. Un constructor o destructor ya no
+  se toman por sobrescrituras de los de la base, ni entran en la tabla virtual.
+- Los métodos de una clase con base reciben ahora el objeto con su tipo; `super.metodo(...)` castea a la base
+  (GCC rechazaba el paso de `nooki_perro*` a `nooki_animal*`).
+- **Constantes de módulo**: una `publico constante` de un módulo viaja al programa y se ve sin calificar; las
+  privadas no.
+- **Acceso a un opcional**: `p.x` con `p: T?` es ahora el error semántico **`NOK3014`** («no se puede leer
+  «x» de un opcional: use «?.»»), y `p.metodo()` igual. Antes el verificador lo aceptaba y el error salía del
+  compilador de C.
+
+Casos `0157-constructor-parametros`, `0158-constante-modulo` y `0048-opcional-campo`, **limpios en memoria**.
+
+**Batería: 135 casos medidos en memoria, 0 bytes.**
+
 ## [1.12.0] — 2026-12-16
+
 
 ### Sprint 256 — Constructor y destructor (2026-12-16)
 
