@@ -1,0 +1,13 @@
+// Asignar a través de un préstamo mutable de texto reemplaza el texto apuntado.
+funcion poner(destino: &mutable texto) -> vacio {
+    destino = "hola" + ""
+}
+
+funcion principal() -> entero {
+    variable a = "x" + ""
+    poner(&mutable a)
+    imprimir(a)
+    poner(&mutable a)
+    imprimir(a)
+    retornar 0
+}

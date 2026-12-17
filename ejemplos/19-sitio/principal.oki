@@ -1,0 +1,299 @@
+// Sitio: un servidor con páginas HTML escritas a mano (sin plantillas).
+//
+//   nooki ejecutar ejemplos/19-sitio/principal.oki servir 8080
+//   abrir http://127.0.0.1:8080/
+//
+// Rutas:
+//   GET  /            la lista de tareas en HTML, con el formulario
+//   POST /nueva       anade una tarea (formulario: descripcion=...)
+//   GET  /tareas      la misma lista en JSON
+//   GET  /estilo.css  la hoja de estilos
+//
+// Sin argumentos hace una prueba de extremo a extremo: servidor en un hilo, un
+// GET a la pagina, un POST del formulario, la pagina otra vez y el JSON.
+usar http
+usar hilos
+usar json
+usar archivo
+usar argumentos
+usar textos
+
+constante RUTA = "ejemplos/19-sitio/tareas.json"
+
+// --- Datos ---
+
+// Devuelve el documento con las tareas. Si el archivo no existe o no es valido,
+// empieza con una lista vacia: no es un error.
+funcion cargar(ruta: &texto) -> entero {
+    variable leido = archivo.leer(ruta)
+    coincide (leido) {
+        caso Bien(dentro) => {
+            variable doc = json.analizar(&dentro)
+            si (doc != 0) {
+                retornar doc
+            }
+        }
+        caso Mal(motivo) => {
+        }
+    }
+    retornar json.lista()
+}
+
+funcion guardar(ruta: &texto, documento: entero) -> vacio {
+    variable contenido = json.escribir(documento)
+    variable escrito = archivo.escribir(ruta, &contenido)
+}
+
+funcion anadir_tarea(ruta: &texto, descripcion: &texto) -> vacio {
+    variable documento = cargar(ruta)
+    variable tarea = json.objeto()
+    json.poner(tarea, "descripcion", json.de_texto(descripcion))
+    json.poner(tarea, "hecha", json.de_booleano(falso))
+    json.anadir(documento, tarea)
+    guardar(ruta, documento)
+    json.liberar(documento)
+}
+
+// --- HTML ---
+
+// Lo que escribe el usuario se escapa antes de meterlo en la pagina.
+funcion escapar(cadena: &texto) -> texto {
+    variable salida = textos.reemplazar(cadena, "&", "&amp;")
+    salida = textos.reemplazar(&salida, "<", "&lt;")
+    salida = textos.reemplazar(&salida, ">", "&gt;")
+    salida = textos.reemplazar(&salida, "\"", "&quot;")
+    retornar salida
+}
+
+// «si» o «no», para imprimir un booleano junto a una etiqueta.
+funcion si_no(hay: booleano) -> texto {
+    si (hay) {
+        retornar "si"
+    }
+    retornar "no"
+}
+
+// El valor de un campo del formulario ("descripcion=hola+mundo").
+funcion campo(cuerpo: &texto, nombre: &texto) -> texto {
+    variable copia = *cuerpo
+    variable busca = *nombre
+    variable partes = copia.dividir("&")
+    variable i = 0
+    mientras (i < partes.largo()) {
+        variable parte = partes.obtener(i)
+        variable corte = parte.buscar("=")
+        si (corte >= 0) {
+            variable clave = parte.subtexto(0, corte)
+            si (clave == busca) {
+                variable valor = parte.subtexto(corte + 1, 100) + ""
+                retornar textos.de_url(&valor)
+            }
+        }
+        i = i + 1
+    }
+    retornar "" + ""
+}
+
+funcion pagina(ruta: &texto) -> texto {
+    variable documento = cargar(ruta)
+    variable cuantos = json.largo(documento, "")
+    variable lista = "" + ""
+    variable i = 0
+    mientras (i < cuantos) {
+        variable tarea = json.elemento(documento, "", i)
+        variable descripcion = json.como_texto(tarea, "descripcion")
+        variable hecha = json.como_booleano(tarea, "hecha")
+        variable marca = "[ ]"
+        si (hecha) {
+            marca = "[x]"
+        }
+        variable fila = "<li>" + marca + " " + escapar(&descripcion) + "</li>\n"
+        lista = lista + fila
+        i = i + 1
+    }
+    json.liberar(documento)
+    variable cima = """<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tareas</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<h1>Tareas</h1>
+<form method="post" action="/nueva">
+<input name="descripcion" placeholder="que hay que hacer" autofocus>
+<button>Anadir</button>
+</form>
+<ul>
+"""
+    variable pie = """</ul>
+<p><a href="/tareas">La lista en JSON</a></p>
+</body>
+</html>
+"""
+    retornar cima + lista + pie
+}
+
+funcion estilos() -> texto {
+    retornar """body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; }
+h1 { font-size: 1.6rem; }
+ul { list-style: none; padding: 0; }
+li { padding: .4rem 0; border-bottom: 1px solid #ddd; }
+form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+input { flex: 1; padding: .4rem; }
+"""
+}
+
+// --- Peticiones ---
+
+funcion atender_peticion(peticion: entero, ruta_archivo: &texto) -> vacio {
+    variable metodo = http.metodo(peticion)
+    variable ruta = http.ruta(peticion)
+    variable cuerpo = http.cuerpo(peticion)
+    variable es_html = "Content-Type: text/html; charset=utf-8\r\n" + ""
+
+    si (metodo == "GET" && ruta == "/") {
+        variable contenido = pagina(ruta_archivo)
+        http.responder_con(peticion, 200, &contenido, &es_html)
+        retornar
+    }
+    si (metodo == "POST" && ruta == "/nueva") {
+        variable descripcion = campo(&cuerpo, "descripcion")
+        si (descripcion.largo() > 0) {
+            anadir_tarea(ruta_archivo, &descripcion)
+        }
+        variable nada = "" + ""
+        variable redirige = "Content-Type: text/html; charset=utf-8\r\nLocation: /\r\n" + ""
+        http.responder_con(peticion, 303, &nada, &redirige)
+        retornar
+    }
+    si (metodo == "GET" && ruta == "/tareas") {
+        variable documento = cargar(ruta_archivo)
+        variable contenido = json.escribir(documento)
+        json.liberar(documento)
+        variable es_json = "Content-Type: application/json; charset=utf-8\r\n" + ""
+        http.responder_con(peticion, 200, &contenido, &es_json)
+        retornar
+    }
+    si (metodo == "GET" && ruta == "/estilo.css") {
+        variable contenido = estilos()
+        variable es_css = "Content-Type: text/css; charset=utf-8\r\n" + ""
+        http.responder_con(peticion, 200, &contenido, &es_css)
+        retornar
+    }
+    variable no = "<!doctype html>\n<html lang=\"es\"><body><h1>No encontrado</h1></body></html>\n" + ""
+    http.responder_con(peticion, 404, &no, &es_html)
+}
+
+// --- Servidor ---
+
+funcion servir() -> entero {
+    variable puerto = 8080
+    si (argumentos.cantidad() > 2) {
+        puerto = argumentos.de(2).a_entero()
+    }
+    variable ruta = RUTA
+    variable servidor = http.escuchar(puerto)
+    si (servidor == 0) {
+        imprimir("no se pudo escuchar en el puerto")
+        retornar 1
+    }
+    imprimir("escuchando en http://127.0.0.1:" + textos.de_entero(http.puerto(servidor)))
+    mientras (verdadero) {
+        variable peticion = http.atender(servidor)
+        si (peticion == 0) {
+            romper
+        }
+        atender_peticion(peticion, &ruta)
+        http.liberar(peticion)
+    }
+    http.cerrar(servidor)
+    retornar 0
+}
+
+// --- Prueba de extremo a extremo ---
+
+// El hilo atiende cuatro peticiones (pagina, alta, pagina, JSON) y se va.
+funcion atender_cuatro(servidor: entero) -> vacio {
+    variable ruta = RUTA
+    variable i = 0
+    mientras (i < 4) {
+        variable peticion = http.atender(servidor)
+        si (peticion == 0) {
+            romper
+        }
+        atender_peticion(peticion, &ruta)
+        http.liberar(peticion)
+        i = i + 1
+    }
+}
+
+funcion probar() -> entero {
+    variable vacia = "[]" + ""
+    variable ruta = RUTA
+    variable escrito = archivo.escribir(&ruta, &vacia)
+
+    variable servidor = http.escuchar(0)
+    variable puerto = http.puerto(servidor)
+    variable hilo = hilos.crear_con(funcion(n: entero) -> vacio => atender_cuatro(n), servidor)
+    variable base = "http://127.0.0.1:" + textos.de_entero(puerto)
+    variable metodo = "GET" + ""
+    variable url = base + "/"
+
+    coincide (http.traer(&url)) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir("pagina: " + textos.de_entero(estado))
+            imprimir("formulario: " + si_no(cuerpo.contiene("<form")))
+            imprimir("vacia: " + si_no(cuerpo.contiene("<li>")))
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo: " + motivo)
+        }
+    }
+
+    variable alta = "POST" + ""
+    variable url_alta = base + "/nueva"
+    variable datos = "descripcion=comprar+pan" + ""
+    variable como_formulario = "Content-Type: application/x-www-form-urlencoded\r\n" + ""
+    coincide (http.pedir(&alta, &url_alta, &datos, &como_formulario)) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir("alta: " + textos.de_entero(estado))
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo: " + motivo)
+        }
+    }
+
+    coincide (http.traer(&url)) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir("pagina: " + textos.de_entero(estado))
+            imprimir("tarea: " + si_no(cuerpo.contiene("<li>[ ] comprar pan</li>")))
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo: " + motivo)
+        }
+    }
+
+    variable url_json = base + "/tareas"
+    coincide (http.traer(&url_json)) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir("json: " + textos.de_entero(estado))
+            imprimir(cuerpo)
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo: " + motivo)
+        }
+    }
+
+    hilos.unir(hilo)
+    http.cerrar(servidor)
+    retornar 0
+}
+
+funcion principal() -> entero {
+    si (argumentos.cantidad() > 1 && argumentos.de(1) == "servir") {
+        retornar servir()
+    }
+    retornar probar()
+}

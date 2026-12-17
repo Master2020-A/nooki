@@ -315,6 +315,91 @@ publico funcion ordenar(partes: &Vector<texto>) -> vacio {
     }
 }
 
+
+// La cifra hexadecimal de un caracter ('0'..'9', 'a'..'f'), o -1.
+funcion cifra_hexa(letra: entero) -> entero {
+    si (letra >= 48 && letra <= 57) {
+        retornar letra - 48
+    } sino si (letra >= 65 && letra <= 70) {
+        retornar letra - 55
+    } sino si (letra >= 97 && letra <= 102) {
+        retornar letra - 87
+    }
+    retornar -1
+}
+
+// El valor de un campo de formulario o de una URL: "+" es un espacio y "%XX"
+// un byte (si es UTF-8, se juntan los bytes que siguen al primero).
+publico funcion de_url(entrada: &texto) -> texto {
+    variable copia = *entrada
+    variable salida = "" + ""
+    variable i = 0
+    mientras (i < copia.largo()) {
+        variable letra = copia.caracter(i)
+        si (letra == 43) {
+            salida = salida.agregar_codigo(32)
+            i = i + 1
+            continuar
+        }
+        variable primero = -1
+        si (letra == 37 && i + 2 < copia.largo()) {
+            variable alta = cifra_hexa(copia.caracter(i + 1))
+            variable baja = cifra_hexa(copia.caracter(i + 2))
+            si (alta >= 0 && baja >= 0) {
+                primero = alta * 16 + baja
+            }
+        }
+        si (primero < 0) {
+            salida = salida.agregar_codigo(letra)
+            i = i + 1
+            continuar
+        }
+        variable cuantos = 0
+        si (primero >= 240) {
+            cuantos = 3
+        } sino si (primero >= 224) {
+            cuantos = 2
+        } sino si (primero >= 192) {
+            cuantos = 1
+        }
+        variable codigo = primero
+        si (primero >= 192) {
+            si (primero < 224) {
+                codigo = primero - 192
+            } sino si (primero < 240) {
+                codigo = primero - 224
+            } sino {
+                codigo = primero - 240
+            }
+        }
+        variable j = 1
+        variable vale = verdadero
+        mientras (j <= cuantos) {
+            variable otro = -1
+            si (i + j * 3 + 2 < copia.largo() && copia.caracter(i + j * 3) == 37) {
+                variable h1 = cifra_hexa(copia.caracter(i + j * 3 + 1))
+                variable h2 = cifra_hexa(copia.caracter(i + j * 3 + 2))
+                si (h1 >= 0 && h2 >= 0) {
+                    otro = h1 * 16 + h2
+                }
+            }
+            si (otro < 0) {
+                vale = falso
+                romper
+            }
+            codigo = codigo * 64 + (otro - 128)
+            j = j + 1
+        }
+        si (!vale) {
+            salida = salida.agregar_codigo(primero)
+            i = i + 3
+            continuar
+        }
+        salida = salida.agregar_codigo(codigo)
+        i = i + (cuantos + 1) * 3
+    }
+    retornar salida
+}
 )";
     }
     if (modulo == "redes") {

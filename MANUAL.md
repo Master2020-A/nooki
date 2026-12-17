@@ -3167,6 +3167,7 @@ y vaya al capítulo, donde el ejemplo está verificado.
 | unir un vector | `textos.unir(&partes, separador)` |
 | sustituir todas las apariciones | `textos.reemplazar(&cadena, &viejo, &nuevo)` |
 | ordenar una lista de textos | `textos.ordenar(&vector)` |
+| decodificar un valor de URL o formulario | `textos.de_url(&texto)` |
 | recorrer un texto carácter a carácter | `texto.caracter(i)` da el byte |
 
 ### Colecciones

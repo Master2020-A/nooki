@@ -176,6 +176,8 @@ static const char* nooki_ht_razon(long long estado) {
             return "Moved Permanently";
         case 302:
             return "Found";
+        case 303:
+            return "See Other";
         case 400:
             return "Bad Request";
         case 401:

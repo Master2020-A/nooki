@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.15
+# Especificación del lenguaje NOOKI v1.16
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31) y la v1.15 (§32) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32) y la v1.16 (§33) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2292,3 +2292,28 @@ variable valor = http.cabecera(&cabeceras, "content-type")
   (peticiones encadenadas). Sin cupo, una conexión nueva se rechaza al cerrarla.
 - `http.atender` no devuelve otra petición de una conexión mientras la anterior siga sin responder.
 - El cliente (`http.pedir`/`http.traer`) sigue pidiendo una petición por conexión (`Connection: close`).
+
+## 33. Ampliación de la v1.16 — NORMATIVO
+
+### 33.1 `textos.de_url`
+
+```nooki
+textos.de_url("caf%C3%A9+con+leche")   // «café con leche»
+```
+
+- Decodifica el valor de un campo de formulario o de una URL: `+` es un espacio y `%XX` un byte. Si los
+  bytes son una secuencia UTF-8, se juntan en un carácter.
+- Un `%` que no va seguido de dos cifras hexadecimales, o una secuencia UTF-8 incompleta, se deja como está
+  (el byte suelto, sin romper la salida).
+
+### 33.2 Asignar a través de un préstamo mutable
+
+```nooki
+funcion poner(destino: &mutable texto) -> vacio {
+    destino = "hola" + ""
+}
+```
+
+- Asignar a un parámetro `&mutable T` escribe lo apuntado (no el puntero). En `&mutable texto` se reemplaza
+  el texto apuntado; el búfer viejo lo suelta quien prestó la variable.
+- Los cierres de una función son de esa función: un nombre local de otra función no choca con ellos.

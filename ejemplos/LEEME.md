@@ -34,6 +34,7 @@ Para dejarlo fijo, añade esa carpeta al `PATH` de tu sistema.
 | **`08-red`** | **una red neuronal que aprende un círculo** |
 | `17-servidor` | aplicación completa: API de tareas con HTTP, JSON y persistencia |
 | `18-gastos` | aplicación completa: CLI de gastos con JSON y persistencia |
+| `19-sitio` | aplicación completa: servidor con páginas HTML escritas a mano |
 
 ### 17 — Servidor de tareas
 
@@ -62,6 +63,21 @@ $ nooki ejecutar ejemplos/18-gastos/principal.oki total
 
 Sin argumentos hace una prueba de extremo a extremo sobre la lista (la deja vacía): es determinista.
 Usa `archivo`, `json`, `argumentos` y `textos`.
+
+### 19 — Sitio
+
+Un servidor con páginas HTML escritas a mano (sin plantillas): `GET /` (la lista de tareas con un
+formulario), `POST /nueva` (añade una tarea y redirige con 303), `GET /tareas` (la misma lista en JSON) y
+`GET /estilo.css`. El texto del formulario se decodifica con `textos.de_url` y se escapa antes de meterlo en
+la página. Guarda en `tareas.json`.
+
+```bash
+$ nooki ejecutar ejemplos/19-sitio/principal.oki servir 8080
+$ curl http://127.0.0.1:8080/
+```
+
+Sin argumentos hace una prueba de extremo a extremo: servidor en un hilo, un GET, un POST del formulario, la
+página otra vez y el JSON. Usa `http`, `hilos`, `json`, `archivo`, `argumentos` y `textos`.
 
 ### 01 — Hola
 

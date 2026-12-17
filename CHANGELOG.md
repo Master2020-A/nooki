@@ -3,7 +3,28 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.16.0] — 2026-12-17
+
+### Sprint 260 — Ejemplo 19-sitio y `textos.de_url` (2026-12-17)
+
+Un servidor con páginas HTML escritas a mano, sin plantillas: `GET /` (lista de tareas con formulario),
+`POST /nueva` (añade y redirige con 303), `GET /tareas` (JSON) y `GET /estilo.css`. El texto del campo se
+decodifica y se escapa antes de meterlo en la página.
+
+- **`textos.de_url(&texto)`**: decodifica el valor de un formulario o una URL (`+` es espacio, `%XX` un byte;
+  en UTF-8 se juntan los bytes que siguen al primero). Caso `0162-textos-url`.
+- El ejemplo usa `http.responder_con` y `textos.de_url`; una prueba de extremo a extremo sin argumentos.
+- **Dos fallos destapados al escribir el ejemplo**, con su caso:
+  - Los cierres se recordaban por nombre para todo el programa: una local homónima (en otra función o en un
+    módulo) se tomaba por un cierre y «asignar o copiar el cierre» fallaba. Ahora los cierres son de la
+    función que los declara. Caso `0163-cierre-homonimo`.
+  - Asignar a un parámetro `&mutable texto` generaba C inválido (`x = texto` con `x` puntero): el
+    verificador lo aceptaba. Ahora se cambia el texto apuntado. Caso `0164-mutable-texto`.
+
+**Batería: 141 casos medidos en memoria, 0 bytes.**
+
 ## [1.15.0] — 2026-12-17
+
 
 ### Sprint 259 — HTTP: cabeceras por cabecera y keep-alive (2026-12-17)
 

@@ -1,0 +1,12 @@
+// `textos.de_url`: el valor de un campo de formulario o de una URL.
+usar textos
+
+funcion principal() -> entero {
+    variable a = "hola+mundo" + ""
+    variable b = "caf%C3%A9%20y%20t%C3%A9" + ""
+    variable c = "100%25+seguro" + ""
+    imprimir(textos.de_url(&a))
+    imprimir(textos.de_url(&b))
+    imprimir(textos.de_url(&c))
+    retornar 0
+}

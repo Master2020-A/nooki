@@ -5501,6 +5501,8 @@ private:
 
         const std::string anterior = estructura_actual_c_;
         estructura_actual_c_ = tipo_estructura(definicion);
+        // Los cierres locales de un metodo no valen en otro.
+        const auto cierres_anteriores = cierres_;
         if (!metodo.es_estatica && es_virtual(definicion, metodo)) {
             salida_ << "    " << estructura_actual_c_ << "* este = (" << estructura_actual_c_
                     << "*)este_v;\n";
@@ -5527,6 +5529,7 @@ private:
         cerrar_ambito();
 
         estructura_actual_c_ = anterior;
+        cierres_ = cierres_anteriores;
         salida_ << "}\n";
     }
 
@@ -5534,6 +5537,9 @@ private:
         const bool principal = funcion.nombre == "principal";
         const std::string_view anterior = modulo_actual_;
         modulo_actual_ = funcion.modulo;
+        // Los cierres locales de una funcion no valen en otra: sin esto, una
+        // variable con el mismo nombre en otro sitio se tomaba por un cierre.
+        const auto cierres_anteriores = cierres_;
 
         if (principal) {
             if (!funcion.parametros.empty()) {
@@ -5579,6 +5585,7 @@ private:
         cerrar_ambito();
         salida_ << "}\n";
         modulo_actual_ = anterior;
+        cierres_ = cierres_anteriores;
     }
 
     // --- Sentencias --------------------------------------------------------
@@ -7692,6 +7699,15 @@ private:
         // función porque el valor nuevo tiene que evaluarse antes de liberar.
         const std::string destino = expresion(*nodo.izquierda);
         const std::string origen = expresion(*nodo.derecha);
+        if (nodo.lexema == "=" && tipo_de(*nodo.izquierda) == "nooki_texto*") {
+            // Un préstamo mutable de texto (`&mutable texto`): se cambia el texto
+            // apuntado; el búfer viejo lo suelta quien prestó la variable.
+            std::string salida = "nooki_texto_asignar(" + destino + ", " + origen + ")";
+            if (nodo.derecha->tipo == sintactico::TipoExpresion::Identificador) {
+                salida = "(" + salida + ", nooki_texto_vaciar(&(" + origen + ")))";
+            }
+            return salida;
+        }
         if (nodo.lexema == "=" && tipo_de(*nodo.izquierda) == "nooki_texto") {
             const bool a_si_mismo =
                 nodo.derecha->tipo == sintactico::TipoExpresion::Identificador &&
