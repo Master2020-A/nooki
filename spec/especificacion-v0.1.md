@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.19
+# Especificación del lenguaje NOOKI v1.20
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35) y la v1.19 (§36) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36) y la v1.20 (§37) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -708,7 +708,7 @@ funcion leer(p: &Caja<entero>) -> entero {
 - **El préstamo vive durante la expresión que lo crea.** Guardarlo en una variable es error `NOK5002` (ADR-017).
 - `&mutable` permite escribir a través del préstamo; a través de un préstamo `&` es error `NOK4009`.
 - **Exclusividad**: en una misma llamada no se puede pasar `&mutable` y otro préstamo de la misma variable (`NOK5003`).
-- Solo se presta una variable que sea una `Caja` (`NOK4008`).
+- Se presta una variable de cualquier tipo (`entero`, `flotante`, `booleano`, `texto`, estructuras, clases, colecciones y cajas); lo que no es un sitio (una expresión calculada) da `NOK4008`.
 
 ### 18.5 Códigos nuevos
 
@@ -1100,7 +1100,7 @@ variable textos = par<texto> { primero: "hola", segundo: " mundo" }
 - Cada combinación de tipos produce una estructura propia en el binario, sin despacho en
   ejecución, igual que en las funciones genéricas.
 - Los campos cuyo tipo es un parámetro se sustituyen por el argumento correspondiente.
-- Los métodos de un tipo genérico todavía no se instancian.
+- Los métodos de un tipo genérico se instancian por cada combinación de tipos, con `T` sustituido en parámetros, retorno y cuerpo.
 
 
 ### 18.24 Reglas de propiedad en compuestos y saltos
@@ -2339,8 +2339,6 @@ como pendiente y ya se implementa:
 
 | Hueco | Estado |
 |---|---|
-| Métodos de tipos genéricos | no se instancian |
-| `&mutable` de tipos que no sean `texto` | no se puede prestar una variable suelta sin `Caja` |
 | Nombres de módulo para tipos y enumeraciones | comparten un espacio global |
 | Duración de un préstamo entre variables del mismo ámbito | no se verifica |
 | Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
@@ -2413,3 +2411,49 @@ publico propiedad activo: booleano {
 | Código | Significado |
 |---|---|
 | `NOK3015` | Asignar a una propiedad que no tiene `establecer` |
+
+## 37. Ampliación de la v1.20 — NORMATIVO
+
+### 37.1 Métodos de tipos genéricos
+
+```nooki
+estructura par<T> {
+    publico primero: T
+    publico segundo: T
+
+    publico funcion doble() -> T {
+        retornar este.primero
+    }
+
+    publico funcion cambiar(valor: T) -> T {
+        variable viejo: T = este.segundo
+        este.segundo = valor
+        retornar viejo
+    }
+}
+```
+
+- Cada combinación de tipos instancia también los métodos: `par<entero>` y `par<texto>` tienen su
+  `doble` y su `cambiar` con `T` sustituido en parámetros, retorno, declaraciones del cuerpo y campos.
+- En el cuerpo, `T` vale como cualquier tipo declarado (`variable x: T = ...`).
+- La llamada `p.metodo(...)` sobre una instancia tiene el tipo de retorno con `T` sustituido.
+- Los métodos se emiten con el nombre de la instancia (`nooki_parentero_doble`) y llevan prototipo.
+
+### 37.2 Préstamos de cualquier variable
+
+```nooki
+funcion doblar(x: &mutable entero) -> vacio {
+    *x = *x + *x
+}
+
+funcion leer(x: &entero) -> entero {
+    retornar *x
+}
+```
+
+- `&x` y `&mutable x` valen para cualquier variable (`entero`, `flotante`, `booleano`, `texto`, estructuras,
+  clases, colecciones, cajas). Una expresión que no es un sitio da `NOK4008`.
+- `*x` tiene el tipo de lo apuntado.
+- Se escribe con `*x = ...`. Escribir a través de un `&` inmutable es `NOK4009`, con `*` o sin él.
+- El préstamo que se pasa tiene que ser del mismo tipo de lo prestado (`NOK4002`); `&` no vale donde se pide
+  `&mutable`. Los rasgos (`&Rasgo`) y las clases no se comparan así.

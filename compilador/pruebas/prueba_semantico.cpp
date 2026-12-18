@@ -235,7 +235,7 @@ constexpr Caso INVALIDOS[] = {
     // --- Préstamos ---------------------------------------------------------
     {"funcion usa(a: &Caja<entero>) -> entero {\n    retornar *a\n}\n"
      "funcion principal() -> entero {\n    variable x = 1\n    retornar usa(&x)\n}",
-     "NOK4008"},
+     "NOK4002"},
     {"funcion principal() -> entero {\n    variable c = Caja.nuevo(1)\n    variable r = &c\n"
      "    retornar 0\n}",
      "NOK5002"},

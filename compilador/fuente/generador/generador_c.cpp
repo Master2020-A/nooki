@@ -2989,6 +2989,48 @@ public:
                 salida_ << firma_metodo(definicion, metodo) << ";\n";
             }
         }
+        for (const std::string& instancia : instancias_tipo_) {
+            const std::size_t abre = instancia.find('<');
+            if (abre == std::string::npos) {
+                continue;
+            }
+            const auto generico = genericos_tipo_.find(instancia.substr(0, abre));
+            if (generico == genericos_tipo_.end()) {
+                continue;
+            }
+            const std::vector<std::string> argumentos = argumentos_de_instancia(instancia);
+            const std::string nombre_c = nombre_de_instancia(instancia);
+            for (const sintactico::Funcion& metodo : generico->second->metodos) {
+                if (metodo.nombre == "constructor" || metodo.nombre == "destructor" ||
+                    metodo.es_establecer) {
+                    continue;
+                }
+                sustitucion_.clear();
+                for (std::size_t i = 0;
+                     i < generico->second->tipo_parametros.size() && i < argumentos.size(); ++i) {
+                    sustitucion_[std::string(generico->second->tipo_parametros[i])] = argumentos[i];
+                }
+                salida_ << "static " << tipo_declarado_c(metodo.tipo_retorno) << " " << nombre_c
+                        << "_" << metodo.nombre << "(";
+                if (metodo.es_estatica) {
+                    if (metodo.parametros.empty()) {
+                        salida_ << "void";
+                    }
+                } else {
+                    salida_ << nombre_c << "* este";
+                }
+                bool primero = metodo.es_estatica;
+                for (const sintactico::Parametro& parametro : metodo.parametros) {
+                    if (!primero) {
+                        salida_ << ", ";
+                    }
+                    primero = false;
+                    salida_ << tipo_de_parametro_c(parametro.tipo) << ' ' << parametro.nombre;
+                }
+                salida_ << ");\n";
+                sustitucion_.clear();
+            }
+        }
         for (const auto& [mangle, datos] : instancias_) {
             const auto generico = genericos_.find(datos.first);
             if (generico == genericos_.end()) {
@@ -3176,6 +3218,33 @@ public:
                 emitir_metodo(definicion, metodo);
             }
         }
+        // Los métodos de cada instanciación de un tipo genérico, con sus tipos.
+        for (const std::string& instancia : instancias_tipo_) {
+            const std::size_t abre = instancia.find('<');
+            if (abre == std::string::npos) {
+                continue;
+            }
+            const auto generico = genericos_tipo_.find(instancia.substr(0, abre));
+            if (generico == genericos_tipo_.end()) {
+                continue;
+            }
+            const std::vector<std::string> argumentos = argumentos_de_instancia(instancia);
+            const std::string nombre_c = nombre_de_instancia(instancia);
+            for (const sintactico::Funcion& metodo : generico->second->metodos) {
+                if (metodo.nombre == "constructor" || metodo.nombre == "destructor" ||
+                    metodo.es_establecer) {
+                    continue;
+                }
+                sustitucion_.clear();
+                for (std::size_t i = 0;
+                     i < generico->second->tipo_parametros.size() && i < argumentos.size(); ++i) {
+                    sustitucion_[std::string(generico->second->tipo_parametros[i])] = argumentos[i];
+                }
+                salida_ << '\n';
+                emitir_metodo_instancia(nombre_c, metodo);
+                sustitucion_.clear();
+            }
+        }
         // Las funciones de C se declaran; las de Nooki se definen.
         for (const sintactico::Funcion& funcion : programa.funciones) {
             if (!funcion.es_externa) {
@@ -3240,6 +3309,9 @@ public:
         ++nivel_;
         for (const sintactico::Parametro& parametro : funcion.parametros) {
             declarar(parametro.nombre, tipo_de_parametro_c(parametro.tipo));
+            if (!parametro.tipo.empty() && parametro.tipo.front() == '&') {
+                prestamos_c_.insert(std::string(parametro.nombre));
+            }
             if (parametro.tipo.rfind("cierre(", 0) == 0) {
                 cierres_[std::string(parametro.nombre)] = firma_cierre(parametro.tipo);
             }
@@ -3402,6 +3474,14 @@ private:
             }
             const std::string nombre_c = nombre_de_instancia(instancia);
             const std::vector<std::string> argumentos = argumentos_de_instancia(instancia);
+            for (const sintactico::Funcion& metodo : generico->second->metodos) {
+                if (metodo.nombre == "constructor" || metodo.nombre == "destructor" ||
+                    metodo.es_establecer) {
+                    continue;
+                }
+                retornos_instancia_[nombre_c][std::string(metodo.nombre)] = tipo_declarado_c(
+                    sustituir_tipo(metodo.tipo_retorno, *generico->second, argumentos));
+            }
             bool con_dueno = false;
             for (const sintactico::Campo& campo : generico->second->campos) {
                 const std::string tipo_campo =
@@ -5502,10 +5582,13 @@ private:
                        const sintactico::Funcion& metodo) {
         salida_ << firma_metodo(definicion, metodo) << " {\n";
 
+        const std::string retorno_anterior = retorno_actual_;
+        retorno_actual_ = tipo_declarado_c(metodo.tipo_retorno);
         const std::string anterior = estructura_actual_c_;
         estructura_actual_c_ = tipo_estructura(definicion);
         // Los cierres locales de un metodo no valen en otro.
         const auto cierres_anteriores = cierres_;
+        const auto prestamos_anteriores = prestamos_c_;
         if (!metodo.es_estatica && es_virtual(definicion, metodo)) {
             salida_ << "    " << estructura_actual_c_ << "* este = (" << estructura_actual_c_
                     << "*)este_v;\n";
@@ -5515,6 +5598,9 @@ private:
         ++nivel_;
         for (const sintactico::Parametro& parametro : metodo.parametros) {
             declarar(parametro.nombre, tipo_de_parametro_c(parametro.tipo));
+            if (!parametro.tipo.empty() && parametro.tipo.front() == '&') {
+                prestamos_c_.insert(std::string(parametro.nombre));
+            }
             if (parametro.tipo.rfind("cierre(", 0) == 0) {
                 cierres_[std::string(parametro.nombre)] = firma_cierre(parametro.tipo);
             }
@@ -5533,6 +5619,63 @@ private:
 
         estructura_actual_c_ = anterior;
         cierres_ = cierres_anteriores;
+        prestamos_c_ = prestamos_anteriores;
+        retorno_actual_ = retorno_anterior;
+        salida_ << "}\n";
+    }
+
+    /// Un método de una instanciación de tipo genérico: el receptor es la
+    /// estructura concreta y los tipos ya están sustituidos en `sustitucion_`.
+    void emitir_metodo_instancia(const std::string& nombre_c, const sintactico::Funcion& metodo) {
+        salida_ << "static " << tipo_declarado_c(metodo.tipo_retorno) << " " << nombre_c << "_"
+                << metodo.nombre << "(";
+        if (metodo.es_estatica) {
+            if (metodo.parametros.empty()) {
+                salida_ << "void";
+            }
+        } else {
+            salida_ << nombre_c << "* este";
+        }
+        bool primero = metodo.es_estatica;
+        for (const sintactico::Parametro& parametro : metodo.parametros) {
+            if (!primero) {
+                salida_ << ", ";
+            }
+            primero = false;
+            salida_ << tipo_de_parametro_c(parametro.tipo) << ' ' << parametro.nombre;
+        }
+        salida_ << ") {\n";
+
+        const std::string retorno_anterior = retorno_actual_;
+        retorno_actual_ = tipo_declarado_c(metodo.tipo_retorno);
+        const std::string anterior = estructura_actual_c_;
+        estructura_actual_c_ = nombre_c;
+        const auto cierres_anteriores = cierres_;
+        const auto prestamos_anteriores = prestamos_c_;
+        abrir_ambito();
+        ++nivel_;
+        for (const sintactico::Parametro& parametro : metodo.parametros) {
+            declarar(parametro.nombre, tipo_de_parametro_c(parametro.tipo));
+            if (!parametro.tipo.empty() && parametro.tipo.front() == '&') {
+                prestamos_c_.insert(std::string(parametro.nombre));
+            }
+            if (parametro.tipo.rfind("cierre(", 0) == 0) {
+                cierres_[std::string(parametro.nombre)] = firma_cierre(parametro.tipo);
+            }
+            const std::string soltar_parametro = soltar_de_tipo(parametro.tipo);
+            if (!soltar_parametro.empty()) {
+                registrar_liberable(parametro.nombre, soltar_parametro);
+            }
+        }
+        for (const sintactico::Sentencia& sentencia : metodo.cuerpo) {
+            emitir_sentencia(sentencia, false);
+        }
+        --nivel_;
+        cerrar_ambito();
+        estructura_actual_c_ = anterior;
+        cierres_ = cierres_anteriores;
+        prestamos_c_ = prestamos_anteriores;
+        retorno_actual_ = retorno_anterior;
         salida_ << "}\n";
     }
 
@@ -5543,6 +5686,7 @@ private:
         // Los cierres locales de una funcion no valen en otra: sin esto, una
         // variable con el mismo nombre en otro sitio se tomaba por un cierre.
         const auto cierres_anteriores = cierres_;
+        const auto prestamos_anteriores = prestamos_c_;
 
         if (principal) {
             if (!funcion.parametros.empty()) {
@@ -5563,6 +5707,9 @@ private:
         ++nivel_;
         for (const sintactico::Parametro& parametro : funcion.parametros) {
             declarar(parametro.nombre, tipo_de_parametro_c(parametro.tipo));
+            if (!parametro.tipo.empty() && parametro.tipo.front() == '&') {
+                prestamos_c_.insert(std::string(parametro.nombre));
+            }
             if (parametro.tipo.rfind("cierre(", 0) == 0) {
                 cierres_[std::string(parametro.nombre)] = firma_cierre(parametro.tipo);
             }
@@ -5589,6 +5736,7 @@ private:
         salida_ << "}\n";
         modulo_actual_ = anterior;
         cierres_ = cierres_anteriores;
+        prestamos_c_ = prestamos_anteriores;
     }
 
     // --- Sentencias --------------------------------------------------------
@@ -6608,6 +6756,14 @@ private:
                 }
                 constexpr std::string_view PREFIJO = "nooki_";
                 if (tipo_objeto.rfind(PREFIJO, 0) == 0) {
+                    // Un tipo genérico ya instanciado: sus métodos tienen el retorno sustituido.
+                    if (const auto instancia = retornos_instancia_.find(tipo_objeto);
+                        instancia != retornos_instancia_.end()) {
+                        const auto metodo = instancia->second.find(acceso.anotacion);
+                        if (metodo != instancia->second.end()) {
+                            return metodo->second;
+                        }
+                    }
                     // Un método puede venir de una clase base.
                     std::string donde = tipo_objeto;
                     for (int guarda = 0; guarda < 32; ++guarda) {
@@ -8896,6 +9052,8 @@ private:
     std::map<std::string, std::vector<std::pair<std::string, std::string>>> campos_planos_;
     /// Métodos virtuales (declarados en la raíz de la jerarquía).
     std::map<std::string, std::vector<std::string>> virtuales_de_;
+    /// Retorno ya sustituido de los métodos de cada instancia de tipo genérico.
+    std::map<std::string, std::map<std::string, std::string>> retornos_instancia_;
     std::map<std::string, std::map<std::string, std::string>> campos_;
     std::map<std::string, std::string> retornos_;
     /// Tipos declarados de los parámetros, para saber cuáles son préstamos.
@@ -8936,6 +9094,8 @@ private:
     mutable std::vector<const sintactico::Expresion*> por_ver_;
     /// Firma de cada variable de tipo cierre: nombre → (vuelta, tipos de los parámetros).
     std::map<std::string, std::pair<std::string, std::string>> cierres_;
+    /// Parámetros de la función en curso que son un préstamo (`&` / `&mutable`).
+    std::set<std::string> prestamos_c_;
     /// Mientras se emite un argumento que es un cierre prestado.
     bool permitir_cierre_ = false;
     /// Mientras se emite un argumento que tiene que ser un cierre.

@@ -1787,6 +1787,24 @@ funcion principal() -> entero {
 Cada combinación de tipos genera su propia versión del tipo en C. No hay borrado de tipos ni coste en
 ejecución.
 
+Los **métodos** del tipo genérico también se instancian: cada combinación tiene su versión con `T`
+sustituido. El cuerpo puede recibir `T`, guardarlo y devolverlo:
+
+```nooki
+estructura par<T> {
+    publico primero: T
+    publico funcion doble() -> T {
+        retornar este.primero
+    }
+}
+
+funcion principal() -> entero {
+    variable p = par<entero> { primero: 3 }
+    imprimir(p.doble() + 1)      // 4
+    retornar 0
+}
+```
+
 Los genéricos de la biblioteca son `Vector<T>`, `Mapa<texto, entero>` y `Caja<T>`.
 
 ---
@@ -1991,6 +2009,22 @@ funcion longitud(frase: &texto) -> entero {
 funcion principal() -> entero {
     variable saludo = "hola"
     imprimir(longitud(&saludo))
+    retornar 0
+}
+```
+
+Se presta una variable de **cualquier tipo**, no solo una caja: un `entero`, un `flotante`... Se escribe a
+través de ella con `*`:
+
+```nooki
+funcion doblar(x: &mutable entero) -> vacio {
+    *x = *x + *x
+}
+
+funcion principal() -> entero {
+    variable n = 3
+    doblar(&mutable n)
+    imprimir(n)          // 6
     retornar 0
 }
 ```

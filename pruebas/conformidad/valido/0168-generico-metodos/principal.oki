@@ -1,0 +1,35 @@
+// Métodos de un tipo genérico: se instancian por cada combinación de tipos.
+estructura par<T> {
+    publico primero: T
+    publico segundo: T
+
+    publico funcion doble() -> T {
+        retornar este.primero
+    }
+
+    publico funcion cambiar(valor: T) -> T {
+        variable viejo: T = este.segundo
+        este.segundo = valor
+        retornar viejo
+    }
+
+    publico funcion mayor() -> entero {
+        retornar 7
+    }
+}
+
+funcion principal() -> entero {
+    variable numeros = par<entero> { primero: 1, segundo: 2 }
+    imprimir(numeros.doble() + 10)
+    imprimir(numeros.mayor())
+    variable antes = numeros.cambiar(9)
+    imprimir(antes)
+    imprimir(numeros.segundo)
+
+    variable textos = par<texto> { primero: "a" + "", segundo: "b" + "" }
+    imprimir(textos.doble())
+    variable viejo = textos.cambiar("c" + "")
+    imprimir(viejo)
+    imprimir(textos.segundo)
+    retornar 0
+}

@@ -3,7 +3,38 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.20.0] — 2026-12-17
+
+### Sprint 264 — Métodos de tipos genéricos (2026-12-17)
+
+- Los métodos de `estructura par<T>` (o `clase`) se instancian por cada combinación: `par<entero>` tiene su
+  `doble` con `T` → `entero` en parámetros, retorno y cuerpo; `par<texto>` el suyo.
+- El verificador mete los parámetros de tipo del tipo en el ámbito de sus métodos (antes `T` no se
+  conocía ni en `variable x: T` ni en un parámetro `T`).
+- El tipo de la llamada a un método de una instancia se resuelve con su retorno ya sustituido.
+- Los métodos de una instancia se emiten con el nombre de la instancia (`nooki_parentero_doble`) y llevan
+  prototipo, para llamarlos desde funciones y desde otros métodos.
+- **Fallo latente corregido**: al emitir un método no se fijaba su tipo de retorno (se quedaba el de la
+  función anterior); se notaba al devolver texto con temporales que liberar. Ahora `emitir_metodo` y el de
+  instancias lo fijan y lo restauran.
+- Caso `0168-generico-metodos`, limpio en memoria.
+
+### Sprint 265 — Préstamos de cualquier variable (2026-12-17)
+
+- Se prestan variables de **cualquier tipo** (`&x`, `&mutable x` de un `entero`, `flotante`, `booleano`,
+  `texto`...), no solo `Caja`, colecciones y textos. Antes daba `NOK4008`.
+- `*x` tiene el tipo de lo apuntado: el verificador lo registra al declarar el parámetro.
+- Se escribe a través de un `&mutable` con `*x = ...`; escribir a través de un `&` inmutable es `NOK4009`
+  también con la sintaxis sin `*` (`d = ...`), que antes se colaba.
+- Un préstamo tiene que ser del **mismo tipo** de lo prestado (`NOK4002`), y un `&` no vale donde se espera
+  `&mutable`. Se exceptúan los rasgos (`&Rasgo`) y las clases.
+- Casos `0169-prestamo-mutable` y `0050-escribir-por-prestamo`; el inválido `0033` pasa a esperar `NOK4002`
+  (su premisa, prestar un entero, ya es legal).
+
+**Batería: 146 casos medidos en memoria, 0 bytes.**
+
 ## [1.19.0] — 2026-12-17
+
 
 ### Sprint 263 — Propiedades con `obtener` y `establecer` (2026-12-17)
 

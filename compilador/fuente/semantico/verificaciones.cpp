@@ -83,6 +83,10 @@ public:
         for (const sintactico::DefinicionTipo& definicion : programa_.tipos) {
             const std::string_view anterior = estructura_actual_;
             estructura_actual_ = definicion.nombre;
+            // Los métodos de un tipo genérico ven los parámetros de tipo del tipo.
+            for (const std::string_view parametro : definicion.tipo_parametros) {
+                parametros_tipo_.insert(std::string(parametro));
+            }
             for (const Funcion& metodo : definicion.metodos) {
                 if (metodo.nombre == "destructor" && !metodo.parametros.empty()) {
                     error(diagnostico::codigos::ARIDAD_INCORRECTA, metodo.span)
@@ -92,6 +96,9 @@ public:
                         .ayuda("un destructor no lleva parámetros");
                 }
                 revisar_funcion(metodo);
+            }
+            for (const std::string_view parametro : definicion.tipo_parametros) {
+                parametros_tipo_.erase(std::string(parametro));
             }
             estructura_actual_ = anterior;
         }
@@ -796,10 +803,12 @@ private:
 
     void revisar_funcion(const Funcion& funcion) {
         funcion_actual_ = &funcion;
-        const std::size_t previos = parametros_tipo_.size();
+        std::vector<std::string> tipos_agregados;
         for (const std::string_view parametro : funcion.tipo_parametros) {
-            parametros_tipo_.insert(std::string(parametro));
+            tipos_agregados.emplace_back(parametro);
+            parametros_tipo_.insert(tipos_agregados.back());
         }
+        std::vector<std::string> prestamos_agregados;
 
         parametros_actuales_.clear();
         for (const sintactico::Parametro& parametro : funcion.parametros) {
@@ -821,7 +830,12 @@ private:
                 ambitos_.back().opcionales.insert(std::string(parametro.nombre));
             }
             if (es_prestamo(parametro.tipo)) {
-                registrar_prestamo(parametro.nombre, parametro.tipo.rfind("&mutable", 0) == 0);
+                const bool es_mutable = parametro.tipo.rfind("&mutable", 0) == 0;
+                registrar_prestamo(parametro.nombre, es_mutable);
+                std::string_view dentro = parametro.tipo;
+                dentro.remove_prefix(es_mutable ? 9 : 1);
+                prestamos_tipo_[std::string(parametro.nombre)] = std::string(dentro);
+                prestamos_agregados.push_back(std::string(parametro.nombre));
             }
             if (parametro.tipo == "&texto" || parametro.tipo == "&mutable texto") {
                 prestamos_texto_.insert(std::string(parametro.nombre));
@@ -843,8 +857,11 @@ private:
         }
         cerrar_ambito();
 
-        while (parametros_tipo_.size() > previos) {
-            parametros_tipo_.erase(*parametros_tipo_.begin());
+        for (const std::string& agregado : tipos_agregados) {
+            parametros_tipo_.erase(agregado);
+        }
+        for (const std::string& agregado : prestamos_agregados) {
+            prestamos_tipo_.erase(agregado);
         }
     }
 
@@ -878,6 +895,10 @@ private:
                 base = alias.destino;
                 break;
             }
+        }
+        // Un parámetro de tipo de la función o del tipo genérico en curso.
+        if (parametros_tipo_.count(std::string(base)) != 0) {
+            return;
         }
         const std::size_t angulo = base.find('<');
         if (angulo != std::string_view::npos) {
@@ -1650,6 +1671,13 @@ private:
                 prestamos_texto_.count(std::string(expresion.izquierda->lexema)) != 0) {
                 return Tipo::Texto;
             }
+            if (expresion.izquierda && expresion.izquierda->tipo == TipoExpresion::Identificador) {
+                const auto prestado =
+                    prestamos_tipo_.find(std::string(expresion.izquierda->lexema));
+                if (prestado != prestamos_tipo_.end()) {
+                    return desde_nombre(prestado->second);
+                }
+            }
             const bool caja = expresion.izquierda &&
                               expresion.izquierda->tipo == TipoExpresion::Identificador &&
                               es_caja(expresion.izquierda->lexema);
@@ -1691,6 +1719,7 @@ private:
                  expresion.izquierda->tipo == TipoExpresion::Indice) &&
                 !es_prestamo_declarado(std::string_view(expresion.izquierda->lexema)) &&
                 (expresion.izquierda->tipo != TipoExpresion::Identificador ||
+                 declarada(expresion.izquierda->lexema) ||
                  !buscar_estructura(expresion.izquierda->lexema).empty() ||
                  es_caja(expresion.izquierda->lexema) ||
                  es_prestable(expresion.izquierda->lexema) ||
@@ -1806,6 +1835,11 @@ private:
             if (es_prestamo_declarado(nombre) && !es_prestamo_mutable(nombre)) {
                 error(diagnostico::codigos::ESCRITURA_EN_PRESTAMO_INMUTABLE, expresion.span);
             }
+        }
+        if (expresion.izquierda && expresion.izquierda->tipo == TipoExpresion::Identificador &&
+            es_prestamo_declarado(expresion.izquierda->lexema) &&
+            !es_prestamo_mutable(expresion.izquierda->lexema)) {
+            error(diagnostico::codigos::ESCRITURA_EN_PRESTAMO_INMUTABLE, expresion.span);
         }
 
         if (expresion.izquierda && expresion.izquierda->tipo == TipoExpresion::Miembro &&
@@ -2454,6 +2488,57 @@ private:
                 continue;
             }
 
+            // Un préstamo tiene que ser del mismo tipo de lo prestado (y un `&` no vale
+            // donde se espera un `&mutable`).
+            if (!funcion.parametros[i].tipo.empty() && funcion.parametros[i].tipo.front() == '&' &&
+                llamada.lista[i]->tipo == TipoExpresion::Unaria &&
+                (llamada.lista[i]->lexema == "&" || llamada.lista[i]->lexema == "&mutable") &&
+                llamada.lista[i]->izquierda &&
+                llamada.lista[i]->izquierda->tipo == TipoExpresion::Identificador) {
+                const std::string_view nombre_arg = llamada.lista[i]->izquierda->lexema;
+                std::string prestado;
+                if (const auto conocido = prestamos_tipo_.find(std::string(nombre_arg));
+                    conocido != prestamos_tipo_.end()) {
+                    prestado = conocido->second;
+                } else if (const std::string_view estructura = buscar_estructura(nombre_arg);
+                           !estructura.empty()) {
+                    prestado = std::string(estructura);
+                } else {
+                    const Tipo tipo = tipo_de(*llamada.lista[i]->izquierda);
+                    if (tipo == Tipo::Entero) {
+                        prestado = "entero";
+                    } else if (tipo == Tipo::Flotante) {
+                        prestado = "flotante";
+                    } else if (tipo == Tipo::Booleano) {
+                        prestado = "booleano";
+                    } else if (tipo == Tipo::Texto) {
+                        prestado = "texto";
+                    }
+                }
+                const bool param_mutable = funcion.parametros[i].tipo.rfind("&mutable", 0) == 0;
+                const bool arg_mutable = llamada.lista[i]->lexema == "&mutable";
+                std::string_view esperado = funcion.parametros[i].tipo;
+                esperado.remove_prefix(param_mutable ? 9 : 1);
+                // Un rasgo lo implementa cualquier tipo y una clase es una referencia: no se
+                // compara el nombre con el de lo prestado.
+                const bool esperado_es_rasgo = rasgos_.count(std::string(esperado)) != 0;
+                const sintactico::DefinicionTipo* esperado_def = tipo_por_nombre(esperado);
+                const bool esperado_es_clase = esperado_def != nullptr && esperado_def->es_clase;
+                if ((param_mutable && !arg_mutable) ||
+                    (!esperado_es_rasgo && !esperado_es_clase && !prestado.empty() &&
+                     !esperado.empty() && prestado != esperado &&
+                     parametros_tipo_.count(std::string(esperado)) == 0)) {
+                    error(diagnostico::codigos::ARGUMENTO_INCOMPATIBLE, llamada.lista[i]->span)
+                        .parametro("parametro", std::string(funcion.parametros[i].nombre))
+                        .parametro("funcion", nombre_visible)
+                        .parametro("esperado", std::string(funcion.parametros[i].tipo))
+                        .parametro("encontrado",
+                                   (arg_mutable ? std::string("&mutable ") : std::string("&")) +
+                                       (prestado.empty() ? std::string("otro") : prestado));
+                }
+                continue;
+            }
+
             const Tipo real = tipo_de(*llamada.lista[i]);
             const Tipo esperado = desde_nombre(funcion.parametros[i].tipo);
             if (compatible(esperado, real)) {
@@ -2678,6 +2763,8 @@ private:
     std::map<std::string, std::string> funciones_parametro;
     /// Parámetros que son un préstamo de texto: `*parametro` es un texto.
     std::set<std::string> prestamos_texto_;
+    /// Parámetro prestado → tipo de lo apuntado (`&mutable entero` → `entero`).
+    std::map<std::string, std::string> prestamos_tipo_;
     /// Dueño prestado → variable que guarda el préstamo.
     std::map<std::string, std::string> prestamos_;
     const Funcion* funcion_actual_ = nullptr;

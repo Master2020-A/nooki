@@ -1,0 +1,32 @@
+// Préstamos mutables de escalares: se escriben (y se leen) con *.
+funcion doblar(x: &mutable entero) -> vacio {
+    *x = *x + *x
+}
+
+funcion sube(x: &mutable flotante) -> vacio {
+    *x = *x + 0.5
+}
+
+funcion alterna(b: &mutable booleano) -> vacio {
+    *b = !*b
+}
+
+funcion leer(x: &entero) -> entero {
+    retornar *x
+}
+
+funcion principal() -> entero {
+    variable n = 3
+    doblar(&mutable n)
+    imprimir(n)
+    imprimir(leer(&n))
+
+    variable f = 1.5
+    sube(&mutable f)
+    imprimir(f)
+
+    variable activo = verdadero
+    alterna(&mutable activo)
+    imprimir(activo)
+    retornar 0
+}

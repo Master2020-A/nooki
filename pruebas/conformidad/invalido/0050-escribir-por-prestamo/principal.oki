@@ -1,0 +1,10 @@
+// Escribir a través de un préstamo inmutable, sin `*`.
+funcion poner(destino: &texto) -> vacio {
+    destino = "hola" + ""
+}
+
+funcion principal() -> entero {
+    variable a = "x" + ""
+    poner(&a)
+    retornar 0
+}
