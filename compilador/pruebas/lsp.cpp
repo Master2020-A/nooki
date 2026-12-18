@@ -76,6 +76,8 @@ int main() {
         comprobar(capacidades.es_objeto(), "faltan las capacidades");
         comprobar(capacidades.campo("textDocumentSync").es_objeto(),
                   "falta la sincronización de documentos");
+        comprobar(capacidades.campo("semanticTokensProvider").es_objeto(),
+                  "falta el proveedor de tokens semánticos");
     }
 
     // 2. Aviso de diagnósticos con el error de sintaxis del documento.
@@ -269,9 +271,74 @@ int main() {
         }
     }
 
+    // Resaltado semántico: cada palabra del documento lleva su clase y sus
+    // modificadores; las posiciones se codifican con deltas.
+    {
+        const std::string apertura_seis =
+            R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}})";
+        const std::string abrir =
+            R"({"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":)"
+            R"({"uri":"file:///sem.oki","text":"clase persona {\n    publico nombre: texto\n    publico funcion saludar() -> texto {\n        retornar este.nombre\n    }\n}\n\nfuncion principal() -> entero {\n    variable p = nuevo persona { nombre: \"Ana\" + \"\" }\n    imprimir(p.saludar())\n    retornar 0\n}\n"}}})";
+        const std::string pedir =
+            R"({"jsonrpc":"2.0","id":13,"method":"textDocument/semanticTokens/full","params":{)"
+            R"("textDocument":{"uri":"file:///sem.oki"}}})";
+        const std::string cerrar = R"({"jsonrpc":"2.0","id":14,"method":"shutdown"})";
+
+        std::istringstream entrada_seis(con_cabecera(apertura_seis) + con_cabecera(abrir) +
+                                        con_cabecera(pedir) + con_cabecera(cerrar) +
+                                        con_cabecera(salida_protocolo));
+        std::ostringstream salida_seis;
+        (void)nooki::lsp::servir(entrada_seis, salida_seis);
+        const std::vector<std::string> cuerpos_seis = cuerpos_de(salida_seis.str());
+        comprobar(cuerpos_seis.size() == 4, "se esperaban cuatro mensajes con el resaltado");
+
+        if (cuerpos_seis.size() >= 3) {
+            nooki::lsp::Json respuesta;
+            comprobar(nooki::lsp::Json::leer(cuerpos_seis[2], respuesta), "no es JSON");
+            comprobar(respuesta.campo("id").entero() == 13, "la respuesta no lleva id 13");
+            const auto& datos = respuesta.campo("result").campo("data");
+            comprobar(datos.es_arreglo(), "el resultado no trae «data»");
+            const auto& elementos = datos.elementos();
+            comprobar(elementos.size() == 50, "se esperaban diez tokens semánticos");
+            if (elementos.size() == 50) {
+                // línea, carácter, largo, tipo y modificadores esperados.
+                const int esperados[][5] = {
+                    {0, 6, 7, 2, 3},    // persona: clase, declaración y definición
+                    {1, 12, 6, 9, 1},   // nombre: campo, declaración
+                    {2, 20, 7, 12, 3},  // saludar: método, declaración y definición
+                    {3, 22, 6, 9, 0},   // nombre: uso del campo
+                    {7, 8, 9, 11, 3},   // principal: función, declaración y definición
+                    {8, 13, 1, 8, 1},   // p: variable, declaración
+                    {8, 23, 7, 2, 0},   // persona: uso del tipo
+                    {8, 33, 6, 9, 0},   // nombre: campo de la construcción
+                    {9, 13, 1, 8, 0},   // p: uso de la variable
+                    {9, 15, 7, 12, 0},  // saludar: llamada a un método
+                };
+                int linea = 0;
+                int caracter = 0;
+                for (int i = 0; i < 10; ++i) {
+                    const auto valor = [&](int columna) {
+                        return elementos[static_cast<std::size_t>(i * 5 + columna)].entero();
+                    };
+                    const int delta_linea = valor(0);
+                    const int delta_caracter = valor(1);
+                    linea += delta_linea;
+                    caracter = delta_linea == 0 ? caracter + delta_caracter : delta_caracter;
+                    const int largo = valor(2);
+                    const int tipo = valor(3);
+                    const int mods = valor(4);
+                    comprobar(linea == esperados[i][0] && caracter == esperados[i][1] &&
+                                  largo == esperados[i][2] && tipo == esperados[i][3] &&
+                                  mods == esperados[i][4],
+                              "el token semántico " + std::to_string(i) + " no es el esperado");
+                }
+            }
+        }
+    }
+
     if (fallos == 0) {
-        std::cout
-            << "lsp: capacidades, diagnósticos, autocompletado, definición, formato y cierre\n";
+        std::cout << "lsp: capacidades, diagnósticos, autocompletado, definición, formato, "
+                     "resaltado y cierre\n";
         return 0;
     }
     std::cout << fallos << " comprobación(es) fallida(s)\n";

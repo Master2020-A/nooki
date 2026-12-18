@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.22
+# Especificación del lenguaje NOOKI v1.23
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38) y la v1.22 (§39) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39) y la v1.23 (§40) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1699,7 +1699,7 @@ nombre.borrar()
   enumeraciones y las funciones del documento.
 - La lista se filtra por el prefijo que se está escribiendo.
 - El servidor guarda el texto de cada documento abierto para poder analizarlo.
-- Ir a la definición (§18.60) y el formato (§18.61) están implementados; pendiente: el resaltado semántico.
+- Ir a la definición (§18.60), el formato (§18.61) y el resaltado semántico (§18.62) están implementados.
 
 
 ### 18.60 Ir a la definición
@@ -1720,7 +1720,26 @@ nooki formatear <archivo.oki> --comprobar   # 65 si cambiaría algo
 - Las llaves dentro de textos y comentarios no cuentan para la profundidad.
 - Es idempotente y `--comprobar` sirve para la integración continua.
 
-### 18.62 Verificación
+### 18.62 Resaltado semántico
+
+- `textDocument/semanticTokens/full` devuelve los tokens semánticos del documento en el formato del
+  protocolo: `data` son grupos de cinco enteros (delta de línea, delta de carácter, largo, tipo y
+  modificadores).
+- El servidor anuncia `semanticTokensProvider` con su leyenda: tipos `namespace`, `type`, `class`, `enum`,
+  `interface`, `struct`, `typeParameter`, `parameter`, `variable`, `property`, `enumMember`, `function`,
+  `method` y `macro`; modificadores `declaration`, `definition`, `readonly` y `static`.
+- Declaraciones: funciones, métodos, clases, estructuras, enumeraciones, variantes, rasgos, alias de tipo,
+  campos, propiedades, parámetros, variables, constantes, parámetros de tipo y módulos importados. Llevan
+  `declaration` (y `definition` si se definen; `readonly` en constantes; `static` en métodos estáticos).
+- Usos: se clasifican por el nombre declarado; tras `.` o `?.` se mira el miembro (campo, propiedad, método,
+  variante) y, si no es del documento, la función de un módulo; el campo de una construcción
+  (`punto { x: 1 }`) es una propiedad.
+- La resolución es por nombre y forma, no por ámbitos: si un nombre local coincide con una función del
+  documento, prevalece el local.
+- Un documento con errores de sintaxis o de léxico da los tokens que el analizador alcanza a reconocer
+  (parciales); si el léxico no produce ningún token, la respuesta es `{ "data": [] }`.
+
+### 18.63 Verificación
 
 ``bash
 nooki verificar <archivo.oki>   # 0 correcto, 65 con errores, 64 sin archivo
@@ -1729,14 +1748,14 @@ nooki verificar <archivo.oki>   # 0 correcto, 65 con errores, 64 sin archivo
 - Pasa el archivo por léxico, parser y verificación semántica, **sin generar C**.
 - Sirve para la integración continua: comprueba sin dejar binarios.
 
-### 18.63 Formato en el editor
+### 18.64 Formato en el editor
 
 - 	extDocument/formatting devuelve una edición que reemplaza el documento por su versión formateada.
 - El servidor y 
 ooki formatear comparten la misma implementación (\
 ooki::formato::formatear\).
 
-### 18.64 Documentación generada
+### 18.65 Documentación generada
 
 - `nooki documentar [directorio]` escribe `API.md` con lo que cada archivo expone con `publico`:
   tipos con sus campos, funciones con su firma y variantes de enumeración.
@@ -2343,7 +2362,6 @@ como pendiente y ya se implementa:
 | Duración de un préstamo entre variables del mismo ámbito | no se verifica |
 | Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
 | TLS en `http` | solo `http://` |
-| Resaltado semántico en el LSP | pendiente |
 | Volver a macOS | no se valida; está aparcado |
 
 Palabras reservadas sin uso todavía: `modulo`, `asincrono`, `esperar`,
@@ -2484,3 +2502,15 @@ funcion leer(x: &entero) -> entero {
 - Un préstamo `&T` en una declaración `externo` viaja como `const T*`.
 - Los nombres internos de la capa de hilos llevan prefijo (`nooki_hilo_trabajo`, `nooki_hilo_trampolin`,
   `nooki_hilo_canal`) para no chocar con una función del programa llamada `trabajo`, `trampolin` o `canal`.
+
+## 40. Ampliación de la v1.23 — NORMATIVO
+
+### 40.1 Resaltado semántico en el LSP
+
+- `textDocument/semanticTokens/full` existe y devuelve `{ "data": [...] }`; `initialize` anuncia
+  `semanticTokensProvider` con `full` y la leyenda descrita en §18.62.
+- Los tokens cubren declaraciones y usos de funciones, métodos, clases, estructuras, enumeraciones,
+  variantes, rasgos, alias de tipo, campos, propiedades, parámetros, variables, constantes, parámetros de
+  tipo y módulos (ver §18.62 para la lista exacta).
+- Con errores de sintaxis o de léxico se devuelven los tokens reconocidos hasta el error; sin tokens del
+  léxico, `{ "data": [] }`.

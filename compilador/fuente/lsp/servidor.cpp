@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <iostream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 
@@ -232,6 +233,352 @@ std::string prefijo_en(const std::string& texto, int linea, int columna) {
     return texto.substr(desde, hasta - desde);
 }
 
+// --- Resaltado semántico -------------------------------------------------
+
+/// Índices de la leyenda de tipos de token del protocolo.
+constexpr int TS_ESPACIO = 0;
+constexpr int TS_TIPO = 1;
+constexpr int TS_CLASE = 2;
+constexpr int TS_ENUMERACION = 3;
+constexpr int TS_INTERFAZ = 4;
+constexpr int TS_ESTRUCTURA = 5;
+constexpr int TS_PARAMETRO_TIPO = 6;
+constexpr int TS_PARAMETRO = 7;
+constexpr int TS_VARIABLE = 8;
+constexpr int TS_PROPIEDAD = 9;
+constexpr int TS_MIEMBRO_ENUM = 10;
+constexpr int TS_FUNCION = 11;
+constexpr int TS_METODO = 12;
+constexpr int TS_MACRO = 13;
+
+const char* const TIPOS_SEMANTICOS[] = {
+    "namespace", "type",     "class",    "enum",       "interface", "struct", "typeParameter",
+    "parameter", "variable", "property", "enumMember", "function",  "method", "macro"};
+const char* const MODIFICADORES_SEMANTICOS[] = {"declaration", "definition", "readonly",
+                                                "static",      "deprecated", "defaultLibrary"};
+constexpr int MOD_DECLARACION = 1 << 0;
+constexpr int MOD_DEFINICION = 1 << 1;
+constexpr int MOD_SOLO_LECTURA = 1 << 2;
+constexpr int MOD_ESTATICO = 1 << 3;
+
+struct ClaseToken {
+    int tipo = -1;
+    int modificadores = 0;
+};
+
+/// Nombres conocidos del documento por clase, para clasificar los usos.
+struct TablaSemantica {
+    std::map<std::string, ClaseToken> locales;
+    std::map<std::string, ClaseToken> funciones;
+    std::map<std::string, ClaseToken> tipos;
+    std::map<std::string, ClaseToken> miembros;
+    std::map<std::string, ClaseToken> variantes;
+    std::map<std::string, ClaseToken> globales;
+    std::set<std::string> espacios;
+    std::set<std::string> parametros_tipo;
+};
+
+/// Recorre el AST y marca el token del nombre de cada declaración; de paso
+/// apunta los nombres para clasificar los usos.
+struct RecolectorSemantico {
+    const std::vector<lexico::Token>& tokens;
+    std::vector<int>& tipos;
+    std::vector<int>& mods;
+    TablaSemantica& tabla;
+
+    RecolectorSemantico(const std::vector<lexico::Token>& t, std::vector<int>& ti,
+                        std::vector<int>& m, TablaSemantica& ta)
+        : tokens(t), tipos(ti), mods(m), tabla(ta) {}
+
+    /// El nombre de la declaración es el primer identificador con ese nombre que
+    /// empieza dentro del span de la declaración.
+    void declarar(diagnostico::Span span, std::string_view nombre, ClaseToken clase) {
+        if (nombre.empty()) {
+            return;
+        }
+        for (std::size_t i = 0; i < tokens.size(); ++i) {
+            const lexico::Token& token = tokens[i];
+            if (token.span.inicio < span.inicio) {
+                continue;
+            }
+            if (token.tipo == lexico::TipoToken::Identificador && token.lexema == nombre) {
+                if (tipos[i] < 0) {
+                    tipos[i] = clase.tipo;
+                    mods[i] = clase.modificadores;
+                }
+                return;
+            }
+        }
+    }
+
+    void parametros(const std::vector<sintactico::Parametro>& lista) {
+        for (const sintactico::Parametro& parametro : lista) {
+            if (parametro.nombre.empty()) {
+                continue;
+            }
+            declarar(parametro.span, parametro.nombre, {TS_PARAMETRO, MOD_DECLARACION});
+            tabla.locales[std::string(parametro.nombre)] = {TS_PARAMETRO, 0};
+        }
+    }
+
+    void sentencias(const std::vector<sintactico::Sentencia>& cuerpo) {
+        for (const sintactico::Sentencia& sentencia : cuerpo) {
+            if (sentencia.tipo == sintactico::TipoSentencia::Variable &&
+                !sentencia.nombre.empty()) {
+                declarar(sentencia.span, sentencia.nombre, {TS_VARIABLE, MOD_DECLARACION});
+                tabla.locales[std::string(sentencia.nombre)] = {TS_VARIABLE, 0};
+            } else if (sentencia.tipo == sintactico::TipoSentencia::Constante &&
+                       !sentencia.nombre.empty()) {
+                declarar(sentencia.span, sentencia.nombre,
+                         {TS_VARIABLE, MOD_DECLARACION | MOD_SOLO_LECTURA});
+                tabla.locales[std::string(sentencia.nombre)] = {TS_VARIABLE, MOD_SOLO_LECTURA};
+            } else if (sentencia.tipo == sintactico::TipoSentencia::Para) {
+                if (!sentencia.indice.empty()) {
+                    declarar(sentencia.span, sentencia.indice, {TS_VARIABLE, MOD_DECLARACION});
+                    tabla.locales[std::string(sentencia.indice)] = {TS_VARIABLE, 0};
+                }
+                if (!sentencia.nombre.empty()) {
+                    declarar(sentencia.span, sentencia.nombre, {TS_VARIABLE, MOD_DECLARACION});
+                    tabla.locales[std::string(sentencia.nombre)] = {TS_VARIABLE, 0};
+                }
+            } else if (sentencia.tipo == sintactico::TipoSentencia::Coincide) {
+                for (const sintactico::Rama& rama : sentencia.ramas) {
+                    for (const std::string_view ligadura : rama.patron.ligaduras) {
+                        tabla.locales[std::string(ligadura)] = {TS_VARIABLE, 0};
+                    }
+                    sentencias(rama.cuerpo);
+                }
+            }
+            sentencias(sentencia.cuerpo);
+            sentencias(sentencia.sino);
+        }
+    }
+};
+
+void recoger_programa(const sintactico::Programa& programa, RecolectorSemantico& r,
+                      TablaSemantica& tabla) {
+    for (const sintactico::AliasTipo& alias : programa.alias_tipos) {
+        r.declarar(alias.span, alias.nombre, {TS_TIPO, MOD_DECLARACION | MOD_DEFINICION});
+        tabla.tipos[std::string(alias.nombre)] = {TS_TIPO, 0};
+    }
+    for (const sintactico::Constante& constante : programa.constantes) {
+        r.declarar(constante.span, constante.nombre,
+                   {TS_VARIABLE, MOD_DECLARACION | MOD_SOLO_LECTURA});
+        tabla.globales[std::string(constante.nombre)] = {TS_VARIABLE, MOD_SOLO_LECTURA};
+    }
+    for (const std::string_view uso : programa.usos) {
+        tabla.espacios.insert(std::string(uso));
+    }
+    for (const sintactico::AliasModulo& alias : programa.alias_modulos) {
+        tabla.espacios.insert(std::string(alias.alias));
+    }
+    for (const sintactico::Funcion& funcion : programa.funciones) {
+        if (!funcion.es_propiedad) {
+            r.declarar(funcion.span, funcion.nombre,
+                       {TS_FUNCION, MOD_DECLARACION | MOD_DEFINICION});
+            tabla.funciones[std::string(funcion.nombre)] = {TS_FUNCION, 0};
+        } else {
+            r.declarar(funcion.span, funcion.nombre, {TS_PROPIEDAD, MOD_DECLARACION});
+            tabla.miembros[std::string(funcion.nombre)] = {TS_PROPIEDAD, 0};
+        }
+        for (const std::string_view parametro_tipo : funcion.tipo_parametros) {
+            tabla.parametros_tipo.insert(std::string(parametro_tipo));
+        }
+        r.parametros(funcion.parametros);
+        r.sentencias(funcion.cuerpo);
+    }
+    for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+        const int tipo = definicion.es_clase ? TS_CLASE : TS_ESTRUCTURA;
+        r.declarar(definicion.span, definicion.nombre, {tipo, MOD_DECLARACION | MOD_DEFINICION});
+        tabla.tipos[std::string(definicion.nombre)] = {tipo, 0};
+        for (const std::string_view parametro_tipo : definicion.tipo_parametros) {
+            tabla.parametros_tipo.insert(std::string(parametro_tipo));
+        }
+        for (const sintactico::Campo& campo : definicion.campos) {
+            r.declarar(campo.span, campo.nombre, {TS_PROPIEDAD, MOD_DECLARACION});
+            tabla.miembros[std::string(campo.nombre)] = {TS_PROPIEDAD, 0};
+        }
+        for (const sintactico::Funcion& metodo : definicion.metodos) {
+            if (!metodo.es_establecer) {
+                const ClaseToken clase =
+                    metodo.es_propiedad
+                        ? ClaseToken{TS_PROPIEDAD, MOD_DECLARACION | MOD_DEFINICION}
+                        : ClaseToken{TS_METODO, MOD_DECLARACION | MOD_DEFINICION |
+                                                    (metodo.es_estatica ? MOD_ESTATICO : 0)};
+                r.declarar(metodo.span, metodo.nombre, clase);
+                tabla.miembros[std::string(metodo.nombre)] = {
+                    metodo.es_propiedad ? TS_PROPIEDAD : TS_METODO, 0};
+            }
+            for (const std::string_view parametro_tipo : metodo.tipo_parametros) {
+                tabla.parametros_tipo.insert(std::string(parametro_tipo));
+            }
+            r.parametros(metodo.parametros);
+            r.sentencias(metodo.cuerpo);
+        }
+    }
+    for (const sintactico::Enumeracion& enumeracion : programa.enumeraciones) {
+        r.declarar(enumeracion.span, enumeracion.nombre,
+                   {TS_ENUMERACION, MOD_DECLARACION | MOD_DEFINICION});
+        tabla.tipos[std::string(enumeracion.nombre)] = {TS_ENUMERACION, 0};
+        for (const sintactico::Variante& variante : enumeracion.variantes) {
+            r.declarar(variante.span, variante.nombre, {TS_MIEMBRO_ENUM, MOD_DECLARACION});
+            tabla.variantes[std::string(variante.nombre)] = {TS_MIEMBRO_ENUM, 0};
+            for (const sintactico::Campo& campo : variante.campos) {
+                r.declarar(campo.span, campo.nombre, {TS_PROPIEDAD, MOD_DECLARACION});
+                tabla.miembros[std::string(campo.nombre)] = {TS_PROPIEDAD, 0};
+            }
+        }
+    }
+    for (const sintactico::Rasgo& rasgo : programa.rasgos) {
+        r.declarar(rasgo.span, rasgo.nombre, {TS_INTERFAZ, MOD_DECLARACION | MOD_DEFINICION});
+        tabla.tipos[std::string(rasgo.nombre)] = {TS_INTERFAZ, 0};
+        for (const sintactico::Funcion& metodo : rasgo.metodos) {
+            if (!metodo.es_propiedad) {
+                r.declarar(metodo.span, metodo.nombre, {TS_METODO, MOD_DECLARACION});
+                tabla.miembros[std::string(metodo.nombre)] = {TS_METODO, 0};
+            }
+            r.parametros(metodo.parametros);
+            r.sentencias(metodo.cuerpo);
+        }
+    }
+}
+
+/// Clasifica los identificadores que no son la declaración de nada.
+void clasificar_usos(const std::vector<lexico::Token>& tokens, const TablaSemantica& tabla,
+                     std::vector<int>& tipos, std::vector<int>& mods) {
+    const auto vecino = [&](long long desde, int paso) -> long long {
+        long long j = desde;
+        while (j >= 0 && j < static_cast<long long>(tokens.size())) {
+            const lexico::TipoToken tipo = tokens[static_cast<std::size_t>(j)].tipo;
+            if (tipo != lexico::TipoToken::NuevaLinea && tipo != lexico::TipoToken::Documentacion) {
+                return j;
+            }
+            j += paso;
+        }
+        return -1;
+    };
+    for (std::size_t i = 0; i < tokens.size(); ++i) {
+        const lexico::Token& token = tokens[i];
+        if (token.tipo != lexico::TipoToken::Identificador || tipos[i] >= 0) {
+            continue;
+        }
+        const std::string nombre(token.lexema);
+        const long long antes = vecino(static_cast<long long>(i) - 1, -1);
+        const long long despues = vecino(static_cast<long long>(i) + 1, 1);
+        const bool tras_punto =
+            antes >= 0 &&
+            tokens[static_cast<std::size_t>(antes)].tipo == lexico::TipoToken::Operador &&
+            (tokens[static_cast<std::size_t>(antes)].lexema == "." ||
+             tokens[static_cast<std::size_t>(antes)].lexema == "?.");
+        if (tras_punto) {
+            if (const auto variante = tabla.variantes.find(nombre);
+                variante != tabla.variantes.end()) {
+                tipos[i] = variante->second.tipo;
+                mods[i] = variante->second.modificadores;
+                continue;
+            }
+            if (const auto miembro = tabla.miembros.find(nombre); miembro != tabla.miembros.end()) {
+                tipos[i] = miembro->second.tipo;
+                mods[i] = miembro->second.modificadores;
+                continue;
+            }
+            const bool llamada =
+                despues >= 0 && tokens[static_cast<std::size_t>(despues)].lexema == "(";
+            // `modulo.funcion(...)`: el objeto es un módulo.
+            bool tras_modulo = false;
+            if (antes >= 0) {
+                const long long objeto = vecino(antes - 1, -1);
+                if (objeto >= 0) {
+                    tras_modulo = tabla.espacios.count(std::string(
+                                      tokens[static_cast<std::size_t>(objeto)].lexema)) != 0;
+                }
+            }
+            tipos[i] = llamada ? (tras_modulo ? TS_FUNCION : TS_METODO) : TS_PROPIEDAD;
+            continue;
+        }
+        if (const auto local = tabla.locales.find(nombre); local != tabla.locales.end()) {
+            tipos[i] = local->second.tipo;
+            mods[i] = local->second.modificadores;
+        } else if (const auto funcion = tabla.funciones.find(nombre);
+                   funcion != tabla.funciones.end()) {
+            tipos[i] = funcion->second.tipo;
+            mods[i] = funcion->second.modificadores;
+        } else if (tabla.parametros_tipo.count(nombre) != 0) {
+            tipos[i] = TS_PARAMETRO_TIPO;
+        } else if (const auto tipo = tabla.tipos.find(nombre); tipo != tabla.tipos.end()) {
+            tipos[i] = tipo->second.tipo;
+            mods[i] = tipo->second.modificadores;
+        } else if (const auto variante = tabla.variantes.find(nombre);
+                   variante != tabla.variantes.end()) {
+            tipos[i] = variante->second.tipo;
+            mods[i] = variante->second.modificadores;
+        } else if (const auto global = tabla.globales.find(nombre);
+                   global != tabla.globales.end()) {
+            tipos[i] = global->second.tipo;
+            mods[i] = global->second.modificadores;
+        } else if (const auto miembro = tabla.miembros.find(nombre);
+                   miembro != tabla.miembros.end()) {
+            // Nombre de campo en una construcción: `punto { x: 1, y: 2 }`.
+            tipos[i] = miembro->second.tipo;
+        } else if (tabla.espacios.count(nombre) != 0) {
+            tipos[i] = TS_ESPACIO;
+        }
+    }
+}
+
+/// Respuesta de `textDocument/semanticTokens/full`: `{ "data": [...] }`.
+Json tokens_semanticos_de(std::string_view texto) {
+    Json resultado = Json::objeto();
+    Json datos = Json::arreglo();
+
+    diagnostico::GestorFuentes fuentes;
+    diagnostico::Emisor emisor;
+    const auto archivo = fuentes.anadir("documento.oki", std::string(texto));
+    lexico::Lexer lexer(fuentes, archivo, emisor);
+    const auto tokens = lexer.todos();
+    if (!tokens.empty()) {
+        sintactico::Parser parser(fuentes, archivo, emisor, tokens);
+        const sintactico::Programa programa = parser.analizar();
+
+        std::vector<int> tipos(tokens.size(), -1);
+        std::vector<int> mods(tokens.size(), 0);
+        TablaSemantica tabla;
+        RecolectorSemantico recolector(tokens, tipos, mods, tabla);
+        recoger_programa(programa, recolector, tabla);
+        clasificar_usos(tokens, tabla, tipos, mods);
+
+        int linea_previa = 0;
+        int caracter_previo = 0;
+        for (std::size_t i = 0; i < tokens.size(); ++i) {
+            if (tipos[i] < 0) {
+                continue;
+            }
+            const auto inicio = fuentes.ubicar(archivo, tokens[i].span.inicio);
+            const auto fin = fuentes.ubicar(archivo, tokens[i].span.fin);
+            if (inicio.linea != fin.linea) {
+                continue;
+            }
+            const int linea = static_cast<int>(inicio.linea) - 1;
+            const int caracter = static_cast<int>(inicio.columna) - 1;
+            const int largo = static_cast<int>(fin.columna - inicio.columna);
+            if (largo <= 0) {
+                continue;
+            }
+            const int delta_linea = linea - linea_previa;
+            const int delta_caracter = delta_linea == 0 ? caracter - caracter_previo : caracter;
+            datos.poner({}, Json(delta_linea));
+            datos.poner({}, Json(delta_caracter));
+            datos.poner({}, Json(largo));
+            datos.poner({}, Json(tipos[i]));
+            datos.poner({}, Json(mods[i]));
+            linea_previa = linea;
+            caracter_previo = caracter;
+        }
+    }
+    resultado.poner("data", std::move(datos));
+    return resultado;
+}
+
 }  // namespace
 
 int servir(std::istream& entrada, std::ostream& salida) {
@@ -273,6 +620,21 @@ int servir(std::istream& entrada, std::ostream& salida) {
             capacidades.poner("completionProvider", std::move(completado));
             capacidades.poner("definitionProvider", Json(true));
             capacidades.poner("documentFormattingProvider", Json(true));
+            Json resaltado = Json::objeto();
+            Json leyenda = Json::objeto();
+            Json lista_tipos = Json::arreglo();
+            for (const char* tipo : TIPOS_SEMANTICOS) {
+                lista_tipos.poner({}, Json(tipo));
+            }
+            Json lista_modificadores = Json::arreglo();
+            for (const char* modificador : MODIFICADORES_SEMANTICOS) {
+                lista_modificadores.poner({}, Json(modificador));
+            }
+            leyenda.poner("tokenTypes", std::move(lista_tipos));
+            leyenda.poner("tokenModifiers", std::move(lista_modificadores));
+            resaltado.poner("legend", std::move(leyenda));
+            resaltado.poner("full", Json(true));
+            capacidades.poner("semanticTokensProvider", std::move(resaltado));
 
             Json servidor = Json::objeto();
             servidor.poner("name", Json("nooki-lsp"));
@@ -502,6 +864,20 @@ int servir(std::istream& entrada, std::ostream& salida) {
             Json lista = Json::arreglo();
             lista.poner({}, std::move(edicion));
             responder(std::move(lista));
+            continue;
+        }
+
+        if (metodo == "textDocument/semanticTokens/full") {
+            const Json& documento = parametros.campo("textDocument");
+            const std::string& uri = documento.campo("uri").cadena();
+            const auto guardado = documentos.find(uri);
+            if (guardado == documentos.end()) {
+                Json vacio = Json::objeto();
+                vacio.poner("data", Json::arreglo());
+                responder(std::move(vacio));
+                continue;
+            }
+            responder(tokens_semanticos_de(guardado->second));
             continue;
         }
 

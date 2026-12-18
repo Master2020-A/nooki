@@ -3,7 +3,23 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.23.0] — 2026-12-18
+
+### Sprint 268 — Resaltado semántico en el LSP (2026-12-18)
+
+- `textDocument/semanticTokens/full` devuelve los tokens semánticos del documento y `initialize` anuncia
+  `semanticTokensProvider` con su leyenda (14 tipos y 4 modificadores estándar).
+- Declaraciones: funciones, métodos, clases, estructuras, enumeraciones, variantes, rasgos, alias de tipo,
+  campos, propiedades, parámetros, variables, constantes, parámetros de tipo y módulos importados, con
+  `declaration`/`definition` y `readonly`/`static` donde toca.
+- Usos: por el nombre declarado; tras `.`/`?.` van como miembro (campo, propiedad, método o variante) y, si
+  no es del documento, como función de un módulo; el campo de una construcción es una propiedad.
+- Prueba en `prueba_lsp`: un documento con clase, campo, método, variable y construcción comprueba los diez
+  tokens (posición, largo, tipo y modificadores).
+- **Batería: 168 casos medidos en memoria, 0 bytes.**
+
 ## [1.22.0] — 2026-12-18
+
 
 ### Sprint 267 — `--emitir-c` con IA, ventana e hilos (2026-12-18)
 
