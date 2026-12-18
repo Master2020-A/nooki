@@ -1363,7 +1363,35 @@ funcion principal() -> entero {
 }
 ```
 
-Por ahora son **de solo lectura**: no hay setters.
+La forma corta (`propiedad nombre: T { ... }`) es el getter: se lee como un campo. Con `obtener` y
+`establecer` dentro de las llaves, la propiedad también se **escribe**: asignar llama al `establecer`, que
+recibe el valor nuevo (el tipo se puede escribir o dejar; sin tipo es el de la propiedad).
+
+```nooki
+clase persona {
+    publico edad: entero
+
+    publico propiedad activo: booleano {
+        obtener { retornar este.edad > 0 }
+        establecer(valor) {
+            si (valor) {
+                este.edad = 1
+            } sino {
+                este.edad = 0
+            }
+        }
+    }
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { edad: 0 }
+    p.activo = verdadero      // llama a establecer
+    imprimir(p.activo)        // 1
+    retornar 0
+}
+```
+
+Una propiedad sin `establecer` es de solo lectura: asignarle es el error `NOK3015`.
 
 ### Métodos estáticos
 

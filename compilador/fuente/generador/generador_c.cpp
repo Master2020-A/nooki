@@ -5469,6 +5469,9 @@ private:
         salida += tipo_declarado_c(metodo.tipo_retorno);
         salida += ' ';
         salida += estructura + "_" + std::string(metodo.nombre);
+        if (metodo.es_establecer) {
+            salida += "_establecer";
+        }
         salida += '(';
         // Un método estático no recibe el objeto.
         if (metodo.es_estatica) {
@@ -6284,7 +6287,8 @@ private:
                     clase.rfind("nooki_", 0) == 0 ? clase.substr(6) : clase;
                 if (tipo_ptr_.count(nooki_clase) != 0) {
                     for (const sintactico::Funcion& suyo : tipo_ptr_.at(nooki_clase)->metodos) {
-                        if (suyo.es_propiedad && suyo.nombre == expresion.anotacion) {
+                        if (suyo.es_propiedad && !suyo.es_establecer &&
+                            suyo.nombre == expresion.anotacion) {
                             return tipo_declarado_c(suyo.tipo_retorno);
                         }
                     }
@@ -7358,7 +7362,7 @@ private:
             const std::string nooki_clase = clase.rfind("nooki_", 0) == 0 ? clase.substr(6) : clase;
             if (tipo_ptr_.count(nooki_clase) != 0) {
                 for (const sintactico::Funcion& suyo : tipo_ptr_.at(nooki_clase)->metodos) {
-                    if (suyo.es_propiedad && suyo.nombre == nodo.anotacion) {
+                    if (suyo.es_propiedad && !suyo.es_establecer && suyo.nombre == nodo.anotacion) {
                         // La propiedad es un método: si el receptor es una estructura
                         // por valor, se pasa su dirección. Una clase ya vive en el
                         // montón y se pasa tal cual.
@@ -7674,6 +7678,30 @@ private:
             no_soportado("una asignación a algo que no es una variable ni un campo");
             return "0";
         }
+        // Asignar a una propiedad llama a su `establecer(valor)`.
+        if (nodo.izquierda->tipo == sintactico::TipoExpresion::Miembro &&
+            nodo.izquierda->izquierda != nullptr && nodo.lexema == "=") {
+            const sintactico::Expresion& acceso = *nodo.izquierda;
+            std::string clase = tipo_de(*acceso.izquierda);
+            if (!clase.empty() && clase.back() == '*') {
+                clase.pop_back();
+            }
+            const std::string nooki_clase = clase.rfind("nooki_", 0) == 0 ? clase.substr(6) : clase;
+            if (tipo_ptr_.count(nooki_clase) != 0) {
+                for (const sintactico::Funcion& suyo : tipo_ptr_.at(nooki_clase)->metodos) {
+                    if (suyo.es_propiedad && suyo.es_establecer &&
+                        suyo.nombre == acceso.anotacion) {
+                        const bool por_valor = !tipo_ptr_.at(nooki_clase)->es_clase;
+                        const std::string objeto = expresion(*acceso.izquierda);
+                        const std::string nuevo_valor = expresion(*nodo.derecha);
+                        return clase + "_" + std::string(acceso.anotacion) + "_establecer(" +
+                               (por_valor ? "&(" + objeto + ")" : objeto) + ", " + nuevo_valor +
+                               ")";
+                    }
+                }
+            }
+        }
+
         // Asignar a un cierre: la lambda nueva se envuelve como cierre, se
         // libera el entorno viejo y se queda el nuevo. Asignar un cierre a otro
         // sería moverlo, y eso todavía no está.

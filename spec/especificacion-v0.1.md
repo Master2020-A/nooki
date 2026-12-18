@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.18
+# Especificación del lenguaje NOOKI v1.19
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34) y la v1.18 (§35) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35) y la v1.19 (§36) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1826,7 +1826,10 @@ clase persona {
 - `propiedad nombre: T { … }` declara un **getter** que se lee como un campo: `p.mayor_edad`.
 - El cuerpo es el de un método sin parámetros y con `retornar` de tipo `T`.
 - Se admite en clases (receptor por referencia) y en estructuras (receptor por valor).
-- En la v1.1 son **de solo lectura**. `obtener`/`establecer` están reservadas y no se implementan.
+- Con `obtener { … }` y `establecer(valor) { … }` dentro de las llaves, la propiedad también escribe:
+  asignar (`p.activo = verdadero`) llama al `establecer`, que recibe el valor (sin tipo: es el de la
+  propiedad). La forma corta, con el cuerpo como getter, sigue valiendo.
+- Una propiedad sin `establecer` es de solo lectura: asignarle es `NOK3015`.
 
 ### 19.7 Métodos estáticos
 
@@ -1879,7 +1882,7 @@ variable primero = argumentos.de(1)
 
 ### 19.10 Lo que sigue sin especificarse
 
-Reservadas y **no implementadas**: `obtener`, `establecer`, `modulo`, `asincrono`, `esperar`,
+Reservadas y **no implementadas**: `modulo`, `asincrono`, `esperar`,
 `intentar`, `atraer`, `finalmente`, `lanzar`, `macro`, `mixin`, `union`, `donde`, `es`.
 
 Limitaciones conocidas de esta versión, declaradas a propósito:
@@ -2336,7 +2339,6 @@ como pendiente y ya se implementa:
 
 | Hueco | Estado |
 |---|---|
-| Propiedades con `obtener`/`establecer` | solo lectura; las palabras están reservadas |
 | Métodos de tipos genéricos | no se instancian |
 | `&mutable` de tipos que no sean `texto` | no se puede prestar una variable suelta sin `Caja` |
 | Nombres de módulo para tipos y enumeraciones | comparten un espacio global |
@@ -2347,7 +2349,7 @@ como pendiente y ya se implementa:
 | Resaltado semántico en el LSP | pendiente |
 | Volver a macOS | no se valida; está aparcado |
 
-Palabras reservadas sin uso todavía: `obtener`, `establecer`, `modulo`, `asincrono`, `esperar`,
+Palabras reservadas sin uso todavía: `modulo`, `asincrono`, `esperar`,
 `intentar`, `atraer`, `finalmente`, `lanzar`, `macro`, `mixin`, `union`, `donde`, `es`.
 
 ## 35. Ampliación de la v1.18 — NORMATIVO
@@ -2379,3 +2381,35 @@ http.cerrar_sesion(sesion)
 - Las conexiones que llevan más de 30 s sin uso se cierran.
 - Con las 24 conexiones ocupadas, la conexión inactiva más antigua se cierra para hacer sitio; si ninguna
   está inactiva, la conexión nueva se rechaza al cerrarla.
+
+## 36. Ampliación de la v1.19 — NORMATIVO
+
+### 36.1 Propiedades con `obtener` y `establecer`
+
+```nooki
+publico propiedad activo: booleano {
+    obtener { retornar este.edad > 0 }
+    establecer(valor) {
+        si (valor) {
+            este.edad = 1
+        } sino {
+            este.edad = 0
+        }
+    }
+}
+```
+
+- `propiedad` admite dos formas: el cuerpo es el getter (`propiedad p: T { ... }`), o dentro van
+  `obtener { ... }` y, opcionalmente, `establecer(valor) { ... }`.
+- El parámetro de `establecer` puede llevar tipo (`establecer(valor: T)`) o no; sin tipo es el de la
+  propiedad.
+- Asignar a la propiedad (`p.activo = verdadero`) llama al `establecer` con el valor. La lectura sigue
+  yendo al getter.
+- Una propiedad sin `establecer` es de solo lectura: la asignación da `NOK3015`.
+- Se admite en clases (receptor por referencia) y en estructuras (receptor por valor).
+
+### 36.2 Código nuevo
+
+| Código | Significado |
+|---|---|
+| `NOK3015` | Asignar a una propiedad que no tiene `establecer` |

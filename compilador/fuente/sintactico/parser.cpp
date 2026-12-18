@@ -485,6 +485,77 @@ DefinicionTipo Parser::analizar_definicion_tipo(bool es_clase) {
                 error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«:»");
             }
             propiedad.tipo_retorno = analizar_tipo_texto();
+            // Dos formas: el cuerpo es el getter (`{ ... }`), o dentro van
+            // `obtener { ... }` y `establecer(valor) { ... }`.
+            const bool con_partes = [&] {
+                if (actual().lexema != "{") {
+                    return false;
+                }
+                std::size_t siguiente = indice_ + 1;
+                while (siguiente < tokens_.size() && tokens_[siguiente].es(TipoToken::NuevaLinea)) {
+                    ++siguiente;
+                }
+                return siguiente < tokens_.size() && (tokens_[siguiente].lexema == "obtener" ||
+                                                      tokens_[siguiente].lexema == "establecer");
+            }();
+            if (con_partes) {
+                avanzar();  // "{"
+                Funcion establece;
+                establece.span = propiedad.span;
+                establece.publico = campo.publico;
+                establece.es_propiedad = true;
+                establece.es_establecer = true;
+                establece.nombre = propiedad.nombre;
+                establece.tipo_retorno = "vacio";
+                bool hay_establecer = false;
+                while (!actual().es(TipoToken::FinDeArchivo) && actual().lexema != "}") {
+                    if (actual().lexema == "obtener") {
+                        avanzar();
+                        propiedad.cuerpo = analizar_bloque();
+                    } else if (actual().lexema == "establecer") {
+                        avanzar();
+                        if (!aceptar_lexema("(")) {
+                            error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«(»");
+                        }
+                        if (!actual().es(TipoToken::FinDeArchivo) && actual().lexema != ")") {
+                            Parametro parametro;
+                            parametro.span = actual().span;
+                            if (const Token& nombre = actual();
+                                nombre.es(TipoToken::Identificador)) {
+                                parametro.nombre = nombre.lexema;
+                                avanzar();
+                            } else {
+                                error_en(nombre, diagnostico::codigos::TOKEN_INESPERADO,
+                                         "un nombre de parámetro");
+                            }
+                            if (aceptar_lexema(":")) {
+                                parametro.tipo = analizar_tipo_texto();
+                            } else {
+                                // Sin tipo escrito, el del valor es el de la propiedad.
+                                parametro.tipo = propiedad.tipo_retorno;
+                            }
+                            establece.parametros.push_back(parametro);
+                        }
+                        if (!aceptar_lexema(")")) {
+                            error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«)»");
+                        }
+                        establece.cuerpo = analizar_bloque();
+                        hay_establecer = true;
+                    } else {
+                        error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO,
+                                 "«obtener» o «establecer»");
+                        avanzar();
+                    }
+                }
+                if (!aceptar_lexema("}")) {
+                    error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«}»");
+                }
+                definicion.metodos.push_back(std::move(propiedad));
+                if (hay_establecer) {
+                    definicion.metodos.push_back(std::move(establece));
+                }
+                continue;
+            }
             propiedad.cuerpo = analizar_bloque();
             definicion.metodos.push_back(std::move(propiedad));
             continue;

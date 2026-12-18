@@ -1,0 +1,49 @@
+// Propiedades con obtener y establecer: se leen como campos y se escriben con establecer.
+clase persona {
+    publico edad: entero
+
+    publico propiedad activo: booleano {
+        obtener { retornar este.edad > 0 }
+        establecer(valor) {
+            si (valor) {
+                este.edad = 1
+            } sino {
+                este.edad = 0
+            }
+        }
+    }
+
+    publico propiedad doble: entero {
+        obtener { retornar este.edad * 2 }
+    }
+}
+
+estructura ficha {
+    publico n: entero
+
+    publico propiedad par: booleano {
+        obtener { retornar este.n % 2 == 0 }
+        establecer(valor: booleano) {
+            si (valor) {
+                este.n = 2
+            } sino {
+                este.n = 1
+            }
+        }
+    }
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { edad: 0 }
+    imprimir(p.activo)
+    p.activo = verdadero
+    imprimir(p.activo)
+    imprimir(p.doble)
+
+    variable f = ficha { n: 1 }
+    imprimir(f.par)
+    f.par = verdadero
+    imprimir(f.par)
+    imprimir(f.n)
+    retornar 0
+}

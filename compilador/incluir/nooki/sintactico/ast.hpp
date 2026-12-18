@@ -179,6 +179,9 @@ struct Funcion {
     /// `propiedad nombre: T { ... }`: se lee como un campo, pero es un método.
     bool es_propiedad = false;
 
+    /// `establecer(valor) { ... }`: la mitad que escribe de una propiedad.
+    bool es_establecer = false;
+
     /// Parámetros de tipo de una función genérica: `funcion identidad<T>(...)`.
     std::vector<std::string_view> tipo_parametros;
 

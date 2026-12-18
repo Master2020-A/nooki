@@ -3,7 +3,36 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.19.0] — 2026-12-17
+
+### Sprint 263 — Propiedades con `obtener` y `establecer` (2026-12-17)
+
+```nooki
+publico propiedad activo: booleano {
+    obtener { retornar este.edad > 0 }
+    establecer(valor) {
+        si (valor) {
+            este.edad = 1
+        } sino {
+            este.edad = 0
+        }
+    }
+}
+```
+
+- La forma del diseño de la v0.1: dentro de las llaves van `obtener { ... }` y `establecer(valor) { ... }`.
+  El cuerpo directo (`propiedad p: T { ... }`) sigue siendo el getter.
+- El `establecer` recibe el valor; el tipo se puede escribir o dejar (es el de la propiedad).
+- Asignar a una propiedad (`p.activo = verdadero`) llama al `establecer`; a una propiedad sin `establecer`
+  le corresponde el error nuevo **`NOK3015`** («la propiedad «x» no tiene «establecer»»).
+- Se admite en clases y estructuras (probadas ambas).
+- Las palabras `obtener` y `establecer` salen de las reservadas sin implementar.
+- Casos `0167-propiedades` y `0049-propiedad-sin-establecer`, limpios en memoria.
+
+**Batería: 144 casos medidos en memoria, 0 bytes.**
+
 ## [1.18.0] — 2026-12-17
+
 
 ### Sprint 262 — HTTP para servidores de verdad: trozos, sesión y caducidad (2026-12-17)
 

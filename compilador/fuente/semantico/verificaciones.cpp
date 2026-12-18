@@ -689,7 +689,8 @@ private:
     const Funcion* metodo_de(const sintactico::DefinicionTipo& definicion,
                              std::string_view nombre_metodo) const {
         for (const Funcion& metodo : definicion.metodos) {
-            if (metodo.nombre == nombre_metodo) {
+            // El `establecer` de una propiedad no se llama como un método.
+            if (metodo.nombre == nombre_metodo && !metodo.es_establecer) {
                 return &metodo;
             }
         }
@@ -1769,6 +1770,24 @@ private:
         return Tipo::Desconocido;
     }
 
+    /// La parte de una propiedad (`escribir`: el `establecer`), o nullptr.
+    const Funcion* propiedad_de(const Expresion& acceso, bool escribir) const {
+        if (!acceso.izquierda) {
+            return nullptr;
+        }
+        for (const sintactico::DefinicionTipo* definicion =
+                 tipo_por_nombre(estructura_de(*acceso.izquierda));
+             definicion != nullptr; definicion = base_de(*definicion)) {
+            for (const Funcion& metodo : definicion->metodos) {
+                if (metodo.es_propiedad && metodo.nombre == acceso.anotacion &&
+                    metodo.es_establecer == escribir) {
+                    return &metodo;
+                }
+            }
+        }
+        return nullptr;
+    }
+
     Tipo tipo_asignacion(const Expresion& expresion) {
         // `g = f` con dos cierres es mover el entorno de `f` a `g`: `f` deja de
         // poder usarse, como cualquier valor con dueño.
@@ -1789,6 +1808,13 @@ private:
             }
         }
 
+        if (expresion.izquierda && expresion.izquierda->tipo == TipoExpresion::Miembro &&
+            propiedad_de(*expresion.izquierda, false) != nullptr &&
+            propiedad_de(*expresion.izquierda, true) == nullptr) {
+            error(diagnostico::codigos::PROPIEDAD_SIN_ESTABLECER, expresion.span)
+                .parametro("nombre", expresion.izquierda->anotacion)
+                .ayuda("declare «establecer(valor) { ... }» en la propiedad");
+        }
         const Tipo destino =
             expresion.izquierda ? tipo_de(*expresion.izquierda) : Tipo::Desconocido;
         const Tipo valor = expresion.derecha ? tipo_de(*expresion.derecha) : Tipo::Desconocido;

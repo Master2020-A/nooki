@@ -1,0 +1,13 @@
+clase persona {
+    publico edad: entero
+
+    publico propiedad doble: entero {
+        obtener { retornar este.edad * 2 }
+    }
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { edad: 3 }
+    p.doble = 5
+    retornar 0
+}
