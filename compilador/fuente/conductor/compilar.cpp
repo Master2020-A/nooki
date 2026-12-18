@@ -1960,6 +1960,9 @@ externo funcion nooki_ht_atender(servidor: entero) -> entero
 externo funcion nooki_ht_responder(peticion: entero, estado: entero, cuerpo: texto) -> vacio
 externo funcion nooki_ht_responder_con(peticion: entero, estado: entero, cuerpo: texto, cabeceras: texto) -> vacio
 externo funcion nooki_ht_cabecera(cabeceras: texto, nombre: texto) -> texto
+externo funcion nooki_ht_conectar(host: texto, puerto: entero) -> entero
+externo funcion nooki_ht_pedir_en(sesion: entero, metodo: texto, ruta: texto, cuerpo: texto, cabeceras: texto) -> entero
+externo funcion nooki_ht_cerrar_sesion(sesion: entero) -> vacio
 externo funcion nooki_ht_cerrar(servidor: entero) -> vacio
 
 publico funcion pedir(metodo: &texto, url: &texto, cuerpo: &texto, cabeceras: &texto) -> respuesta_http {
@@ -2029,6 +2032,28 @@ publico funcion cabecera(cabeceras: &texto, nombre: &texto) -> texto {
 // Responde con cabeceras propias, como "Content-Type: text/html; charset=utf-8".
 publico funcion responder_con(peticion: entero, estado: entero, contenido: &texto, cabeceras: &texto) -> vacio {
     nooki_ht_responder_con(peticion, estado, *contenido, *cabeceras)
+}
+
+// Una conexion para varias peticiones: `conectar` la abre (0 si no puede) y
+// `cerrar_sesion` la suelta. La conexion se reutiliza si el servidor la deja abierta.
+publico funcion conectar(host: &texto, puerto: entero) -> entero {
+    retornar nooki_ht_conectar(*host, puerto)
+}
+
+publico funcion pedir_en(sesion: entero, metodo: &texto, ruta: &texto, cuerpo: &texto, cabeceras: &texto) -> respuesta_http {
+    variable id = nooki_ht_pedir_en(sesion, *metodo, *ruta, *cuerpo, *cabeceras)
+    si (id == 0) {
+        retornar Fallo("no se pudo pedir" + "")
+    }
+    variable estado = nooki_ht_estado(id)
+    variable contenido = nooki_ht_cuerpo(id)
+    variable encabezados = nooki_ht_cabeceras(id)
+    nooki_ht_liberar(id)
+    retornar Respuesta(estado, contenido, encabezados)
+}
+
+publico funcion cerrar_sesion(sesion: entero) -> vacio {
+    nooki_ht_cerrar_sesion(sesion)
 }
 )";
     }

@@ -377,6 +377,15 @@ publico funcion cabecera(cabeceras: &texto, nombre: &texto) -> texto {
 ```text
 publico funcion responder_con(peticion: entero, estado: entero, contenido: &texto, cabeceras: &texto) -> vacio {
 ```
+```text
+publico funcion conectar(host: &texto, puerto: entero) -> entero {
+```
+```text
+publico funcion pedir_en(sesion: entero, metodo: &texto, ruta: &texto, cuerpo: &texto, cabeceras: &texto) -> respuesta_http {
+```
+```text
+publico funcion cerrar_sesion(sesion: entero) -> vacio {
+```
 
 ### `imagenes`
 

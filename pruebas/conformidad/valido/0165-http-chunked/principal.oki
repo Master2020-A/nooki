@@ -1,0 +1,37 @@
+// Cuerpo con trozos (Transfer-Encoding: chunked): se juntan antes de darlo.
+usar http
+usar hilos
+usar red
+usar textos
+
+// Un servidor de socket crudo que contesta con trozos.
+funcion atender(servidor: entero) -> vacio {
+    variable conexion = red.aceptar(servidor)
+    variable linea = red.recibir(conexion)
+    mientras (linea.largo() > 0) {
+        linea = red.recibir(conexion)
+    }
+    variable respuesta = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhola \r\n6\r\nmundo!\r\n0\r\n\r\n" + ""
+    red.enviar(conexion, respuesta)
+    red.cerrar(conexion)
+}
+
+funcion principal() -> entero {
+    variable servidor = red.escuchar(0)
+    variable puerto = red.puerto(servidor)
+    variable hilo = hilos.crear_con(funcion(n: entero) -> vacio => atender(n), servidor)
+    variable url = "http://127.0.0.1:" + textos.de_entero(puerto) + "/"
+    coincide (http.traer(&url)) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir(estado)
+            imprimir(cuerpo)
+            imprimir(http.cabecera(&cabeceras, "transfer-encoding"))
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo: " + motivo)
+        }
+    }
+    hilos.unir(hilo)
+    red.cerrar(servidor)
+    retornar 0
+}

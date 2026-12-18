@@ -3,7 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.18.0] — 2026-12-17
+
+### Sprint 262 — HTTP para servidores de verdad: trozos, sesión y caducidad (2026-12-17)
+
+- **`Transfer-Encoding: chunked`**: el cliente de `http` junta los trozos antes de entregar el cuerpo.
+- **Sesión de cliente**: `http.conectar(host, puerto)`, `http.pedir_en(sesion, metodo, ruta, cuerpo,
+  cabeceras)` y `http.cerrar_sesion(sesion)` reutilizan la conexión entre peticiones; si el servidor la
+  cierra, la siguiente petición la vuelve a abrir (un reintento).
+- **Caducidad y cupo del servidor**: las conexiones con más de 30 s sin uso se cierran; con el cupo lleno se
+  cierra la inactiva más antigua para hacer sitio.
+- Casos `0165-http-chunked` y `0166-http-sesion`, limpios en memoria.
+
+**Batería: 143 casos medidos en memoria, 0 bytes.**
+
 ## [1.17.0] — 2026-12-17
+
 
 ### Sprint 261 — La especificación al día (2026-12-17)
 

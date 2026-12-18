@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.17
+# Especificación del lenguaje NOOKI v1.18
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33) y la v1.17 (§34) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34) y la v1.18 (§35) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2342,10 +2342,40 @@ como pendiente y ya se implementa:
 | Nombres de módulo para tipos y enumeraciones | comparten un espacio global |
 | Duración de un préstamo entre variables del mismo ámbito | no se verifica |
 | Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
-| `Transfer-Encoding: chunked` y TLS en `http` | el cliente lee hasta `Content-Length` o el cierre |
+| TLS en `http` | solo `http://` |
 | PNG en `imagenes` | pendiente (hace falta inflate) |
 | Resaltado semántico en el LSP | pendiente |
 | Volver a macOS | no se valida; está aparcado |
 
 Palabras reservadas sin uso todavía: `obtener`, `establecer`, `modulo`, `asincrono`, `esperar`,
 `intentar`, `atraer`, `finalmente`, `lanzar`, `macro`, `mixin`, `union`, `donde`, `es`.
+
+## 35. Ampliación de la v1.18 — NORMATIVO
+
+### 35.1 `Transfer-Encoding: chunked`
+
+El cliente de `http` entiende respuestas con trozos: junta los trozos y entrega el cuerpo sin los marcos
+(`tamaño\r\n…\r\n`). Una respuesta sin `Content-Length` ni trozos se lee hasta que el servidor cierre.
+
+### 35.2 Sesión de cliente
+
+```nooki
+variable sesion = http.conectar("127.0.0.1", 8080)
+variable r = http.pedir_en(sesion, &metodo, &ruta, &cuerpo, &cabeceras)
+http.cerrar_sesion(sesion)
+```
+
+- `http.conectar(host, puerto) -> entero`: abre una conexión y la deja lista para varias peticiones; `0` si
+  no pudo.
+- `http.pedir_en(sesion, metodo, ruta, cuerpo, cabeceras) -> respuesta_http`: manda una petición con
+  `Connection: keep-alive` (salvo que las cabeceras digan otra cosa) y devuelve la respuesta. `ruta` es la
+  parte que va tras el host (`/tareas`); si no empieza por `/`, se le pone.
+- Si el servidor cerró la conexión (respuesta con `Connection: close` o cierre inesperado), la siguiente
+  petición la vuelve a abrir. Se reintenta una vez.
+- `http.cerrar_sesion(sesion) -> vacio`: cierra y suelta la conexión.
+
+### 35.3 Caducidad y cupo del servidor
+
+- Las conexiones que llevan más de 30 s sin uso se cierran.
+- Con las 24 conexiones ocupadas, la conexión inactiva más antigua se cierra para hacer sitio; si ninguna
+  está inactiva, la conexión nueva se rechaza al cerrarla.

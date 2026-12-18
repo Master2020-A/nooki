@@ -1,0 +1,60 @@
+// Sesión de cliente: dos peticiones por la misma conexión.
+usar http
+usar hilos
+usar red
+usar textos
+
+// Atiende dos peticiones: si el cliente reutiliza la conexión, las dos llegan
+// por el mismo aceptar (X-Conexion vale 1 en ambas).
+funcion atender(servidor: entero) -> vacio {
+    variable aceptadas = 0
+    variable servidas = 0
+    mientras (servidas < 2) {
+        variable conexion = red.aceptar(servidor)
+        aceptadas = aceptadas + 1
+        mientras (servidas < 2) {
+            variable linea = red.recibir(conexion)
+            si (linea.largo() == 0) {
+                romper
+            }
+            mientras (linea.largo() > 0) {
+                linea = red.recibir(conexion)
+            }
+            variable cuerpo = "ok " + textos.de_entero(servidas + 1) + ""
+            variable respuesta = "HTTP/1.1 200 OK\r\nContent-Length: " + textos.de_entero(cuerpo.largo()) + "\r\nConnection: keep-alive\r\nX-Conexion: " + textos.de_entero(aceptadas) + "\r\n\r\n" + cuerpo
+            red.enviar(conexion, respuesta)
+            servidas = servidas + 1
+        }
+        red.cerrar(conexion)
+    }
+}
+
+funcion mostrar(r: respuesta_http) -> vacio {
+    coincide (r) {
+        caso Respuesta(estado, cuerpo, cabeceras) => {
+            imprimir(estado)
+            imprimir(http.cabecera(&cabeceras, "X-Conexion"))
+            imprimir(cuerpo)
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo: " + motivo)
+        }
+    }
+}
+
+funcion principal() -> entero {
+    variable servidor = red.escuchar(0)
+    variable puerto = red.puerto(servidor)
+    variable hilo = hilos.crear_con(funcion(n: entero) -> vacio => atender(n), servidor)
+    variable sesion = http.conectar("127.0.0.1", puerto)
+    imprimir(sesion != 0)
+    variable metodo = "GET" + ""
+    variable ruta = "/" + ""
+    variable nada = "" + ""
+    mostrar(http.pedir_en(sesion, &metodo, &ruta, &nada, &nada))
+    mostrar(http.pedir_en(sesion, &metodo, &ruta, &nada, &nada))
+    http.cerrar_sesion(sesion)
+    hilos.unir(hilo)
+    red.cerrar(servidor)
+    retornar 0
+}
