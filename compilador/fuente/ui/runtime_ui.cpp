@@ -869,7 +869,7 @@ int nooki_ui_ventana_viva(long long manejador) {
 }
 
 /* 0 = nada, 1 = cerrar, 2 = tecla. */
-int nooki_ui_ventana_evento(long long manejador) {
+long long nooki_ui_ventana_evento(long long manejador) {
     nooki_ventana_estado* estado = (nooki_ventana_estado*)(intptr_t)manejador;
     if (estado == NULL) {
         return 0;
@@ -896,7 +896,7 @@ void nooki_ui_ventana_esperar(long long milisegundos) {
 }
 
 /* Devuelve 1 si el sistema pide repintar, y limpia la marca. */
-int nooki_ui_ventana_repintar(long long manejador) {
+long long nooki_ui_ventana_repintar(long long manejador) {
     nooki_ventana_estado* estado = (nooki_ventana_estado*)(intptr_t)manejador;
     if (estado == NULL) {
         return 0;
@@ -1053,7 +1053,7 @@ static int nooki_ui_ventana_viva(long long manejador) {
     return 0;
 }
 
-static int nooki_ui_ventana_evento(long long manejador) {
+static long long nooki_ui_ventana_evento(long long manejador) {
     (void)manejador;
     return 0;
 }
@@ -1066,7 +1066,7 @@ static void nooki_ui_ventana_esperar(long long milisegundos) {
     (void)milisegundos;
 }
 
-static int nooki_ui_ventana_repintar(long long manejador) {
+static long long nooki_ui_ventana_repintar(long long manejador) {
     (void)manejador;
     return 0;
 }
@@ -1302,7 +1302,7 @@ int nooki_ui_ventana_viva(long long manejador) {
     return estado->viva;
 }
 
-int nooki_ui_ventana_evento(long long manejador) {
+long long nooki_ui_ventana_evento(long long manejador) {
     nooki_ventana_estado* estado = (nooki_ventana_estado*)(intptr_t)manejador;
     if (estado == NULL) {
         return 0;
@@ -1357,7 +1357,7 @@ long long nooki_ui_evento_tecla(long long manejador) {
 }
 
 /* Devuelve 1 si el sistema pide repintar, y limpia la marca. */
-int nooki_ui_ventana_repintar(long long manejador) {
+long long nooki_ui_ventana_repintar(long long manejador) {
     nooki_ventana_estado* estado = (nooki_ventana_estado*)(intptr_t)manejador;
     if (estado == NULL) {
         return 0;

@@ -967,7 +967,7 @@ static int nooki_red_leer_dobles(FILE* flujo, double* valores, int cuantos) {
     return fread(valores, sizeof(double), (size_t)cuantos, flujo) == (size_t)cuantos;
 }
 
-int nooki_ia_red_guardar(long long manejador, const char* ruta) {
+long long nooki_ia_red_guardar(long long manejador, const char* ruta) {
     nooki_red* red = nooki_red_de(manejador);
     if (red == NULL || ruta == NULL) {
         return 0;
@@ -1856,7 +1856,7 @@ long long nooki_ia_tensor_iguales(long long a_manejador, long long b_manejador) 
  *   w1[entradas*ocultas] Â· b1[ocultas] Â· w2[ocultas*clases] Â· b2[clases]
  *   xs[cuantas*4] Â· etiquetas[cuantas] (int de 32 bits) */
 
-int nooki_ia_clases_guardar(long long manejador, const char* ruta) {
+long long nooki_ia_clases_guardar(long long manejador, const char* ruta) {
     nooki_red_clases* red = nooki_clases_de(manejador);
     if (red == NULL || ruta == NULL) {
         return 0;
@@ -1963,27 +1963,19 @@ long long nooki_ia_clases_cargar(const char* ruta) {
 }
 
 
-/* --- Entradas de cualquier tamaÃ±o ---
+/* --- Entradas de cualquier tamaño ---
  *
- * El runtime no puede ver el tipo `Vector<flotante>` del lenguaje (vive en el
- * preludio, en otro archivo), asÃ­ que se declara aquÃ­ una vista con los mismos
- * tres campos y en el mismo orden. Es un contrato entre los dos archivos y estÃ¡
- * comprobado por la suite. */
+ * El tipo `Vector<flotante>` del lenguaje (nooki_vector_flotante) viene en la
+ * cabecera del preludio, que esta capa incluye; no se declara una vista aparte. */
 
-typedef struct {
-    double* datos;
-    long long largo;
-    long long capacidad;
-} nooki_ia_vector_flotante;
-
-static const double* nooki_ia_clases_fila(const nooki_ia_vector_flotante* x, const nooki_red_clases* red) {
+static const double* nooki_ia_clases_fila(const nooki_vector_flotante* x, const nooki_red_clases* red) {
     if (x == NULL || x->datos == NULL || x->largo != (long long)red->entradas) {
         return NULL;
     }
     return x->datos;
 }
 
-int nooki_ia_clases_ejemplo_datos(long long manejador, const nooki_ia_vector_flotante* x,
+long long nooki_ia_clases_ejemplo_datos(long long manejador, const nooki_vector_flotante* x,
                                  long long cual) {
     nooki_red_clases* red = nooki_clases_de(manejador);
     if (red == NULL || cual < 0 || cual >= red->clases) {
@@ -2014,7 +2006,7 @@ int nooki_ia_clases_ejemplo_datos(long long manejador, const nooki_ia_vector_flo
     return 1;
 }
 
-long long nooki_ia_clases_predecir_datos(long long manejador, const nooki_ia_vector_flotante* x) {
+long long nooki_ia_clases_predecir_datos(long long manejador, const nooki_vector_flotante* x) {
     nooki_red_clases* red = nooki_clases_de(manejador);
     if (red == NULL) {
         return -1;
@@ -2037,7 +2029,7 @@ long long nooki_ia_clases_predecir_datos(long long manejador, const nooki_ia_vec
 }
 
 double nooki_ia_clases_probabilidad_datos(long long manejador,
-                                          const nooki_ia_vector_flotante* x, long long cual) {
+                                          const nooki_vector_flotante* x, long long cual) {
     nooki_red_clases* red = nooki_clases_de(manejador);
     if (red == NULL || cual < 0 || cual >= red->clases) {
         return 0.0;
@@ -2163,7 +2155,7 @@ long long nooki_ia_profunda_nueva(long long entradas, long long ocultas, long lo
     return (long long)(intptr_t)red;
 }
 
-int nooki_ia_profunda_ejemplo(long long manejador, const nooki_ia_vector_flotante* x,
+long long nooki_ia_profunda_ejemplo(long long manejador, const nooki_vector_flotante* x,
                              long long cual) {
     nooki_red_profunda* red = nooki_profunda_de(manejador);
     if (red == NULL || cual < 0 || cual >= red->clases || x == NULL || x->datos == NULL ||
@@ -2254,7 +2246,7 @@ static int nooki_profunda_clase(const nooki_red_profunda* red, const double* x, 
     return mejor;
 }
 
-long long nooki_ia_profunda_predecir(long long manejador, const nooki_ia_vector_flotante* x) {
+long long nooki_ia_profunda_predecir(long long manejador, const nooki_vector_flotante* x) {
     nooki_red_profunda* red = nooki_profunda_de(manejador);
     if (red == NULL || x == NULL || x->datos == NULL ||
         x->largo != (long long)red->entradas) {
@@ -2263,7 +2255,7 @@ long long nooki_ia_profunda_predecir(long long manejador, const nooki_ia_vector_
     return nooki_profunda_clase(red, x->datos, NULL);
 }
 
-double nooki_ia_profunda_confianza(long long manejador, const nooki_ia_vector_flotante* x) {
+double nooki_ia_profunda_confianza(long long manejador, const nooki_vector_flotante* x) {
     nooki_red_profunda* red = nooki_profunda_de(manejador);
     if (red == NULL || x == NULL || x->datos == NULL ||
         x->largo != (long long)red->entradas) {
@@ -2369,7 +2361,7 @@ long long nooki_ia_profunda_aciertos(long long manejador) {
 
 /* ¿Acierta esta muestra? Sirve para medir con datos que no se usaron al
  * entrenar: se guarda una parte del conjunto y se comprueba aquí. */
-int nooki_ia_profunda_evaluar(long long manejador, const nooki_ia_vector_flotante* x,
+long long nooki_ia_profunda_evaluar(long long manejador, const nooki_vector_flotante* x,
                              long long cual) {
     nooki_red_profunda* red = nooki_profunda_de(manejador);
     if (red == NULL || x == NULL || x->datos == NULL ||
@@ -2568,7 +2560,7 @@ void nooki_ia_profunda_entrenar_lote(long long manejador, long long vueltas, dou
  *   "NOOKIPRF" (8 bytes) · versión, entradas, ocultas, clases y cuántas (5 int de 32)
  *   w1, b1, w2, b2, w3, b3 · xs[cuantas*entradas] · etiquetas[cuantas] */
 
-int nooki_ia_profunda_guardar(long long manejador, const char* ruta) {
+long long nooki_ia_profunda_guardar(long long manejador, const char* ruta) {
     nooki_red_profunda* red = nooki_profunda_de(manejador);
     if (red == NULL || ruta == NULL) {
         return 0;

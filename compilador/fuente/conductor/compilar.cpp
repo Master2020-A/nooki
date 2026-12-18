@@ -2923,8 +2923,9 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
     // La capa de tensores, igual: aparte y solo si se usa.
     std::filesystem::path ia_nativo;
     if (hace_falta_ia) {
-        const std::string fuente_ia =
-            std::string(CABECERAS_RUNTIME) + std::string(ia::fuente_runtime_ia());
+        const std::string fuente_ia = std::string(CABECERAS_RUNTIME) +
+                                      generador::cabecera_runtime() +
+                                      std::string(ia::fuente_runtime_ia());
         ia_nativo = std::filesystem::temp_directory_path() /
                     ("nooki_ia_" + nombre_ascii(ruta_a_utf8(opciones.fuente.stem())) + ".c");
         std::ofstream archivo_ia(ia_nativo, std::ios::binary | std::ios::trunc);

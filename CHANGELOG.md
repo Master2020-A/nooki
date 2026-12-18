@@ -3,7 +3,24 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.22.0] — 2026-12-18
+
+### Sprint 267 — `--emitir-c` con IA, ventana e hilos (2026-12-18)
+
+- El C emitido se basta solo también para programas que usan `tensor`, `tabla`, `autograd`, `redes`,
+  `ventana`, `controles` o `hilos` (la 1.21.0 solo añadía las capas de IA y de interfaz, y aún chocaban sus
+  tipos).
+- **Declaraciones y capas cuadradas**: seis funciones de IA y `ventana_evento`/`ventana_repintar` declaraban
+  `entero` y devolvían `int`; ahora devuelven `long long`.
+- La capa de IA usa el `nooki_vector_flotante` del preludio (su unidad de compilación incluye la cabecera del
+  preludio) en vez de una «vista» propia; un préstamo `&T` en una `externo` viaja como `const T*`.
+- Los nombres internos de hilos llevan prefijo (`nooki_hilo_trabajo`, `nooki_hilo_trampolin`,
+  `nooki_hilo_canal`): una función del programa llamada `trabajo` chocaba con el tipo.
+- **Batería: 168 casos medidos en memoria, 0 bytes** (15 más que en la 1.21.0: IA, ventana, controles e
+  hilos; los 12 que no se miden son listas de lexemas, no programas).
+
 ## [1.21.0] — 2026-12-17
+
 
 ### Sprint 266 — PNG en `imagenes` (2026-12-17)
 

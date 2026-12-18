@@ -5396,7 +5396,7 @@ private:
         if (!escrito.empty() && escrito.front() == '&') {
             const std::string dentro = tipo_externo(escrito.substr(1));
             if (!dentro.empty() && dentro != "void") {
-                return dentro + "*";
+                return "const " + dentro + "*";
             }
         }
         // Un tipo función viaja como puntero a función: `void (*)(void)`.

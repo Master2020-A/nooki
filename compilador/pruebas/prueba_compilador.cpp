@@ -139,6 +139,33 @@ int main() {
         std::filesystem::remove(opciones.fuente, ignorado);
     }
 
+    caso("solo generar C con las capas");
+    {
+        const auto capa = [](const std::string& modulo) {
+            conductor::Opciones opciones;
+            opciones.fuente =
+                std::filesystem::temp_directory_path() / ("nooki_solo_" + modulo + ".oki");
+            opciones.solo_c = true;
+            escribir(opciones.fuente,
+                     "usar " + modulo + "\n\nfuncion principal() -> entero {\n    retornar 0\n}\n");
+            diagnostico::GestorFuentes fuentes;
+            diagnostico::Emisor emisor;
+            std::ostringstream salida;
+            std::ostringstream error;
+            conductor::compilar(opciones, fuentes, emisor, salida, error);
+            std::error_code ignorado;
+            std::filesystem::remove(opciones.fuente, ignorado);
+            return salida.str();
+        };
+        comprobar(contiene(capa("hilos"), "/* Capa C de hilos. */"), "la capa de hilos va dentro");
+        comprobar(contiene(capa("hilos"), "nooki_hilo_trabajo"), "sus nombres internos no chocan");
+        comprobar(contiene(capa("redes"), "/* Capa C de IA. */"), "la capa de IA va dentro");
+        comprobar(contiene(capa("redes"), "long long nooki_ia_red_guardar"),
+                  "la externa de IA devuelve long long");
+        comprobar(contiene(capa("imagenes"), "/* Capa C de la interfaz. */"),
+                  "la capa de interfaz va dentro");
+    }
+
     caso("compilar y ejecutar");
     {
         if (conductor::compilador_c().empty()) {

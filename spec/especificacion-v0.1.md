@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.21
+# Especificación del lenguaje NOOKI v1.22
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37) y la v1.21 (§38) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38) y la v1.22 (§39) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1311,7 +1311,8 @@ externo funcion time(zona: &entero) -> entero
 - Tipos: `entero` es `long long`, `booleano` es `int`, `caracter` es `char`, `vacio` es `void`.
 - `&texto` viaja como `const char*` apuntando a los bytes del texto, que ya terminan en cero: no hay
   copia.
-- `&escalar` viaja como puntero al escalar, y `nulo` es el `NULL` de C.
+- `&escalar` viaja como puntero al escalar (`const` en el tipo), igual que cualquier otro préstamo
+  `&T` (`&Vector<flotante>` es `const nooki_vector_flotante*`); `nulo` es el `NULL` de C.
 - La firma declarada debe coincidir con la de C. Si no, el compilador de C informa del conflicto al
   compilar el código generado.
 - Se pueden declarar funciones que devuelvan `texto`: en C son `const char*` y el compilador los copia a
@@ -2343,7 +2344,6 @@ como pendiente y ya se implementa:
 | Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
 | TLS en `http` | solo `http://` |
 | Resaltado semántico en el LSP | pendiente |
-| `--emitir-c` con las capas de IA o de ventana | esas capas usan tipos «vista» propios que no coinciden con los prototipos de sus módulos; el C emitido no compila (el camino normal sí enlaza) |
 | Volver a macOS | no se valida; está aparcado |
 
 Palabras reservadas sin uso todavía: `modulo`, `asincrono`, `esperar`,
@@ -2470,3 +2470,17 @@ funcion leer(x: &entero) -> entero {
   enlaza contra zlib.
 - El canal alfa se descarta (los píxeles son 0xRRGGBB, como en BMP).
 - Un PNG **entrelazado (Adam7)**, con un tipo de color o profundidad no admitidos, o dañado, devuelve 0.
+
+## 39. Ampliación de la v1.22 — NORMATIVO
+
+### 39.1 `--emitir-c` con todas las capas
+
+- El C que emite `--emitir-c` se basta solo también para programas que usan `tensor`, `tabla`, `autograd`,
+  `redes`, `ventana`, `controles` o `hilos`: incluye sus capas C.
+- Las funciones externas de esas capas devuelven exactamente lo que declaran sus módulos (`long long` para
+  `entero`, `int` para `booleano`, `double` para `flotante`).
+- La capa de IA usa el `nooki_vector_flotante` del preludio: su unidad de compilación incluye la cabecera
+  del preludio y no una «vista» aparte.
+- Un préstamo `&T` en una declaración `externo` viaja como `const T*`.
+- Los nombres internos de la capa de hilos llevan prefijo (`nooki_hilo_trabajo`, `nooki_hilo_trampolin`,
+  `nooki_hilo_canal`) para no chocar con una función del programa llamada `trabajo`, `trampolin` o `canal`.

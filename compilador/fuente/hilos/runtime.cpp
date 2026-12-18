@@ -55,21 +55,21 @@ void nooki_hilo_esperar(long long hilo) {
 
 /* --- Hilo con un entero: lo que necesita un canal --- */
 
-typedef struct nooki_trabajo {
+typedef struct nooki_hilo_trabajo {
     void (*fn)(long long);
     long long argumento;
-} nooki_trabajo;
+} nooki_hilo_trabajo;
 
 #if defined(_WIN32)
-static DWORD WINAPI nooki_trampolin(LPVOID p) {
-    nooki_trabajo* t = (nooki_trabajo*)p;
+static DWORD WINAPI nooki_hilo_trampolin(LPVOID p) {
+    nooki_hilo_trabajo* t = (nooki_hilo_trabajo*)p;
     t->fn(t->argumento);
     free(t);
     return 0;
 }
 #else
-static void* nooki_trampolin(void* p) {
-    nooki_trabajo* t = (nooki_trabajo*)p;
+static void* nooki_hilo_trampolin(void* p) {
+    nooki_hilo_trabajo* t = (nooki_hilo_trabajo*)p;
     t->fn(t->argumento);
     free(t);
     return NULL;
@@ -77,14 +77,14 @@ static void* nooki_trampolin(void* p) {
 #endif
 
 long long nooki_hilo_crear_con(void (*trabajo)(long long), long long argumento) {
-    nooki_trabajo* t = (nooki_trabajo*)malloc(sizeof(nooki_trabajo));
+    nooki_hilo_trabajo* t = (nooki_hilo_trabajo*)malloc(sizeof(nooki_hilo_trabajo));
     if (t == NULL) {
         return 0;
     }
     t->fn = trabajo;
     t->argumento = argumento;
 #if defined(_WIN32)
-    HANDLE hilo = CreateThread(NULL, 0, nooki_trampolin, t, 0, NULL);
+    HANDLE hilo = CreateThread(NULL, 0, nooki_hilo_trampolin, t, 0, NULL);
     if (hilo == NULL) {
         free(t);
         return 0;
@@ -92,7 +92,7 @@ long long nooki_hilo_crear_con(void (*trabajo)(long long), long long argumento) 
     return (long long)(size_t)hilo;
 #else
     pthread_t* hilo = (pthread_t*)malloc(sizeof(pthread_t));
-    if (hilo == NULL || pthread_create(hilo, NULL, nooki_trampolin, t) != 0) {
+    if (hilo == NULL || pthread_create(hilo, NULL, nooki_hilo_trampolin, t) != 0) {
         free(hilo);
         free(t);
         return 0;
@@ -120,7 +120,7 @@ long long nooki_hilos_cuantos(void) {
 
 #define NOOKI_CANAL_CAPACIDAD 64
 
-typedef struct nooki_canal {
+typedef struct nooki_hilo_canal {
     long long datos[NOOKI_CANAL_CAPACIDAD];
     int cabeza;
     int cola;
@@ -132,10 +132,10 @@ typedef struct nooki_canal {
     pthread_mutex_t cerrojo;
     pthread_cond_t condicion;
 #endif
-} nooki_canal;
+} nooki_hilo_canal;
 
 long long nooki_canal_nuevo(void) {
-    nooki_canal* c = (nooki_canal*)calloc(1, sizeof(nooki_canal));
+    nooki_hilo_canal* c = (nooki_hilo_canal*)calloc(1, sizeof(nooki_hilo_canal));
     if (c == NULL) {
         return 0;
     }
@@ -153,7 +153,7 @@ void nooki_canal_enviar(long long id, long long valor) {
     if (id == 0) {
         return;
     }
-    nooki_canal* c = (nooki_canal*)(size_t)id;
+    nooki_hilo_canal* c = (nooki_hilo_canal*)(size_t)id;
 #if defined(_WIN32)
     EnterCriticalSection(&c->cerrojo);
     while (c->cuantos == NOOKI_CANAL_CAPACIDAD) {
@@ -182,7 +182,7 @@ long long nooki_canal_recibir(long long id) {
     if (id == 0) {
         return 0;
     }
-    nooki_canal* c = (nooki_canal*)(size_t)id;
+    nooki_hilo_canal* c = (nooki_hilo_canal*)(size_t)id;
 #if defined(_WIN32)
     EnterCriticalSection(&c->cerrojo);
     while (c->cuantos == 0) {
@@ -212,7 +212,7 @@ long long nooki_canal_cuantos(long long id) {
     if (id == 0) {
         return 0;
     }
-    nooki_canal* c = (nooki_canal*)(size_t)id;
+    nooki_hilo_canal* c = (nooki_hilo_canal*)(size_t)id;
 #if defined(_WIN32)
     EnterCriticalSection(&c->cerrojo);
 #else
@@ -231,7 +231,7 @@ void nooki_canal_cerrar(long long id) {
     if (id == 0) {
         return;
     }
-    nooki_canal* c = (nooki_canal*)(size_t)id;
+    nooki_hilo_canal* c = (nooki_hilo_canal*)(size_t)id;
 #if defined(_WIN32)
     DeleteCriticalSection(&c->cerrojo);
 #else
