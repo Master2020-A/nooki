@@ -69,8 +69,8 @@ def grupo_de(palabra: str) -> str:
         "Declaraciones": ["variable", "constante", "funcion", "clase", "estructura", "rasgo",
                           "interfaz", "enumeracion", "tipo", "modulo", "importar", "exportar",
                           "implementar", "externo", "usar"],
-        "Control de flujo": ["si", "sino", "mientras", "para", "en", "hacer", "romper",
-                             "continuar", "retornar", "coincide", "caso"],
+        "Control de flujo": ["si", "sino", "sinosi", "mientras", "para", "en", "hacer", "romper",
+                             "continuar", "retornar", "coincide", "caso", "bucle", "paso"],
         "Objetos": ["nuevo", "este", "Este", "super", "hereda", "implementa", "constructor",
                     "destructor", "propiedad", "obtener", "establecer"],
         "Acceso": ["publico", "privado", "protegido", "interna", "mutable", "estatico",
@@ -82,9 +82,9 @@ def grupo_de(palabra: str) -> str:
         "Literales": ["verdadero", "falso", "nulo"],
         "Bajo nivel": ["inseguro", "asm"],
         "Conversión": ["como"],
-        "Reservadas sin uso todavía": ["abstracta", "asincrono", "atrapar", "bucle",
+        "Reservadas sin uso todavía": ["abstracta", "asincrono", "atrapar",
                                        "donde", "es", "esperar", "finalmente", "intentar",
-                                       "lanzar", "macro", "mixin", "paso", "union", "sinosi"],
+                                       "lanzar", "macro", "mixin", "union"],
     }
     for nombre, palabras in grupos.items():
         if palabra in palabras:

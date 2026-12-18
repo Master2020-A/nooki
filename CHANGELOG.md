@@ -3,7 +3,34 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.17.0] — 2026-12-17
+
+### Sprint 261 — La especificación al día (2026-12-17)
+
+Release de documentación: el compilador no cambia. La especificación ya no declara como pendientes cosas
+que el compilador hace desde hace versiones, y la referencia se regenera de las fuentes.
+
+- Quitadas de «reservadas no implementadas»: `constructor`, `destructor`, `bucle`, `paso` y `sinosi`.
+- Quitadas de «limitaciones conocidas»: devolver una clase por valor, los opcionales de clase e
+  `importar x como y`; la de prestar una expresión se reescribe con la regla que sigue en pie (`&(a + b)`
+  hay que guardarla en una variable).
+- §18: el despacho por rasgo (`&Rasgo`) y mover un campo a una colección ya no figuran como pendientes.
+- §18.37: las funciones `externo` que devuelven `texto` sí se declaran; queda pendiente lo de las
+  estructuras de C y elegir biblioteca.
+- §18.59: ir a la definición y el formato ya están; pendiente el resaltado semántico.
+- §19: `importar x como y` está soportado (v1.12).
+- **§34 nueva**: «Lo que sigue sin implementarse», con la lista al día (propiedades, métodos genéricos,
+  `&mutable` no textual, `chunked`/TLS, PNG, etc.).
+- Manual: los caracteres con comilla simple (`'a'`), las estructuras con una colección o una caja dentro y
+  los 48 diagnósticos (antes 46).
+- `docs/referencia` regenerada: `bucle`, `paso` y `sinosi` en control de flujo; `NOK3014` en la tabla de
+  diagnósticos; `json.quitar`, `http.cabecera`, `http.responder_con` y `textos.de_url` en las firmas
+  (24 módulos, 289 firmas).
+
+**Sin cambios en el compilador: la batería sigue con 141 casos medidos en memoria, 0 bytes.**
+
 ## [1.16.0] — 2026-12-17
+
 
 ### Sprint 260 — Ejemplo 19-sitio y `textos.de_url` (2026-12-17)
 

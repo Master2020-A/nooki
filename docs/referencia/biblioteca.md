@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-**19 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
+**24 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
 copiadas de la fuente que va dentro del compilador.
 
 ### `accesibilidad`
@@ -46,6 +46,15 @@ publico funcion escribir(ruta: &texto, contenido: &texto) -> lectura {
 ```
 ```text
 publico funcion agregar(ruta: &texto, contenido: &texto) -> lectura {
+```
+
+### `argumentos`
+
+```text
+publico funcion cantidad() -> entero {
+```
+```text
+publico funcion de(indice: entero) -> texto {
 ```
 
 ### `autograd`
@@ -291,6 +300,84 @@ publico funcion a_texto(dias: entero) -> texto {
 publico funcion de_texto(fecha: &texto) -> entero {
 ```
 
+### `hilos`
+
+```text
+publico funcion crear(trabajo: funcion() -> vacio) -> entero {
+```
+```text
+publico funcion crear_con(trabajo: funcion(entero) -> vacio, argumento: entero) -> entero {
+```
+```text
+publico funcion canal_nuevo() -> entero {
+```
+```text
+publico funcion enviar(canal: entero, valor: entero) -> vacio {
+```
+```text
+publico funcion recibir(canal: entero) -> entero {
+```
+```text
+publico funcion pendientes(canal: entero) -> entero {
+```
+```text
+publico funcion cerrar_canal(canal: entero) -> vacio {
+```
+```text
+publico funcion unir(hilo: entero) -> vacio {
+```
+```text
+publico funcion procesadores() -> entero {
+```
+
+### `http`
+
+```text
+publico enumeracion respuesta_http {
+```
+```text
+publico funcion pedir(metodo: &texto, url: &texto, cuerpo: &texto, cabeceras: &texto) -> respuesta_http {
+```
+```text
+publico funcion traer(url: &texto) -> respuesta_http {
+```
+```text
+publico funcion escuchar(puerto: entero) -> entero {
+```
+```text
+publico funcion puerto(servidor: entero) -> entero {
+```
+```text
+publico funcion atender(servidor: entero) -> entero {
+```
+```text
+publico funcion metodo(peticion: entero) -> texto {
+```
+```text
+publico funcion ruta(peticion: entero) -> texto {
+```
+```text
+publico funcion cuerpo(peticion: entero) -> texto {
+```
+```text
+publico funcion cabeceras(peticion: entero) -> texto {
+```
+```text
+publico funcion responder(peticion: entero, estado: entero, contenido: &texto) -> vacio {
+```
+```text
+publico funcion liberar(peticion: entero) -> vacio {
+```
+```text
+publico funcion cerrar(servidor: entero) -> vacio {
+```
+```text
+publico funcion cabecera(cabeceras: &texto, nombre: &texto) -> texto {
+```
+```text
+publico funcion responder_con(peticion: entero, estado: entero, contenido: &texto, cabeceras: &texto) -> vacio {
+```
+
 ### `imagenes`
 
 ```text
@@ -313,6 +400,81 @@ publico funcion soltar(imagen: entero) -> vacio {
 ```
 ```text
 publico funcion dibujar(pantalla: entero, imagen: entero, x: entero, y: entero) -> vacio {
+```
+
+### `json`
+
+```text
+publico funcion analizar(datos: &texto) -> entero {
+```
+```text
+publico funcion liberar(doc: entero) -> vacio {
+```
+```text
+publico funcion categoria(doc: entero, ruta: &texto) -> entero {
+```
+```text
+publico funcion hay(doc: entero, ruta: &texto) -> booleano {
+```
+```text
+publico funcion como_texto(doc: entero, ruta: &texto) -> texto {
+```
+```text
+publico funcion como_entero(doc: entero, ruta: &texto) -> entero {
+```
+```text
+publico funcion como_flotante(doc: entero, ruta: &texto) -> flotante {
+```
+```text
+publico funcion como_booleano(doc: entero, ruta: &texto) -> booleano {
+```
+```text
+publico funcion largo(doc: entero, ruta: &texto) -> entero {
+```
+```text
+publico funcion elemento(doc: entero, ruta: &texto, indice: entero) -> entero {
+```
+```text
+publico funcion clave_de(doc: entero, ruta: &texto, indice: entero) -> texto {
+```
+```text
+publico funcion campo(doc: entero, ruta: &texto, clave: &texto) -> entero {
+```
+```text
+publico funcion escribir(doc: entero) -> texto {
+```
+```text
+publico funcion bonito(doc: entero) -> texto {
+```
+```text
+publico funcion objeto() -> entero {
+```
+```text
+publico funcion lista() -> entero {
+```
+```text
+publico funcion de_texto(valor: &texto) -> entero {
+```
+```text
+publico funcion de_entero(valor: entero) -> entero {
+```
+```text
+publico funcion de_flotante(valor: flotante) -> entero {
+```
+```text
+publico funcion de_booleano(valor: booleano) -> entero {
+```
+```text
+publico funcion de_nulo() -> entero {
+```
+```text
+publico funcion poner(destino: entero, clave: &texto, hijo: entero) -> vacio {
+```
+```text
+publico funcion anadir(destino: entero, hijo: entero) -> vacio {
+```
+```text
+publico funcion quitar(doc: entero, ruta: &texto, indice: entero) -> booleano {
 ```
 
 ### `listas`
@@ -376,6 +538,30 @@ publico funcion jaccard(a: &texto, b: &texto) -> entero {
 ```
 ```text
 publico funcion cuantas(palabras: &Vector<texto>) -> entero {
+```
+
+### `red`
+
+```text
+publico funcion escuchar(puerto: entero) -> entero {
+```
+```text
+publico funcion puerto(servidor: entero) -> entero {
+```
+```text
+publico funcion aceptar(servidor: entero) -> entero {
+```
+```text
+publico funcion conectar(host: texto, puerto: entero) -> entero {
+```
+```text
+publico funcion cerrar(conexion: entero) -> vacio {
+```
+```text
+publico funcion enviar(conexion: entero, mensaje: texto) -> entero {
+```
+```text
+publico funcion recibir(conexion: entero) -> texto {
 ```
 
 ### `redes`
@@ -676,6 +862,12 @@ publico funcion dividir(cadena: &texto, separador: &texto) -> Vector<texto> {
 ```
 ```text
 publico funcion reemplazar(cadena: &texto, viejo: &texto, sustituto: &texto) -> texto {
+```
+```text
+publico funcion ordenar(partes: &Vector<texto>) -> vacio {
+```
+```text
+publico funcion de_url(entrada: &texto) -> texto {
 ```
 
 ### `ventana`

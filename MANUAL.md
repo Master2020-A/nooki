@@ -434,8 +434,7 @@ funcion principal() -> entero {
 
 ### Literales
 
-Se escriben entre comillas dobles. Las comillas simples son para caracteres y **no están soportadas**
-todavía.
+Se escriben entre comillas dobles. Las comillas simples son para un **carácter**: `'a'`, `'\n'`.
 
 ```nooki
 funcion principal() -> entero {
@@ -814,9 +813,8 @@ funcion nombre_bueno(n: entero) -> texto {
 ```
 
 La regla, mientras no haya análisis de escape: **si un texto sale de una función y venía de un vector
-local, se copia con `+ ""`**. Lo que
-todavía no se admite es una estructura con una **colección o una caja** dentro (`Vector`, `Mapa`,
-`Caja`): copiarlas en profundidad es otro trabajo, y el compilador lo dice con `NOK6003`.
+local, se copia con `+ ""`**. Las estructuras con una colección o una caja dentro (`Vector`, `Mapa`,
+`Caja`) sí se admiten.
 
 ### Con el índice
 
@@ -3124,12 +3122,12 @@ natural  natural8  natural16  natural32  natural64  natural128
 flotante  flotante32  booleano  texto  caracter  vacio  byte
 tamano  tamano_signado
 
-# Reservadas pero sin uso todavía: asincrono atrapar bucle donde es esperar
-# finalmente intentar lanzar macro mixin paso union sinosi
+# Reservadas pero sin uso todavía: asincrono atrapar donde es esperar
+# finalmente intentar lanzar macro mixin union
 ```
 
 Son **85**. La lista exacta, agrupada y generada desde el compilador, está en
-[`docs/referencia/palabras.md`](docs/referencia/palabras.md); y la tabla completa de los 46
+[`docs/referencia/palabras.md`](docs/referencia/palabras.md); y la tabla completa de los 48
 diagnósticos, en [`docs/referencia/diagnosticos.md`](docs/referencia/diagnosticos.md).
 
 Los **identificadores sí pueden llevar tildes**: `año`, `número`, `más`. Lo que no puede es tener una

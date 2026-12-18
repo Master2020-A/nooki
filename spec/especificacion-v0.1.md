@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.16
+# Especificación del lenguaje NOOKI v1.17
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32) y la v1.16 (§33) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33) y la v1.17 (§34) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1166,7 +1166,7 @@ clase persona implementa Describible {
 - Un tipo declara `implementa A, B` y se compromete a ofrecer esos métodos.
 - El compilador exige que **estén todos** (`NOK3011`) y que la **firma coincida** (`NOK4012`).
 - Los rasgos no generan código: son una comprobación de tiempo de compilación.
-- Todavía no hay despacho por rasgo (`&Rasgo`): los métodos se llaman sobre el tipo concreto.
+- Con `&Rasgo` la llamada despacha al tipo concreto: ver §18.28.
 
 
 ### 18.28 `&Rasgo`: despacho por rasgo
@@ -1273,7 +1273,6 @@ valor (`f(p)`).
 
 - **Reasignar no marca el valor como movido**: sustituye el valor, y la variable sigue siendo válida.
 - Prestar un parámetro que es una clase se rechaza: solo se prestan variables locales.
-- Mover un campo a una colección todavía no se reconoce como movimiento (A-14).
 
 
 ### 18.35 Mover un campo
@@ -1315,8 +1314,9 @@ externo funcion time(zona: &entero) -> entero
 - `&escalar` viaja como puntero al escalar, y `nulo` es el `NULL` de C.
 - La firma declarada debe coincidir con la de C. Si no, el compilador de C informa del conflicto al
   compilar el código generado.
-- Todavía no se declaran estructuras ni funciones que devuelvan `texto`, y no se elige biblioteca:
-  se enlaza contra la de C del sistema.
+- Se pueden declarar funciones que devuelvan `texto`: en C son `const char*` y el compilador los copia a
+  un texto con dueño. Todavía no se declaran estructuras de C, y no se elige biblioteca: se enlaza contra
+  la de C del sistema.
 
 
 ### 18.38 `inseguro` y `asm!`
@@ -1699,7 +1699,7 @@ nombre.borrar()
   enumeraciones y las funciones del documento.
 - La lista se filtra por el prefijo que se está escribiendo.
 - El servidor guarda el texto de cada documento abierto para poder analizarlo.
-- Pendiente: ir a la definición, formato automático y resaltado semántico.
+- Ir a la definición (§18.60) y el formato (§18.61) están implementados; pendiente: el resaltado semántico.
 
 
 ### 18.60 Ir a la definición
@@ -1797,7 +1797,7 @@ importar red.tcp
 - `importar` es sinónimo de `usar`. Carga el módulo entero.
 - La forma con llaves nombra lo que se quiere usar; el módulo se carga entero igualmente y las
   comprobaciones de nombres avisan si alguno no existe.
-- La forma `importar x como y` **no** está soportada: da `NOK2004` con la alternativa.
+- La forma `importar x como y` da otro nombre al módulo: `y.funcion(...)` (§29.1).
 - `exportar` es sinónimo de `publico`, y vale para funciones, tipos y constantes.
 
 ### 19.5 `implementar`
@@ -1879,18 +1879,14 @@ variable primero = argumentos.de(1)
 
 ### 19.10 Lo que sigue sin especificarse
 
-Reservadas y **no implementadas**: `constructor`, `destructor`, `obtener`, `establecer`, `modulo`,
-`asincrono`, `esperar`, `intentar`, `atraer`, `finalmente`, `lanzar`, `macro`, `mixin`, `union`,
-`donde`, `paso`, `sinosi`, `bucle`, `es`.
+Reservadas y **no implementadas**: `obtener`, `establecer`, `modulo`, `asincrono`, `esperar`,
+`intentar`, `atraer`, `finalmente`, `lanzar`, `macro`, `mixin`, `union`, `donde`, `es`.
 
 Limitaciones conocidas de esta versión, declaradas a propósito:
 
 | Limitación | Efecto |
 |---|---|
-| Devolver una **clase** por valor | hay que usar un parámetro por referencia |
-| Opcionales de **clase** | no se generan; use una estructura o un valor centinela |
-| Prestar una expresión dentro de un `si` | hay que guardarla antes en una variable |
-| `importar x como y` | da `NOK2004` |
+| Prestar una expresión calculada (`&(a + b)`) | hay que guardarla antes en una variable |
 | `nooki formatear` | normaliza la **sangría**, no el espaciado ni los bloques en una línea |
 
 ## 20. Ampliación de la v1.2 — NORMATIVO
@@ -2317,3 +2313,39 @@ funcion poner(destino: &mutable texto) -> vacio {
 - Asignar a un parámetro `&mutable T` escribe lo apuntado (no el puntero). En `&mutable texto` se reemplaza
   el texto apuntado; el búfer viejo lo suelta quien prestó la variable.
 - Los cierres de una función son de esa función: un nombre local de otra función no choca con ellos.
+
+## 34. Ampliación de la v1.17 — NORMATIVO
+
+### 34.1 La especificación al día
+
+Esta versión no cambia el lenguaje: quita de la especificación lo que ya no era cierto. Lo que figuraba
+como pendiente y ya se implementa:
+
+- `constructor` y `destructor` (§30).
+- Devolver una clase por valor; lo que se copia al pasar por valor es una vista (§27).
+- Opcionales de clase (`T?`, `?.`, `??`) (§28).
+- `importar modulo como alias` (§29.1) y los nombres importados sin calificar (§29.2).
+- Despacho por rasgo con `&Rasgo` (§18.28).
+- Mover un campo a una colección deja el campo vacío (§18.35).
+- Funciones `externo` que devuelven `texto`.
+- `bucle`, `paso` y `sinosi`, que ya se usaban.
+- `textos.de_url` y `json.quitar` (§31, §33).
+- Ir a la definición y el formato en el LSP (§18.60, §18.61).
+
+### 34.2 Lo que sigue sin implementarse
+
+| Hueco | Estado |
+|---|---|
+| Propiedades con `obtener`/`establecer` | solo lectura; las palabras están reservadas |
+| Métodos de tipos genéricos | no se instancian |
+| `&mutable` de tipos que no sean `texto` | no se puede prestar una variable suelta sin `Caja` |
+| Nombres de módulo para tipos y enumeraciones | comparten un espacio global |
+| Duración de un préstamo entre variables del mismo ámbito | no se verifica |
+| Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
+| `Transfer-Encoding: chunked` y TLS en `http` | el cliente lee hasta `Content-Length` o el cierre |
+| PNG en `imagenes` | pendiente (hace falta inflate) |
+| Resaltado semántico en el LSP | pendiente |
+| Volver a macOS | no se valida; está aparcado |
+
+Palabras reservadas sin uso todavía: `obtener`, `establecer`, `modulo`, `asincrono`, `esperar`,
+`intentar`, `atraer`, `finalmente`, `lanzar`, `macro`, `mixin`, `union`, `donde`, `es`.
