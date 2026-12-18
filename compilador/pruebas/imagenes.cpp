@@ -70,6 +70,22 @@ void escribir_bmp(const fs::path& ruta, int ancho, int alto,
                 static_cast<std::streamsize>(bytes.size()));
 }
 
+// Un PNG de 4x4 RGB diminuto, con los filtros 2, 3, 1 y 4 (uno por fila).
+constexpr std::uint8_t PNG_FILTROS[] = {
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44,
+    0x52, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x04, 0x08, 0x02, 0x00, 0x00, 0x00, 0x26,
+    0x93, 0x09, 0x29, 0x00, 0x00, 0x00, 0x2C, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x62,
+    0x60, 0x60, 0xD0, 0x60, 0xE7, 0x0D, 0xE0, 0x93, 0xAA, 0x10, 0x55, 0x67, 0xE6, 0xB4, 0x91,
+    0x95, 0x54, 0x12, 0x85, 0x20, 0x46, 0xA1, 0x0A, 0x2B, 0xA0, 0x0C, 0x04, 0xB1, 0x00, 0x65,
+    0x38, 0xD9, 0x79, 0x21, 0x08, 0x00, 0x8E, 0xA5, 0x04, 0xF6, 0x44, 0x56, 0x50, 0xC1, 0x00,
+    0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+};
+
+void escribir_png(const fs::path& ruta) {
+    std::ofstream flujo(ruta, std::ios::binary);
+    flujo.write(reinterpret_cast<const char*>(PNG_FILTROS), sizeof(PNG_FILTROS));
+}
+
 std::string leer(const fs::path& ruta) {
     std::ifstream flujo(ruta, std::ios::binary);
     std::ostringstream texto;
@@ -126,6 +142,22 @@ funcion principal() -> entero {
     } sino {
         imprimir("rechazo el archivo invalido")
     }
+
+    // Un PNG de 4x4 con los filtros 2, 3, 1 y 4.
+    variable png = "filtros.png" + ""
+    variable p = imagenes.cargar(&png)
+    si (!imagenes.cargada(p)) {
+        imprimir("no se pudo cargar el png")
+        retornar 1
+    }
+    imprimir(imagenes.ancho(p))
+    imprimir(imagenes.alto(p))
+    imprimir(imagenes.color_en(p, 0, 0))
+    imprimir(imagenes.color_en(p, 1, 0))
+    imprimir(imagenes.color_en(p, 0, 1))
+    imprimir(imagenes.color_en(p, 1, 1))
+    imprimir(imagenes.color_en(p, 3, 3))
+    imagenes.soltar(p)
     retornar 0
 }
 )";
@@ -144,6 +176,7 @@ int main() {
         {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255},
     };
     escribir_bmp(directorio / "imagen.bmp", 4, 3, filas);
+    escribir_png(directorio / "filtros.png");
     {
         std::ofstream invalido(directorio / "no-es-imagen.bmp", std::ios::binary);
         invalido << "esto no es un BMP";
@@ -185,6 +218,7 @@ int main() {
     fs::remove(fuente, error_fs);
     fs::remove(directorio / "imagen.bmp", error_fs);
     fs::remove(directorio / "no-es-imagen.bmp", error_fs);
+    fs::remove(directorio / "filtros.png", error_fs);
 
     if (codigo != 0) {
         std::cout << "FALLO: el programa de imágenes terminó con " << codigo << "\n";
@@ -192,7 +226,8 @@ int main() {
     }
 
     const std::string esperado =
-        "4\n3\n16711680\n65280\n255\n16777215\n-1\nrechazo el archivo invalido\n";
+        "4\n3\n16711680\n65280\n255\n16777215\n-1\nrechazo el archivo invalido\n"
+        "4\n4\n0\n2623245\n605213\n3228458\n9685374\n";
     if (obtenido != esperado) {
         std::cout << "FALLO: salida inesperada\n--- esperado ---\n"
                   << esperado << "--- obtenido ---\n"
@@ -200,6 +235,7 @@ int main() {
         return 1;
     }
 
-    std::cout << "imágenes: carga un BMP de 4x3, lee sus píxeles y rechaza lo que no es BMP\n";
+    std::cout << "imágenes: carga un BMP y un PNG (con filtros), lee sus píxeles y rechaza lo que "
+                 "no es imagen\n";
     return 0;
 }

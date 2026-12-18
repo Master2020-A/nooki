@@ -2699,6 +2699,10 @@ números llevan coma decimal y el archivo usa `;`. La primera fila suele ser la 
 | `accesibilidad` | `luminancia`, `legible`, `texto_sobre`, `foco` |
 | `imagenes` | `cargar`, `cargada`, `ancho`, `alto`, `color_en`, `dibujar`, `soltar` |
 
+`imagenes.cargar` lee **BMP** (24 o 32 bits) y **PNG** (gris, RGB, paleta, gris con alfa y RGBA; profundidades
+de 1 a 16 bits; los cinco filtros de PNG; sin entrelazar). El alfa se descarta y los píxeles quedan en
+`0xRRGGBB`, como en BMP.
+
 ### Inteligencia artificial
 
 | Módulo | Contenido |

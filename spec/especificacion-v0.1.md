@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.20
+# Especificación del lenguaje NOOKI v1.21
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36) y la v1.20 (§37) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37) y la v1.21 (§38) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1526,10 +1526,9 @@ si (imagenes.cargada(icono)) {
 }
 ```
 
-- Formato: **BMP de 24 o 32 bits sin comprimir**. Cualquier otro archivo devuelve 0.
+- Formatos: **BMP** de 24 o 32 bits sin comprimir y **PNG** (ver §38). Cualquier otro archivo devuelve 0.
 - `ancho`, `alto`, `color_en(x, y)` (0xRRGGBB, o -1 fuera de rango) y `soltar`.
 - `cargar` devuelve un manejador; hay que llamar a `soltar` cuando ya no se use.
-- PNG queda pendiente: exige un decodificador entero (inflate y filtros) o una dependencia externa.
 
 
 ### 18.50 Repintado
@@ -2343,8 +2342,8 @@ como pendiente y ya se implementa:
 | Duración de un préstamo entre variables del mismo ámbito | no se verifica |
 | Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
 | TLS en `http` | solo `http://` |
-| PNG en `imagenes` | pendiente (hace falta inflate) |
 | Resaltado semántico en el LSP | pendiente |
+| `--emitir-c` con las capas de IA o de ventana | esas capas usan tipos «vista» propios que no coinciden con los prototipos de sus módulos; el C emitido no compila (el camino normal sí enlaza) |
 | Volver a macOS | no se valida; está aparcado |
 
 Palabras reservadas sin uso todavía: `modulo`, `asincrono`, `esperar`,
@@ -2457,3 +2456,17 @@ funcion leer(x: &entero) -> entero {
 - Se escribe con `*x = ...`. Escribir a través de un `&` inmutable es `NOK4009`, con `*` o sin él.
 - El préstamo que se pasa tiene que ser del mismo tipo de lo prestado (`NOK4002`); `&` no vale donde se pide
   `&mutable`. Los rasgos (`&Rasgo`) y las clases no se comparan así.
+
+## 38. Ampliación de la v1.21 — NORMATIVO
+
+### 38.1 PNG en `imagenes`
+
+`imagenes.cargar` reconoce además de BMP un **PNG** sin entrelazar:
+
+- Tipos de color 0 (gris), 2 (RGB), 3 (paleta), 4 (gris con alfa) y 6 (RGBA).
+- Profundidades: 1, 2, 4, 8 y 16 en gris; 1, 2, 4 y 8 en paleta; 8 y 16 en RGB, gris con alfa y RGBA.
+- Los cinco filtros de PNG (ninguno, Sub, Up, Average, Paeth).
+- El descompresor DEFLATE (bloques sin comprimir, fijos y dinámicos) va dentro del compilador: no se
+  enlaza contra zlib.
+- El canal alfa se descarta (los píxeles son 0xRRGGBB, como en BMP).
+- Un PNG **entrelazado (Adam7)**, con un tipo de color o profundidad no admitidos, o dañado, devuelve 0.

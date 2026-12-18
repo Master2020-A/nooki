@@ -3,7 +3,36 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.21.0] — 2026-12-17
+
+### Sprint 266 — PNG en `imagenes` (2026-12-17)
+
+`imagenes.cargar` reconoce un **PNG** además del BMP, sin depender de zlib:
+
+- Descompresor DEFLATE propio (bloques sin comprimir, fijos y dinámicos).
+- Los cinco filtros de PNG (ninguno, Sub, Up, Average, Paeth).
+- Tipos de color 0 (gris), 2 (RGB), 3 (paleta), 4 (gris con alfa) y 6 (RGBA); profundidades 1, 2, 4, 8 y 16
+  según el tipo.
+- El canal alfa se descarta (0xRRGGBB, como en BMP). PNG entrelazado (Adam7) devuelve 0.
+- El BMP se carga ahora desde memoria con el mismo reparto por firma (mismo resultado que antes).
+- **Fallo corregido en `--emitir-c`**: no añadía las capas de IA ni de interfaz, así que el C emitido de un
+  programa que usaba `imagenes`, `ventana`, `tensor`, `tabla`, `autograd` o `redes` no enlazaba. Ahora van
+  todas las capas que el programa necesita.
+- `herramientas/verificar-memoria.sh` enlaza con `-lX11 -lpthread` para poder medir programas de interfaz e
+  imágenes en Linux.
+- Lo que queda de ese fallo, anotado en la especificación (§34.2): las capas de IA y de ventana usan tipos
+  «vista» propios que no coinciden con los prototipos de sus módulos; su C emitido sigue sin compilar (el
+  camino normal enlaza porque van en unidades de compilación distintas).
+
+Prueba: `prueba_imagenes` incrusta un PNG de 4x4 con los filtros 2, 3, 1 y 4 y comprueba sus píxeles,
+además del BMP que ya probaba. El caso de `imagenes.cargar` no lee ningún archivo por ruta, así que la prueba
+va en la unidad de imágenes y no en `pruebas/conformidad` (el arnés no puede llevar un PNG como dato).
+
+**Batería: 153 casos medidos en memoria, 0 bytes** (7 más que en la 1.20.0: los de IA e interfaz, que
+antes no enlazaban desde el C emitido).
+
 ## [1.20.0] — 2026-12-17
+
 
 ### Sprint 264 — Métodos de tipos genéricos (2026-12-17)
 

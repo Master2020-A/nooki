@@ -1144,7 +1144,7 @@ publico funcion softmax(t: entero) -> entero {
 )";
     }
     if (modulo == "imagenes") {
-        return R"(// Biblioteca estándar: imágenes BMP (24 o 32 bits, sin comprimir).
+        return R"(// Biblioteca estándar: imágenes BMP (24 o 32 bits) y PNG (sin entrelazar).
 externo funcion nooki_ui_imagen_cargar(ruta: &texto) -> entero
 externo funcion nooki_ui_imagen_ancho(imagen: entero) -> entero
 externo funcion nooki_ui_imagen_alto(imagen: entero) -> entero
@@ -1153,7 +1153,7 @@ externo funcion nooki_ui_imagen_soltar(imagen: entero) -> vacio
 externo funcion nooki_ui_dibujo_imagen(pantalla: entero, imagen: entero, x: entero,
                                        y: entero) -> vacio
 
-// Carga una imagen. Devuelve 0 si no existe o no es un BMP válido.
+// Carga una imagen (BMP o PNG). Devuelve 0 si no existe o no se entiende.
 publico funcion cargar(ruta: &texto) -> entero {
     retornar nooki_ui_imagen_cargar(*ruta)
 }
@@ -2835,6 +2835,12 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         }
         if (hace_falta_http) {
             salida << "\n/* Capa C de HTTP. */\n" << http::fuente_runtime_http();
+        }
+        if (hace_falta_ia) {
+            salida << "\n/* Capa C de IA. */\n" << ia::fuente_runtime_ia();
+        }
+        if (hace_falta_ui) {
+            salida << "\n/* Capa C de la interfaz. */\n" << ui::fuente_runtime_ui();
         }
         return resultado;
     }
