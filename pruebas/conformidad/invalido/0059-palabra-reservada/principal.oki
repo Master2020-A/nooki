@@ -1,0 +1,5 @@
+// Una palabra que sigue reservada no vale como nombre.
+funcion principal() -> entero {
+    variable a = mientras
+    retornar 0
+}

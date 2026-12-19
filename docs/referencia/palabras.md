@@ -1,11 +1,11 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-El compilador reconoce **85 palabras reservadas**. Ninguna puede usarse como
+El compilador reconoce **74 palabras reservadas**. Ninguna puede usarse como
 nombre de variable, función, campo o tipo.
 
 | Grupo | Palabras |
 |---|---|
-| Declaraciones (15) | `clase`, `constante`, `enumeracion`, `estructura`, `exportar`, `externo`, `funcion`, `implementar`, `importar`, `interfaz`, `modulo`, `rasgo`, `tipo`, `usar`, `variable` |
+| Declaraciones (14) | `clase`, `constante`, `enumeracion`, `estructura`, `exportar`, `externo`, `funcion`, `implementar`, `importar`, `interfaz`, `rasgo`, `tipo`, `usar`, `variable` |
 | Control de flujo (14) | `bucle`, `caso`, `coincide`, `continuar`, `en`, `hacer`, `mientras`, `para`, `paso`, `retornar`, `romper`, `si`, `sino`, `sinosi` |
 | Objetos (11) | `Este`, `constructor`, `destructor`, `establecer`, `este`, `hereda`, `implementa`, `nuevo`, `obtener`, `propiedad`, `super` |
 | Acceso (7) | `abstracta`, `estatico`, `interna`, `mutable`, `privado`, `protegido`, `publico` |
@@ -13,4 +13,4 @@ nombre de variable, función, campo o tipo.
 | Literales (3) | `falso`, `nulo`, `verdadero` |
 | Conversión (1) | `como` |
 | Bajo nivel (2) | `asm`, `inseguro` |
-| Reservadas sin uso todavía (11) | `asincrono`, `atrapar`, `donde`, `es`, `esperar`, `finalmente`, `intentar`, `lanzar`, `macro`, `mixin`, `union` |
+| Reservadas sin sintaxis (1) | `union` |

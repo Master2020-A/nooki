@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.27
+# Especificación del lenguaje NOOKI v1.28
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43) y la v1.27 (§44) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44) y la v1.28 (§45) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -17,7 +17,7 @@
 
 **NORMATIVO.** La v0.1 define: léxico, sintaxis, sistema de tipos, semántica de propiedad y préstamos, OOP, modelo de errores, módulos, atributos y FFI con C.
 
-**No forman parte de la v0.1:** `async`/`await` (reservadas), macros procedurales, clases de C++ en FFI, herencia múltiple, `no_std` completo (llega en v0.5), GPU y UI (son paquetes).
+**No forman parte de la v0.1:** `async`/`await`, macros procedurales, clases de C++ en FFI, herencia múltiple, `no_std` completo (llega en v0.5), GPU y UI (son paquetes).
 
 ---
 
@@ -49,19 +49,19 @@ letra         = a..z | A..Z | á é í ó ú ü ñ | Á É Í Ó Ú Ü Ñ
 
 **Visibilidad y modificadores (6):** `publico` `privado` `protegido` `interna` `estatico` `abstracta`
 
-**Declaraciones (14):** `variable` `constante` `funcion` `clase` `estructura` `rasgo` `interfaz` `enumeracion` `tipo` `modulo` `importar` `exportar` `implementar` `externo`
+**Declaraciones (14):** `variable` `constante` `funcion` `clase` `estructura` `rasgo` `interfaz` `enumeracion` `tipo` `importar` `exportar` `implementar` `externo` `usar`
 
 **OOP (11):** `hereda` `implementa` `nuevo` `este` `Este` `super` `constructor` `destructor` `propiedad` `obtener` `establecer`
 
-**Control de flujo (16):** `si` `sinosi` `sino` `mientras` `para` `en` `paso` `hacer` `bucle` `romper` `continuar` `retornar` `coincide` `caso` `como` `donde`
+**Control de flujo (15):** `si` `sinosi` `sino` `mientras` `para` `en` `paso` `hacer` `bucle` `romper` `continuar` `retornar` `coincide` `caso` `como`
 
 **Memoria y enlace (3):** `inseguro` `mutable` `asm`
 
-**Errores (4):** `intentar` `atrapar` `finalmente` `lanzar`
+**Reservada por ser palabra clave de C (1):** `union`
 
-**Reservadas para el futuro (6):** `asincrono` `esperar` `macro` `union` `mixin` `es`
-
-> **Total: 63 palabras clave + 21 tipos.** Ninguna lleva tilde. `función`, `tamaño` o `sí` producen error con sugerencia de la forma correcta (ADR-008).
+> **Total: 53 palabras clave + 21 tipos (74).** Ninguna lleva tilde. `función`, `tamaño` o `sí` producen error con sugerencia de la forma correcta (ADR-008).
+>
+> Ya no se reservan `modulo`, `donde`, `es`, `intentar`, `atrapar`, `finalmente`, `lanzar`, `asincrono`, `esperar`, `macro` ni `mixin`: son identificadores normales (§45). Siguen reservadas, sin sintaxis en la implementación, `abstracta` (clases abstractas), `Este` (tipo propio) y `flotante32` (flotante de 32 bits), de la especificación.
 
 ### 2.4 Literales — NORMATIVO
 
@@ -112,7 +112,7 @@ Dentro de `(` y `[` los saltos de línea se ignoran. Dentro de `{` de un bloque,
 ## 3. Estructura del programa y módulos — NORMATIVO
 
 - Un archivo `.oki` es un módulo. Su ruta define su nombre: `red/tcp.oki` → `red.tcp`.
-- La declaración `modulo` es **opcional** y sirve para fijar el nombre lógicamente cuando la ruta no lo refleja.
+- No hay declaración `modulo`: el nombre del módulo lo da su ruta. La palabra `modulo` no se reserva (§45).
 - Todo programa necesita **un** módulo con una función `principal`.
 - Importación con rutas separadas por punto; llaves para varios símbolos:
 
@@ -185,11 +185,12 @@ variable d = error(error_io.crear("no existe"))
 ```nooki
 funcion maximo<T: comparable>(a: T, b: T) -> T
 clase Caja<T> { privado valor: T }
-funcion procesar<T, U>(x: T) -> U donde T: serializable, U: deserializable
+funcion procesar<T, U>(x: T) -> U
 ```
 
 - Los argumentos de tipo se **infieren siempre** en expresiones (sin *turbofish*, ADR-013).
 - La monomorfización es la estrategia de la v0.1: cada instanciación genera código.
+- Las restricciones con `donde` no forman parte de la v0.1: `donde` no se reserva (§45).
 
 ### 4.5 Inferencia y conversiones
 
@@ -296,7 +297,7 @@ coincide (valor) {
 | `??` | Valor por defecto si el izquierdo es `nulo` |
 | `como` | Conversión explícita truncante |
 
-> `es` está **reservada** para la comprobación de tipo en tiempo de ejecución, que no forma parte de la v0.1: el despacho se hace con `coincide` sobre variantes y con `@virtual`.
+> La comprobación de tipo en tiempo de ejecución no forma parte de la v0.1: el despacho se hace con `coincide` sobre variantes y con `@virtual`. La palabra `es` no está reservada (§45).
 
 > **v0.1:** las comparaciones (`==`, `!=`, `<`, `>`, `<=`, `>=`) solo se admiten entre valores de tipo `entero`. Comparar textos exige el tipo `texto` completo (longitud y contenido), que llega con la librería estándar.
 
@@ -490,18 +491,11 @@ funcion leer_config(ruta: texto) -> resultado<config, error_io> {
     variable datos = archivo.leer_todo()?
     retornar ok(analizar(datos))
 }
-
-intentar {
-    procesar_peticion()
-} atrapar (e) {
-    registrar("fallo interno: {e}")
-} finalmente {
-    limpiar()
-}
 ```
 
 - `?` exige que el error del llamador sea el mismo tipo o implemente `desde_error<F>`.
-- `lanzar "mensaje"` provoca un **pánico**; se usa para estados irrecuperables.
+- Los pánicos se provocan con `pánico("mensaje")` y se usan para estados irrecuperables. Las palabras
+  `intentar`, `atrapar`, `finalmente` y `lanzar` no se reservan (§45).
 - Un pánico **no** cruza una frontera `externo "C"`: el proceso aborta con mensaje.
 
 ### 11.1 Códigos de diagnóstico — NORMATIVO
@@ -2370,8 +2364,9 @@ como pendiente y ya se implementa:
 | Volver a macOS | no se valida; está aparcado |
 | Reasignar una variable de clase dueña de un objeto (`p = nuevo X`) | no libera el objeto anterior (fuga); mover con `variable q = p` sí es limpio |
 
-Palabras reservadas sin uso todavía: `modulo`, `asincrono`, `esperar`,
-`intentar`, `atraer`, `finalmente`, `lanzar`, `macro`, `mixin`, `union`, `donde`, `es`.
+| Identificadores que son palabras clave de C (`int`, `long`, `for`, `switch`…) | el C generado no compila (`NOK6002`); `union` sigue reservada por eso |
+
+Siguen reservadas, sin sintaxis en la implementación, `abstracta` (clases abstractas), `Este` (tipo propio) y `flotante32` (flotante de 32 bits), de la especificación. Las demás palabras que la especificación reservaba para formas no implementadas ya no se reservan (§45).
 
 ## 35. Ampliación de la v1.18 — NORMATIVO
 
@@ -2624,3 +2619,17 @@ externo "m" funcion sqrt(x: flotante) -> flotante
 - Varias declaraciones pueden pedir bibliotecas distintas: cada una se enlaza una vez.
 - Con `--emitir-c` hay que añadir `-llib` a mano al compilar el C.
 - La biblioteca vale para las funciones; escribir `externo "lib" estructura` es `NOK2002`.
+
+## 45. Ampliación de la v1.28 — NORMATIVO
+
+### 45.1 Palabras reservadas que se liberan
+
+- La implementación deja de reservar once palabras que no tenían sintaxis: `modulo`, `donde`, `es`,
+  `intentar`, `atrapar`, `finalmente`, `lanzar`, `asincrono`, `esperar`, `macro` y `mixin`. Ahora pueden
+  usarse como nombres de variables, parámetros, funciones, tipos y campos.
+- `union` sigue reservada porque es palabra clave de C y el generador emite los nombres de variables y
+  campos tal cual (lo mismo pasa, sin reservarla, con `int`, `long`, `for`…: §34.2).
+- Siguen reservadas las 74 palabras de §2.3 (53 palabras clave y 21 tipos). Las formas de la
+  especificación que usaban las palabras liberadas (la declaración `modulo`, las cláusulas `donde`, `es`,
+  el manejo de errores con `intentar`/`atrapar`/`finalmente`/`lanzar`, `asincrono`/`esperar`, macros y
+  `mixin`) no forman parte de la implementación.

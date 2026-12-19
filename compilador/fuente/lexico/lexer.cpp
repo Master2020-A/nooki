@@ -66,25 +66,23 @@ bool es_continuacion(char32_t c) noexcept {
 }
 
 // ---------------------------------------------------------------------------
-// Palabras reservadas (especificación §2.3: 63 palabras + 21 tipos)
+// Palabras reservadas (74: 53 palabras clave + 21 tipos; especificación §2.3)
 // ---------------------------------------------------------------------------
 
-constexpr std::array<std::string_view, 85> PALABRAS_RESERVADAS{{
-    "Este",        "abstracta",   "asincrono",   "asm",       "atrapar",    "booleano",
-    "bucle",       "byte",        "caracter",    "caso",      "clase",      "coincide",
-    "como",        "constante",   "constructor", "continuar", "destructor", "donde",
-    "en",          "entero",      "entero128",   "entero16",  "entero32",   "entero64",
-    "entero8",     "enumeracion", "es",          "esperar",   "establecer", "estatico",
-    "este",        "estructura",  "exportar",    "externo",   "falso",      "finalmente",
-    "flotante",    "flotante32",  "funcion",     "hacer",     "hereda",     "implementa",
-    "implementar", "importar",    "inseguro",    "intentar",  "interfaz",   "interna",
-    "lanzar",      "macro",       "mientras",    "mixin",     "modulo",     "mutable",
-    "natural",     "natural128",  "natural16",   "natural32", "natural64",  "natural8",
-    "nuevo",       "nulo",        "obtener",     "para",      "paso",       "privado",
-    "propiedad",   "protegido",   "publico",     "rasgo",     "retornar",   "romper",
-    "si",          "sino",        "sinosi",      "super",     "tamano",     "tamano_signado",
-    "texto",       "tipo",        "union",       "usar",      "vacio",      "variable",
-    "verdadero",
+constexpr std::array<std::string_view, 74> PALABRAS_RESERVADAS{{
+    "Este",           "abstracta",  "asm",        "booleano",  "bucle",       "byte",
+    "caracter",       "caso",       "clase",      "coincide",  "como",        "constante",
+    "constructor",    "continuar",  "destructor", "en",        "entero",      "entero128",
+    "entero16",       "entero32",   "entero64",   "entero8",   "enumeracion", "establecer",
+    "estatico",       "este",       "estructura", "exportar",  "externo",     "falso",
+    "flotante",       "flotante32", "funcion",    "hacer",     "hereda",      "implementa",
+    "implementar",    "importar",   "inseguro",   "interfaz",  "interna",     "mientras",
+    "mutable",        "natural",    "natural128", "natural16", "natural32",   "natural64",
+    "natural8",       "nuevo",      "nulo",       "obtener",   "para",        "paso",
+    "privado",        "propiedad",  "protegido",  "publico",   "rasgo",       "retornar",
+    "romper",         "si",         "sino",       "sinosi",    "super",       "tamano",
+    "tamano_signado", "texto",      "tipo",       "union",     "usar",        "vacio",
+    "variable",       "verdadero",
 }};
 
 static_assert(std::is_sorted(PALABRAS_RESERVADAS.begin(), PALABRAS_RESERVADAS.end()),

@@ -3,7 +3,27 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.28.0] — 2026-12-19
+
+### Sprint 273 — Palabras reservadas que se liberan (2026-12-19)
+
+- Dejan de reservarse once palabras que no tenían sintaxis: `modulo`, `donde`, `es`, `intentar`,
+  `atrapar`, `finalmente`, `lanzar`, `asincrono`, `esperar`, `macro` y `mixin`. Ahora valen como nombres de
+  variables, parámetros, funciones, tipos y campos.
+- `union` sigue reservada: es palabra clave de C y el generador emite los nombres de variables y campos
+  tal cual (el mismo agujero, sin reservarla, afecta a `int`, `long`, `for`… y queda anotado en §34.2).
+- Siguen reservadas, sin sintaxis, `abstracta`, `Este` y `flotante32` (de la especificación).
+- **74** palabras reservadas (53 palabras clave y 21 tipos; antes 85). La especificación §2.3 actualiza la
+  lista y el total; §3, §4.4, §7.2, §11 y §34.2 se ajustan a que esas formas no forman parte de la
+  implementación; nueva §45.
+- Manual (§26 y las trampas de las palabras reservadas), guías, `docs/referencia` regenerada y una fila
+  nueva en §34.2 para los identificadores que son palabras clave de C.
+- Caso válido `0176-palabras-libres` (las once palabras como nombres) e inválido `0059-palabra-reservada`
+  (`variable a = mientras` → `NOK2002`).
+- **Batería: 175 casos medidos en memoria, 0 bytes.**
+
 ## [1.27.0] — 2026-12-19
+
 
 ### Sprint 272 — Estructuras de C en `externo` y biblioteca (2026-12-19)
 

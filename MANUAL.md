@@ -3214,7 +3214,7 @@ pánico en ejecución.
 
 ### Las tres causas más comunes
 
-**1. Las palabras reservadas.** `texto`, `clase`, `esperar`, `vacio`, `interna`, `lista`, `tamano`… no
+**1. Las palabras reservadas.** `texto`, `clase`, `retornar`, `vacio`, `interna`, `tamano`… no
 pueden ser nombres de variable. El error es `NOK2002`.
 
 ```nooki
@@ -3252,7 +3252,7 @@ Estas palabras **no** pueden usarse como nombres:
 
 ```text
 variable  constante  funcion  clase  estructura  rasgo  interfaz
-enumeracion  tipo  modulo  importar  exportar  implementar  externo  usar
+enumeracion  tipo  importar  exportar  implementar  externo  usar
 
 si  sino  mientras  para  en  hacer  romper  continuar  retornar
 coincide  caso
@@ -3273,12 +3273,15 @@ natural  natural8  natural16  natural32  natural64  natural128
 flotante  flotante32  booleano  texto  caracter  vacio  byte
 tamano  tamano_signado
 
-# Reservadas pero sin uso todavía: asincrono atrapar donde es esperar
-# finalmente intentar lanzar macro mixin union
 ```
 
-Son **85**. La lista exacta, agrupada y generada desde el compilador, está en
-[`docs/referencia/palabras.md`](docs/referencia/palabras.md); y la tabla completa de los 48
+`union` sigue reservada porque es palabra clave de C. Ya no se reservan `modulo`, `donde`, `es`,
+`intentar`, `atrapar`, `finalmente`, `lanzar`, `asincrono`, `esperar`, `macro` ni `mixin`: se pueden
+usar como nombres. (Y `abstracta`, `Este` y `flotante32` siguen reservadas por ser de la
+especificación.)
+
+Son **74**. La lista exacta, agrupada y generada desde el compilador, está en
+[`docs/referencia/palabras.md`](docs/referencia/palabras.md); y la tabla completa de los 52
 diagnósticos, en [`docs/referencia/diagnosticos.md`](docs/referencia/diagnosticos.md).
 
 Los **identificadores sí pueden llevar tildes**: `año`, `número`, `más`. Lo que no puede es tener una

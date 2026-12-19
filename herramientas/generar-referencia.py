@@ -82,9 +82,7 @@ def grupo_de(palabra: str) -> str:
         "Literales": ["verdadero", "falso", "nulo"],
         "Bajo nivel": ["inseguro", "asm"],
         "Conversión": ["como"],
-        "Reservadas sin uso todavía": ["abstracta", "asincrono", "atrapar",
-                                       "donde", "es", "esperar", "finalmente", "intentar",
-                                       "lanzar", "macro", "mixin", "union"],
+        "Reservadas sin sintaxis": ["union"],
     }
     for nombre, palabras in grupos.items():
         if palabra in palabras:
@@ -111,7 +109,7 @@ def main() -> int:
         "|---|---|",
     ]
     orden = ["Declaraciones", "Control de flujo", "Objetos", "Acceso", "Tipos", "Literales",
-             "Conversión", "Bajo nivel", "Reservadas sin uso todavía", "Otras"]
+             "Conversión", "Bajo nivel", "Reservadas sin sintaxis", "Otras"]
     for grupo in orden:
         if grupo in por_grupo:
             lista = ", ".join(f"`{p}`" for p in por_grupo[grupo])

@@ -72,9 +72,9 @@ o o o o o + + + + + + + + + +
 | Interfaz gráfica de escritorio | sí (Windows y Linux; macOS compila, sin backend de ventana) |
 | Redes neuronales y datos | sí: una y dos capas ocultas, CSV, tensores, tablas |
 | Control de hardware: punteros, `reservar`/`liberar`, `desde_direccion` y `asm!` | sí, dentro de `inseguro` |
-| **Verificación** | **243 casos de conformidad · 20 suites · Windows, Linux y ASan+UBSan** |
+| **Verificación** | **245 casos de conformidad · 20 suites · Windows, Linux y ASan+UBSan** |
 
-**Versión actual: 1.27.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
+**Versión actual: 1.28.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
 error de compilación. Lo que falta son características planificadas, no fallos.
 
 ## Probar sin instalar nada
@@ -182,7 +182,7 @@ Cada cambio pasa por tres filtros:
 1. **Veinte suites** del compilador (diecinueve en Windows: la de TLS necesita `openssl`): léxico,
    parser, semántica, diagnósticos, CLI, expresiones, sentencias, pánicos, rutas, manifiestos, LSP,
    ventanas, imágenes, manual, documentación, ejemplos, fuzzing, rendimiento, conformidad y TLS.
-2. **243 programas de conformidad**: los válidos se compilan, se ejecutan y su salida se compara con
+2. **245 programas de conformidad**: los válidos se compilan, se ejecutan y su salida se compara con
    la esperada; los inválidos pasan por léxico, parser y verificación y deben emitir exactamente los
    códigos que declaran.
 3. **Fuzzing** (entradas aleatorias contra todas las fases), **benchmarks**, la aritmética comprobada y

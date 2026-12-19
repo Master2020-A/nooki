@@ -65,24 +65,22 @@ no válidos   2nombre       texto (reservada)   clase (reservada)
 Las **palabras clave se escriben sin tilde**. `función` no es una palabra clave; el lexer
 emite `NOK1001` y sugiere `funcion`.
 
-### 1.3 Palabras reservadas (85)
+### 1.3 Palabras reservadas (74)
 
 | Grupo | Palabras |
 |---|---|
-| Declaraciones (15) | `clase`, `constante`, `enumeracion`, `estructura`, `exportar`, `externo`, `funcion`, `implementar`, `importar`, `interfaz`, `modulo`, `rasgo`, `tipo`, `usar`, `variable` |
-| Control de flujo (11) | `caso`, `coincide`, `continuar`, `en`, `hacer`, `mientras`, `para`, `retornar`, `romper`, `si`, `sino` |
+| Declaraciones (14) | `clase`, `constante`, `enumeracion`, `estructura`, `exportar`, `externo`, `funcion`, `implementar`, `importar`, `interfaz`, `rasgo`, `tipo`, `usar`, `variable` |
+| Control de flujo (14) | `bucle`, `caso`, `coincide`, `continuar`, `en`, `hacer`, `mientras`, `para`, `paso`, `retornar`, `romper`, `si`, `sino`, `sinosi` |
 | Objetos (11) | `Este`, `constructor`, `destructor`, `establecer`, `este`, `hereda`, `implementa`, `nuevo`, `obtener`, `propiedad`, `super` |
 | Acceso (7) | `abstracta`, `estatico`, `interna`, `mutable`, `privado`, `protegido`, `publico` |
 | Tipos (21) | `booleano`, `byte`, `caracter`, `entero`, `entero128`, `entero16`, `entero32`, `entero64`, `entero8`, `flotante`, `flotante32`, `natural`, `natural128`, `natural16`, `natural32`, `natural64`, `natural8`, `tamano`, `tamano_signado`, `texto`, `vacio` |
 | Literales (3) | `falso`, `nulo`, `verdadero` |
 | Conversión (1) | `como` |
 | Bajo nivel (2) | `asm`, `inseguro` |
-| Reservadas sin uso (14) | `asincrono`, `atrapar`, `bucle`, `donde`, `es`, `esperar`, `finalmente`, `intentar`, `lanzar`, `macro`, `mixin`, `paso`, `sinosi`, `union` |
-
-Aunque `bucle`, `paso` y `sinosi` figuran en el último grupo de la tabla generada, el parser
-**sí** los usa. Las palabras realmente sin implementación en la 1.0.0 incluyen `asincrono`,
-`atrapar`, `donde`, `es`, `esperar`, `finalmente`, `intentar`, `lanzar`, `macro`, `mixin` y
-`union`.
+| Reservadas sin sintaxis (1) | `union` |
+Las únicas reservadas sin sintaxis en la implementación son `abstracta`, `Este`, `flotante32` y `union`
+(palabra clave de C). `modulo`, `donde`, `es`, `intentar`, `atrapar`, `finalmente`, `lanzar`,
+`asincrono`, `esperar`, `macro` y `mixin` ya no se reservan.
 
 ### 1.4 Comentarios
 
@@ -188,10 +186,10 @@ Estas palabras son reservadas, pero usarlas en una anotación produce `NOK3003`:
 ```text
 entero8  entero16  entero32  entero64  entero128
 natural  natural8  natural16  natural32  natural64  natural128
-flotante32  caracter  byte  tamano  tamano_signado  lista  esperar
+flotante32  caracter  byte  tamano  tamano_signado  lista
 ```
 
-`entero` ya es de 64 bits; `entero64` no aporta nada. `lista`, `caracter`, `byte` y `esperar`
+`entero` ya es de 64 bits; `entero64` no aporta nada. `lista`, `caracter` y `byte`
 vienen del plan original y no tienen implementación.
 
 ### 2.4 Conversiones

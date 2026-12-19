@@ -1,0 +1,20 @@
+// Las once palabras que el lenguaje dejó de reservar valen como nombres.
+funcion asincrono(esperar: entero) -> entero {
+    retornar esperar + 1
+}
+
+estructura intentar {
+    publico atrapar: entero
+}
+
+funcion principal() -> entero {
+    variable modulo = asincrono(2)
+    variable donde = intentar { atrapar: modulo }
+    variable macro = donde.atrapar + 1
+    variable mixin = 5
+    variable finalmente = 6
+    variable lanzar = 7
+    variable es = 8
+    imprimir(modulo + macro + mixin + finalmente + lanzar + es)
+    retornar 0
+}

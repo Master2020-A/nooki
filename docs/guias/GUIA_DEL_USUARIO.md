@@ -1690,8 +1690,8 @@ error[NOK5001]: no se puede usar «letras»: el valor se movió antes
 
 ### Las tres causas más comunes
 
-1. **Palabras reservadas como nombres.** `texto`, `clase`, `esperar`, `vacio`, `interna`,
-   `lista`, `tamano` no pueden ser variables. El error es `NOK2002`.
+1. **Palabras reservadas como nombres.** `texto`, `clase`, `retornar`, `vacio`, `interna`,
+   `tamano` no pueden ser variables. El error es `NOK2002`.
 2. **Olvidar prestar.** Pasar un `texto` por valor lo mueve; si lo usas después,
    `NOK5001`. Usa `&` en el parámetro y `&` en la llamada.
 3. **Confundir `=` con `==`.** `=` asigna; `==` compara.
@@ -1717,7 +1717,7 @@ Dicho aquí para que no lo busques:
 | Cierres y funciones de primera clase | — |
 | Tuplas, arreglos fijos, conjuntos, opcionales | — |
 | Herencia múltiple de clases | un rasgo por contrato |
-| Macros, `async`, `await` | reservadas, sin uso |
+| Macros, `async`/`await` | no existen; `asincrono`, `esperar`, `macro` y `mixin` ya no se reservan: son nombres válidos |
 | `Caja<texto>` | usa una clase o `Vector<texto>` |
 | Métodos o herencia en estructuras | soporte parcial; usa clases |
 | `Vector<flotante>` | usa `Vector<entero>` o una clase |
