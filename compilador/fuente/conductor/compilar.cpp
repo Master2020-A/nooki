@@ -1961,6 +1961,7 @@ externo funcion nooki_ht_responder(peticion: entero, estado: entero, cuerpo: tex
 externo funcion nooki_ht_responder_con(peticion: entero, estado: entero, cuerpo: texto, cabeceras: texto) -> vacio
 externo funcion nooki_ht_cabecera(cabeceras: texto, nombre: texto) -> texto
 externo funcion nooki_ht_conectar(host: texto, puerto: entero) -> entero
+externo funcion nooki_ht_conectar_seguro(host: texto, puerto: entero) -> entero
 externo funcion nooki_ht_pedir_en(sesion: entero, metodo: texto, ruta: texto, cuerpo: texto, cabeceras: texto) -> entero
 externo funcion nooki_ht_cerrar_sesion(sesion: entero) -> vacio
 externo funcion nooki_ht_cerrar(servidor: entero) -> vacio
@@ -2038,6 +2039,12 @@ publico funcion responder_con(peticion: entero, estado: entero, contenido: &text
 // `cerrar_sesion` la suelta. La conexion se reutiliza si el servidor la deja abierta.
 publico funcion conectar(host: &texto, puerto: entero) -> entero {
     retornar nooki_ht_conectar(*host, puerto)
+}
+
+// Como `conectar`, pero con TLS: el servidor debe presentar un certificado
+// valido para `host`.
+publico funcion conectar_seguro(host: &texto, puerto: entero) -> entero {
+    retornar nooki_ht_conectar_seguro(*host, puerto)
 }
 
 publico funcion pedir_en(sesion: entero, metodo: &texto, ruta: &texto, cuerpo: &texto, cabeceras: &texto) -> respuesta_http {
@@ -3018,7 +3025,10 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
     if (hace_falta_http) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(http_nativo.make_preferred()));
 #if defined(_WIN32)
-        comando += " -lws2_32";
+        comando += " -lws2_32 -lsecur32";
+#else
+        // TLS de cliente: OpenSSL del sistema.
+        comando += " -lssl -lcrypto";
 #endif
     }
     if (hace_falta_ui) {

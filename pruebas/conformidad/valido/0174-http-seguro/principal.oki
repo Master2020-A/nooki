@@ -1,0 +1,25 @@
+// https:// sin servidor: el cliente falla limpio y conectar_seguro devuelve 0.
+usar http
+usar textos
+
+funcion principal() -> entero {
+    variable host = "127.0.0.1" + ""
+    variable sesion = http.conectar_seguro(&host, 1)
+    si (sesion == 0) {
+        imprimir("sin sesion")
+    } sino {
+        http.cerrar_sesion(sesion)
+        imprimir("conecto")
+    }
+    variable url = "https://127.0.0.1:1/" + ""
+    variable r = http.traer(&url)
+    coincide (r) {
+        caso Respuesta(estado, contenido, encabezados) => {
+            imprimir("respuesta")
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo")
+        }
+    }
+    retornar 0
+}

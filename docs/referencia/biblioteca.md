@@ -381,6 +381,9 @@ publico funcion responder_con(peticion: entero, estado: entero, contenido: &text
 publico funcion conectar(host: &texto, puerto: entero) -> entero {
 ```
 ```text
+publico funcion conectar_seguro(host: &texto, puerto: entero) -> entero {
+```
+```text
 publico funcion pedir_en(sesion: entero, metodo: &texto, ruta: &texto, cuerpo: &texto, cabeceras: &texto) -> respuesta_http {
 ```
 ```text

@@ -126,3 +126,14 @@ nooki_aplicar_opciones(nooki_conformidad)
 target_compile_definitions(nooki_conformidad
     PRIVATE NOOKI_DIR_CONFORMIDAD="${CMAKE_SOURCE_DIR}/pruebas/conformidad")
 add_test(NAME conformidad COMMAND nooki_conformidad)
+
+# HTTPS: servidor TLS local con openssl (solo donde hay bash y openssl).
+if(UNIX)
+    find_program(NOOKI_BASH bash)
+    find_program(NOOKI_OPENSSL openssl)
+    if(NOOKI_BASH AND NOOKI_OPENSSL)
+        add_test(NAME tls
+            COMMAND "${NOOKI_BASH}" "${CMAKE_SOURCE_DIR}/herramientas/probar-tls.sh" "$<TARGET_FILE:nooki>")
+        set_tests_properties(tls PROPERTIES TIMEOUT 300)
+    endif()
+endif()

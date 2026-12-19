@@ -2864,6 +2864,7 @@ funcion principal() -> entero {
 | `http.traer(&url)` | GET; devuelve `respuesta_http` |
 | `http.pedir(&metodo, &url, &cuerpo, &cabeceras)` | cualquier método |
 | `http.conectar(host, puerto)` | una conexión para varias peticiones (0 si no puede) |
+| `http.conectar_seguro(host, puerto)` | como `conectar`, pero con TLS |
 | `http.pedir_en(sesion, &metodo, &ruta, &cuerpo, &cabeceras)` | una petición por esa conexión |
 | `http.cerrar_sesion(sesion)` | suelta la conexión |
 | `Respuesta(estado, cuerpo, cabeceras)` / `Fallo(motivo)` | las variantes |
@@ -2879,7 +2880,9 @@ funcion principal() -> entero {
 | `http.responder_con(peticion, estado, &texto, &cabeceras)` | contesta con cabeceras propias |
 | `http.liberar(peticion)`, `http.cerrar(servidor)` | sueltan memoria |
 
-Solo `http://` (sin TLS) y el servidor escucha en loopback. Con `Connection: keep-alive` (o HTTP/1.1 sin
+El cliente habla `http://` y `https://`; el servidor escucha en loopback y solo entiende HTTP. Con
+`https://` se valida el certificado del servidor y el nombre del host (OpenSSL en Unix, SChannel en
+Windows); si no cuadra, la petición devuelve `Fallo`. Con `Connection: keep-alive` (o HTTP/1.1 sin
 `Connection: close`) la conexión sigue abierta para más peticiones; el cliente sigue pidiendo una por conexión
 si usa `pedir`/`traer`, y **reutiliza la conexión** con `conectar` + `pedir_en` (si el servidor la cierra, la
 vuelve a abrir). Un cuerpo con `Transfer-Encoding: chunked` se junta antes de entregarlo. El servidor cierra

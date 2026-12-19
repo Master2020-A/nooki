@@ -3,7 +3,28 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.26.0] — 2026-12-19
+
+### Sprint 271 — TLS en `http` (2026-12-19)
+
+- `http.pedir` y `http.traer` aceptan `https://host[:puerto]/ruta` (puerto 443 por defecto) y validan el
+  certificado del servidor y el nombre del host; si no cuadra, `Fallo`.
+- Nuevo `http.conectar_seguro(host, puerto)`: sesión de cliente con TLS (`pedir_en`/`cerrar_sesion` igual).
+- TLS con la librería del sistema: OpenSSL en Unix y SChannel en Windows (validación automática contra el
+  almacén). TLS 1.2 o superior. En Unix, `SSL_CERT_FILE`/`SSL_CERT_DIR` deciden los certificados de confianza.
+- El enlace de los programas que usan `http` añade `-lssl -lcrypto` (Unix) o `-lsecur32` (Windows); el C de
+  `--emitir-c` necesita esas mismas bibliotecas. El servidor HTTP sigue sin TLS (loopback y HTTP).
+- Corregido el lector de respuestas `chunked` de las sesiones: se comía el CRLF final de `0\r\n\r\n`
+  (se colgaba con servidores que dejan la conexión abierta, p. ej. HTTPS de example.com) y saltaba varios
+  saltos de línea seguidos, lo que podía comerse bytes del cuerpo.
+- Nueva prueba `tls` en ctest (Unix con `openssl`): levanta un `openssl s_server` local y comprueba
+  certificado confiable, no confiable, host distinto y sesión segura. La CI instala `libssl-dev`.
+- Caso de conformidad `0174-http-seguro` (https a un puerto que no escucha y `conectar_seguro`).
+- Documentación: spec §25.2, §25.3, §35.2, §34.2 y nueva §43; manual; `docs/referencia` regenerada.
+- **Batería: 173 casos medidos en memoria, 0 bytes.**
+
 ## [1.25.0] — 2026-12-18
+
 
 ### Sprint 270 — Nombres de módulo para tipos y enumeraciones (2026-12-18)
 

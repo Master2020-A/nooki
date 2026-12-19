@@ -164,6 +164,8 @@ int main() {
                   "la externa de IA devuelve long long");
         comprobar(contiene(capa("imagenes"), "/* Capa C de la interfaz. */"),
                   "la capa de interfaz va dentro");
+        comprobar(contiene(capa("http"), "nooki_ht_conectar_seguro"), "la capa de HTTP va dentro");
+        comprobar(contiene(capa("http"), "/* --- TLS de cliente"), "su TLS va dentro");
     }
 
     caso("compilar y ejecutar");

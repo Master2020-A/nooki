@@ -5,14 +5,16 @@
 namespace nooki::http {
 
 std::string_view fuente_runtime_http() {
-    static const std::string fuente = std::string(R"NOOKI(/* HTTP sobre TCP.
+    static const std::string fuente =
+        std::string(R"NOOKI(/* HTTP sobre TCP.
 
    Un identificador es la dirección de un objeto, como en hilos, red y json.
    Cliente: `pedir` arma y envía la petición, lee la respuesta entera y la
    devuelve como un objeto consultable. Servidor: `servidor` escucha en
    loopback, `atender` lee una petición y `responder` contesta.
 
-   Solo http:// (sin TLS). La conexión se cierra tras cada respuesta. */
+   Cliente con http:// y https:// (TLS del sistema: OpenSSL en Unix, SChannel en
+   Windows). La conexión se cierra tras cada respuesta. */
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -32,6 +34,14 @@ typedef int nooki_ht_socket;
 #endif
 
 #include <time.h>
+
+/* --- TLS de cliente (`https://`) ---
+   Se declara aquí y se implementa al final con la librería del sistema. */
+typedef struct nooki_ht_tls nooki_ht_tls;
+static nooki_ht_tls* nooki_ht_tls_abrir(nooki_ht_socket s, const char* host);
+static int nooki_ht_tls_enviar(nooki_ht_tls* t, const char* datos, size_t largo);
+static int nooki_ht_tls_recibir(nooki_ht_tls* t, char* datos, size_t largo);
+static void nooki_ht_tls_cerrar(nooki_ht_tls* t);
 
 typedef struct {
     char* datos;
@@ -89,16 +99,27 @@ static void nooki_ht_iniciar(void) {
 #endif
 }
 
-static int nooki_ht_enviar_todo(nooki_ht_socket s, const char* datos, size_t largo) {
+static int nooki_ht_enviar_todo(nooki_ht_socket s, nooki_ht_tls* tls, const char* datos,
+                                size_t largo) {
     size_t enviados = 0;
     while (enviados < largo) {
-        const int salio = (int)send(s, datos + enviados, (int)(largo - enviados), 0);
+        const int salio = tls != NULL
+                              ? nooki_ht_tls_enviar(tls, datos + enviados, largo - enviados)
+                              : (int)send(s, datos + enviados, (int)(largo - enviados), 0);
         if (salio <= 0) {
             return 0;
         }
         enviados = enviados + (size_t)salio;
     }
     return 1;
+}
+
+/* Lee del canal: con TLS pasa por el descifrado. */
+static int nooki_ht_recibir(nooki_ht_socket s, nooki_ht_tls* tls, char* datos, size_t largo) {
+    if (tls != NULL) {
+        return nooki_ht_tls_recibir(tls, datos, largo);
+    }
+    return (int)recv(s, datos, (int)largo, 0);
 }
 
 static int nooki_ht_mayusculas_iguales(const char* a, const char* b) {
@@ -329,7 +350,7 @@ static void nooki_ht_destruir(nooki_ht* r) {
     free(r);
 }
 )NOOKI") +
-                                      R"NOOKI(
+        R"NOOKI(
 /* --- Cliente --- */
 
 /* Junta los trozos de un cuerpo «chunked». Deja en `consumidos` cuántos bytes
@@ -367,16 +388,26 @@ static nooki_ht_texto nooki_ht_juntar_trozos(const char* datos, size_t largo,
         if (digitos == 0) {
             break;
         }
+        /* El tamaño va en su línea: se salta solo su fin de línea, no todos los
+           que haya (el cuerpo de un trozo puede empezar con un salto). */
         size_t j = fin;
-        while (j < largo && (datos[j] == '\r' || datos[j] == '\n')) {
+        if (j < largo && datos[j] == '\r' && j + 1 < largo && datos[j + 1] == '\n') {
+            j = j + 2;
+        } else if (j < largo && (datos[j] == '\r' || datos[j] == '\n')) {
             j = j + 1;
         }
         if (tamano == 0) {
-            /* Fin de los trozos: se saltan las cabeceras finales hasta la línea en blanco. */
+            /* Fin de los trozos: se saltan las cabeceras finales hasta la línea en blanco
+               (`0\r\n\r\n` termina aquí mismo). */
             int listo = 0;
             while (j < largo) {
                 if (datos[j] == '\r' && j + 1 < largo && datos[j + 1] == '\n') {
                     j = j + 2;
+                    listo = 1;
+                    break;
+                }
+                if (datos[j] == '\n') {
+                    j = j + 1;
                     listo = 1;
                     break;
                 }
@@ -425,12 +456,12 @@ static void nooki_ht_poner_cuerpo(nooki_ht* r, const char* datos, size_t largo) 
 
 /* Lee toda la respuesta: cabeceras hasta el bloque vacío y el cuerpo que diga
    Content-Length, los trozos, o hasta que el servidor cierre si no lo dice. */
-static nooki_ht* nooki_ht_leer_respuesta(nooki_ht_socket s) {
+static nooki_ht* nooki_ht_leer_respuesta(nooki_ht_socket s, nooki_ht_tls* tls) {
     nooki_ht_texto todo = {NULL, 0, 0};
     size_t hasta = 0;
     for (;;) {
         char parte[4096];
-        const int leido = (int)recv(s, parte, sizeof(parte), 0);
+        const int leido = nooki_ht_recibir(s, tls, parte, sizeof(parte));
         if (leido <= 0) {
             break;
         }
@@ -472,7 +503,11 @@ long long nooki_ht_pedir(const char* metodo, const char* url, const char* cuerpo
         return 0;
     }
     const char* p = url;
-    if (strncmp(p, "http://", 7) == 0) {
+    int seguro = 0;
+    if (strncmp(p, "https://", 8) == 0) {
+        seguro = 1;
+        p = p + 8;
+    } else if (strncmp(p, "http://", 7) == 0) {
         p = p + 7;
     }
     const char* host_inicio = p;
@@ -486,7 +521,7 @@ long long nooki_ht_pedir(const char* metodo, const char* url, const char* cuerpo
     char host[256];
     memcpy(host, host_inicio, largo_host);
     host[largo_host] = '\0';
-    long long puerto = 80;
+    long long puerto = seguro ? 443 : 80;
     if (*p == ':') {
         p = p + 1;
         long long n = 0;
@@ -525,6 +560,14 @@ long long nooki_ht_pedir(const char* metodo, const char* url, const char* cuerpo
         return 0;
     }
     freeaddrinfo(resultado);
+    nooki_ht_tls* tls = NULL;
+    if (seguro) {
+        tls = nooki_ht_tls_abrir(s, host);
+        if (tls == NULL) {
+            nooki_ht_cerrar_socket(s);
+            return 0;
+        }
+    }
 
     const char* metodo_real = (metodo != NULL && metodo[0] != '\0') ? metodo : "GET";
     nooki_ht_texto peticion = {NULL, 0, 0};
@@ -533,7 +576,7 @@ long long nooki_ht_pedir(const char* metodo, const char* url, const char* cuerpo
     nooki_ht_agregar(&peticion, ruta, strlen(ruta));
     nooki_ht_agregar(&peticion, " HTTP/1.1\r\nHost: ", strlen(" HTTP/1.1\r\nHost: "));
     nooki_ht_agregar(&peticion, host, strlen(host));
-    if (puerto != 80) {
+    if (puerto != (seguro ? 443 : 80)) {
         char parte[32];
         snprintf(parte, sizeof(parte), ":%lld", puerto);
         nooki_ht_agregar(&peticion, parte, strlen(parte));
@@ -557,25 +600,33 @@ long long nooki_ht_pedir(const char* metodo, const char* url, const char* cuerpo
     }
     int enviado = 1;
     if (peticion.datos != NULL) {
-        enviado = nooki_ht_enviar_todo(s, peticion.datos, peticion.largo);
+        enviado = nooki_ht_enviar_todo(s, tls, peticion.datos, peticion.largo);
     }
     free(peticion.datos);
     if (!enviado) {
+        if (tls != NULL) {
+            nooki_ht_tls_cerrar(tls);
+        }
         nooki_ht_cerrar_socket(s);
         return 0;
     }
-    nooki_ht* respuesta = nooki_ht_leer_respuesta(s);
+    nooki_ht* respuesta = nooki_ht_leer_respuesta(s, tls);
+    if (tls != NULL) {
+        nooki_ht_tls_cerrar(tls);
+    }
     nooki_ht_cerrar_socket(s);
     return (long long)(size_t)respuesta;
 }
 )NOOKI" +
-                                      R"NOOKI(
+        R"NOOKI(
 /* --- Sesión de cliente: una conexión para varias peticiones --- */
 
 typedef struct {
     nooki_ht_socket s;
+    nooki_ht_tls* tls;
     char* host;
     long long puerto;
+    int seguro;
     char* datos;
     size_t largo;
     size_t capacidad;
@@ -586,6 +637,10 @@ static nooki_ht_sesion* nooki_ht_sesion_de(long long id) {
 }
 
 static void nooki_ht_sesion_soltar_socket(nooki_ht_sesion* ses) {
+    if (ses->tls != NULL) {
+        nooki_ht_tls_cerrar(ses->tls);
+        ses->tls = NULL;
+    }
     if (ses->s != NOOKI_HT_INVALIDO) {
         nooki_ht_cerrar_socket(ses->s);
         ses->s = NOOKI_HT_INVALIDO;
@@ -619,6 +674,14 @@ static int nooki_ht_sesion_abrir(nooki_ht_sesion* ses) {
         return 0;
     }
     freeaddrinfo(resultado);
+    if (ses->seguro) {
+        nooki_ht_tls* tls = nooki_ht_tls_abrir(s, ses->host);
+        if (tls == NULL) {
+            nooki_ht_cerrar_socket(s);
+            return 0;
+        }
+        ses->tls = tls;
+    }
     ses->s = s;
     ses->largo = 0;
     if (ses->datos != NULL) {
@@ -627,7 +690,7 @@ static int nooki_ht_sesion_abrir(nooki_ht_sesion* ses) {
     return 1;
 }
 
-long long nooki_ht_conectar(const char* host, long long puerto) {
+static long long nooki_ht_conectar_con(const char* host, long long puerto, int seguro) {
     nooki_ht_iniciar();
     if (host == NULL || host[0] == '\0' || puerto <= 0 || puerto > 65535) {
         return 0;
@@ -637,6 +700,7 @@ long long nooki_ht_conectar(const char* host, long long puerto) {
         return 0;
     }
     ses->s = NOOKI_HT_INVALIDO;
+    ses->seguro = seguro;
     ses->host = nooki_ht_copiar_rango(host, strlen(host));
     ses->puerto = puerto;
     if (ses->host == NULL || !nooki_ht_sesion_abrir(ses)) {
@@ -645,6 +709,14 @@ long long nooki_ht_conectar(const char* host, long long puerto) {
         return 0;
     }
     return (long long)(size_t)ses;
+}
+
+long long nooki_ht_conectar(const char* host, long long puerto) {
+    return nooki_ht_conectar_con(host, puerto, 0);
+}
+
+long long nooki_ht_conectar_seguro(const char* host, long long puerto) {
+    return nooki_ht_conectar_con(host, puerto, 1);
 }
 
 void nooki_ht_cerrar_sesion(long long id) {
@@ -661,7 +733,7 @@ void nooki_ht_cerrar_sesion(long long id) {
 /* Añade a la sesión lo que llegue; 0 si el servidor cerró. */
 static int nooki_ht_sesion_recibir(nooki_ht_sesion* ses) {
     char parte[4096];
-    const int leido = (int)recv(ses->s, parte, sizeof(parte), 0);
+    const int leido = nooki_ht_recibir(ses->s, ses->tls, parte, sizeof(parte));
     if (leido <= 0) {
         return 0;
     }
@@ -811,7 +883,7 @@ long long nooki_ht_pedir_en(long long sesion, const char* metodo, const char* ru
         nooki_ht_agregar(&peticion, camino, strlen(camino));
         nooki_ht_agregar(&peticion, " HTTP/1.1\r\nHost: ", strlen(" HTTP/1.1\r\nHost: "));
         nooki_ht_agregar(&peticion, ses->host, strlen(ses->host));
-        if (ses->puerto != 80) {
+        if (ses->puerto != (ses->seguro ? 443 : 80)) {
             char parte[32];
             snprintf(parte, sizeof(parte), ":%lld", ses->puerto);
             nooki_ht_agregar(&peticion, parte, strlen(parte));
@@ -840,7 +912,7 @@ long long nooki_ht_pedir_en(long long sesion, const char* metodo, const char* ru
         }
         int enviado = 0;
         if (peticion.datos != NULL) {
-            enviado = nooki_ht_enviar_todo(ses->s, peticion.datos, peticion.largo);
+            enviado = nooki_ht_enviar_todo(ses->s, ses->tls, peticion.datos, peticion.largo);
         }
         free(peticion.datos);
         nooki_ht* respuesta = NULL;
@@ -856,7 +928,7 @@ long long nooki_ht_pedir_en(long long sesion, const char* metodo, const char* ru
     return 0;
 }
 )NOOKI" +
-                                      R"NOOKI(
+        R"NOOKI(
 /* --- Servidor --- */
 
 long long nooki_ht_servidor(long long puerto) {
@@ -1179,9 +1251,9 @@ static void nooki_ht_enviar_respuesta(nooki_ht* r, long long estado, const char*
         }
     }
     nooki_ht_agregar(&respuesta, "\r\n", 2);
-    nooki_ht_enviar_todo(r->conexion, respuesta.datos, respuesta.largo);
+    nooki_ht_enviar_todo(r->conexion, NULL, respuesta.datos, respuesta.largo);
     if (datos[0] != '\0') {
-        nooki_ht_enviar_todo(r->conexion, datos, strlen(datos));
+        nooki_ht_enviar_todo(r->conexion, NULL, datos, strlen(datos));
     }
     free(respuesta.datos);
 
@@ -1220,7 +1292,7 @@ void nooki_ht_responder_con(long long id, long long estado, const char* cuerpo,
     nooki_ht_enviar_respuesta(r, estado, cuerpo, cabeceras);
 }
 )NOOKI" +
-                                      R"NOOKI(
+        R"NOOKI(
 /* --- Consulta --- */
 
 long long nooki_ht_estado(long long id) {
@@ -1251,6 +1323,400 @@ const char* nooki_ht_cabeceras(long long id) {
 void nooki_ht_liberar(long long id) {
     nooki_ht_destruir((nooki_ht*)(size_t)id);
 }
+
+)NOOKI"
+        R"NOOKI(/* --- TLS de cliente con OpenSSL (Unix) --- */
+#if !defined(_WIN32)
+#include <openssl/ssl.h>
+
+struct nooki_ht_tls {
+    SSL_CTX* contexto;
+    SSL* sesion;
+};
+
+static nooki_ht_tls* nooki_ht_tls_abrir(nooki_ht_socket s, const char* host) {
+    nooki_ht_tls* t = (nooki_ht_tls*)calloc(1, sizeof(nooki_ht_tls));
+    if (t == NULL) {
+        return NULL;
+    }
+    t->contexto = SSL_CTX_new(TLS_client_method());
+    if (t->contexto == NULL) {
+        free(t);
+        return NULL;
+    }
+    SSL_CTX_set_min_proto_version(t->contexto, TLS1_2_VERSION);
+    SSL_CTX_set_verify(t->contexto, SSL_VERIFY_PEER, NULL);
+    if (SSL_CTX_set_default_verify_paths(t->contexto) != 1) {
+        nooki_ht_tls_cerrar(t);
+        return NULL;
+    }
+    t->sesion = SSL_new(t->contexto);
+    if (t->sesion == NULL) {
+        nooki_ht_tls_cerrar(t);
+        return NULL;
+    }
+    SSL_set_tlsext_host_name(t->sesion, host);
+    SSL_set1_host(t->sesion, host);
+    if (SSL_set_fd(t->sesion, (int)s) != 1) {
+        nooki_ht_tls_cerrar(t);
+        return NULL;
+    }
+    if (SSL_connect(t->sesion) != 1) {
+        nooki_ht_tls_cerrar(t);
+        return NULL;
+    }
+    return t;
+}
+
+static int nooki_ht_tls_enviar(nooki_ht_tls* t, const char* datos, size_t largo) {
+    if (t == NULL || t->sesion == NULL) {
+        return -1;
+    }
+    return SSL_write(t->sesion, datos, (int)largo);
+}
+
+static int nooki_ht_tls_recibir(nooki_ht_tls* t, char* datos, size_t largo) {
+    if (t == NULL || t->sesion == NULL) {
+        return -1;
+    }
+    return SSL_read(t->sesion, datos, (int)largo);
+}
+
+static void nooki_ht_tls_cerrar(nooki_ht_tls* t) {
+    if (t == NULL) {
+        return;
+    }
+    if (t->sesion != NULL) {
+        SSL_shutdown(t->sesion);
+        SSL_free(t->sesion);
+    }
+    if (t->contexto != NULL) {
+        SSL_CTX_free(t->contexto);
+    }
+    free(t);
+}
+#endif
+)NOOKI"
+        R"NOOKI(/* --- TLS de cliente con SChannel (Windows) --- */
+#if defined(_WIN32)
+#ifndef SECURITY_WIN32
+#define SECURITY_WIN32
+#endif
+#include <windows.h>
+#include <schannel.h>
+#include <sspi.h>
+
+struct nooki_ht_tls {
+    nooki_ht_socket s;
+    CredHandle credenciales;
+    CtxtHandle contexto;
+    int hay_credenciales;
+    int hay_contexto;
+    SecPkgContext_StreamSizes tamanos;
+    unsigned char* cifrado;
+    size_t largo_cifrado;
+    size_t capacidad_cifrado;
+    unsigned char* claro;
+    size_t largo_claro;
+    size_t leido_claro;
+};
+
+static int nooki_ht_tls_guardar_cifrado(nooki_ht_tls* t, const unsigned char* datos,
+                                        size_t largo) {
+    if (t->largo_cifrado + largo > t->capacidad_cifrado) {
+        size_t nueva = t->capacidad_cifrado == 0 ? 4096 : t->capacidad_cifrado;
+        while (nueva < t->largo_cifrado + largo) {
+            nueva = nueva * 2;
+        }
+        unsigned char* mas = (unsigned char*)realloc(t->cifrado, nueva);
+        if (mas == NULL) {
+            return 0;
+        }
+        t->cifrado = mas;
+        t->capacidad_cifrado = nueva;
+    }
+    memcpy(t->cifrado + t->largo_cifrado, datos, largo);
+    t->largo_cifrado = t->largo_cifrado + largo;
+    return 1;
+}
+
+static int nooki_ht_tls_enviar_socket(nooki_ht_socket s, const char* datos, size_t largo) {
+    size_t enviados = 0;
+    while (enviados < largo) {
+        const int salio = (int)send(s, datos + enviados, (int)(largo - enviados), 0);
+        if (salio <= 0) {
+            return 0;
+        }
+        enviados = enviados + (size_t)salio;
+    }
+    return 1;
+}
+
+static nooki_ht_tls* nooki_ht_tls_abrir(nooki_ht_socket s, const char* host) {
+    nooki_ht_tls* t = (nooki_ht_tls*)calloc(1, sizeof(nooki_ht_tls));
+    if (t == NULL) {
+        return NULL;
+    }
+    t->s = s;
+    SCHANNEL_CRED credencial;
+    memset(&credencial, 0, sizeof(credencial));
+    credencial.dwVersion = SCHANNEL_CRED_VERSION;
+    credencial.dwFlags = SCH_CRED_AUTO_CRED_VALIDATION | SCH_CRED_NO_DEFAULT_CREDS;
+    credencial.grbitEnabledProtocols = SP_PROT_TLS1_2_CLIENT;
+    TimeStamp caducidad;
+    if (AcquireCredentialsHandleA(NULL, UNISP_NAME_A, SECPKG_CRED_OUTBOUND, NULL, &credencial,
+                                 NULL, NULL, &t->credenciales, &caducidad) != SEC_E_OK) {
+        free(t);
+        return NULL;
+    }
+    t->hay_credenciales = 1;
+    const DWORD peticiones = ISC_REQ_SEQUENCE_DETECT | ISC_REQ_REPLAY_DETECT |
+                             ISC_REQ_CONFIDENTIALITY | ISC_REQ_STREAM |
+                             ISC_RET_EXTENDED_ERROR;
+    unsigned char buf_entrada[16384];
+    size_t largo_entrada = 0;
+    unsigned char buf_salida[16384];
+    int primero = 1;
+    int listo = 0;
+    for (int vueltas = 0; vueltas < 32; ++vueltas) {
+        SecBuffer entrada[2];
+        SecBufferDesc desc_entrada;
+        SecBufferDesc* p_entrada = NULL;
+        if (largo_entrada > 0) {
+            entrada[0].BufferType = SECBUFFER_TOKEN;
+            entrada[0].pvBuffer = buf_entrada;
+            entrada[0].cbBuffer = (unsigned long)largo_entrada;
+            entrada[1].BufferType = SECBUFFER_EMPTY;
+            entrada[1].pvBuffer = NULL;
+            entrada[1].cbBuffer = 0;
+            desc_entrada.ulVersion = SECBUFFER_VERSION;
+            desc_entrada.cBuffers = 2;
+            desc_entrada.pBuffers = entrada;
+            p_entrada = &desc_entrada;
+        }
+        SecBuffer salida;
+        salida.BufferType = SECBUFFER_TOKEN;
+        salida.pvBuffer = buf_salida;
+        salida.cbBuffer = (unsigned long)sizeof(buf_salida);
+        SecBufferDesc desc_salida;
+        desc_salida.ulVersion = SECBUFFER_VERSION;
+        desc_salida.cBuffers = 1;
+        desc_salida.pBuffers = &salida;
+        DWORD atributos = 0;
+        const SECURITY_STATUS estado =
+            InitializeSecurityContextA(&t->credenciales, primero ? NULL : &t->contexto,
+                                       (SEC_CHAR*)host, peticiones, 0, 0, p_entrada, 0,
+                                       primero ? &t->contexto : NULL, &desc_salida, &atributos,
+                                       NULL);
+        primero = 0;
+        if (estado == SEC_E_INCOMPLETE_MESSAGE) {
+            if (largo_entrada >= sizeof(buf_entrada)) {
+                nooki_ht_tls_cerrar(t);
+                return NULL;
+            }
+            const int leido = (int)recv(s, (char*)buf_entrada + largo_entrada,
+                                        (int)(sizeof(buf_entrada) - largo_entrada), 0);
+            if (leido <= 0) {
+                nooki_ht_tls_cerrar(t);
+                return NULL;
+            }
+            largo_entrada = largo_entrada + (size_t)leido;
+            continue;
+        }
+        if (estado != SEC_E_OK && estado != SEC_I_CONTINUE_NEEDED &&
+            estado != SEC_I_INCOMPLETE_CREDENTIALS) {
+            nooki_ht_tls_cerrar(t);
+            return NULL;
+        }
+        t->hay_contexto = 1;
+        if (salida.cbBuffer > 0 &&
+            !nooki_ht_tls_enviar_socket(s, (const char*)buf_salida, salida.cbBuffer)) {
+            nooki_ht_tls_cerrar(t);
+            return NULL;
+        }
+        size_t extra = 0;
+        if (p_entrada != NULL && entrada[1].BufferType == SECBUFFER_EXTRA) {
+            extra = (size_t)entrada[1].cbBuffer;
+        }
+        if (extra > 0 && extra <= largo_entrada) {
+            memmove(buf_entrada, buf_entrada + largo_entrada - extra, extra);
+            largo_entrada = extra;
+        } else {
+            largo_entrada = 0;
+        }
+        if (estado == SEC_E_OK) {
+            listo = 1;
+            break;
+        }
+        if (largo_entrada == 0) {
+            const int leido = (int)recv(s, (char*)buf_entrada, (int)sizeof(buf_entrada), 0);
+            if (leido <= 0) {
+                nooki_ht_tls_cerrar(t);
+                return NULL;
+            }
+            largo_entrada = (size_t)leido;
+        }
+    }
+    if (!listo || !t->hay_contexto) {
+        nooki_ht_tls_cerrar(t);
+        return NULL;
+    }
+    if (QueryContextAttributesA(&t->contexto, SECPKG_ATTR_STREAM_SIZES, &t->tamanos) != SEC_E_OK) {
+        nooki_ht_tls_cerrar(t);
+        return NULL;
+    }
+    if (largo_entrada > 0 && !nooki_ht_tls_guardar_cifrado(t, buf_entrada, largo_entrada)) {
+        nooki_ht_tls_cerrar(t);
+        return NULL;
+    }
+    return t;
+}
+)NOOKI"
+        R"NOOKI(static int nooki_ht_tls_enviar(nooki_ht_tls* t, const char* datos, size_t largo) {
+    if (t == NULL || !t->hay_contexto) {
+        return -1;
+    }
+    size_t hecho = 0;
+    const size_t maximo = t->tamanos.cbMaximumMessage;
+    while (hecho < largo) {
+        const size_t trozo = (largo - hecho) < maximo ? (largo - hecho) : maximo;
+        const size_t total = (size_t)t->tamanos.cbHeader + trozo + (size_t)t->tamanos.cbTrailer;
+        unsigned char* bloque = (unsigned char*)malloc(total);
+        if (bloque == NULL) {
+            return -1;
+        }
+        memcpy(bloque + t->tamanos.cbHeader, datos + hecho, trozo);
+        SecBuffer partes[3];
+        partes[0].BufferType = SECBUFFER_STREAM_HEADER;
+        partes[0].pvBuffer = bloque;
+        partes[0].cbBuffer = t->tamanos.cbHeader;
+        partes[1].BufferType = SECBUFFER_DATA;
+        partes[1].pvBuffer = bloque + t->tamanos.cbHeader;
+        partes[1].cbBuffer = (unsigned long)trozo;
+        partes[2].BufferType = SECBUFFER_STREAM_TRAILER;
+        partes[2].pvBuffer = bloque + t->tamanos.cbHeader + trozo;
+        partes[2].cbBuffer = t->tamanos.cbTrailer;
+        SecBufferDesc desc;
+        desc.ulVersion = SECBUFFER_VERSION;
+        desc.cBuffers = 3;
+        desc.pBuffers = partes;
+        if (EncryptMessage(&t->contexto, 0, &desc, 0) != SEC_E_OK) {
+            free(bloque);
+            return -1;
+        }
+        const int bien =
+            nooki_ht_tls_enviar_socket(t->s, (const char*)partes[0].pvBuffer, partes[0].cbBuffer) &&
+            nooki_ht_tls_enviar_socket(t->s, (const char*)partes[1].pvBuffer, partes[1].cbBuffer) &&
+            nooki_ht_tls_enviar_socket(t->s, (const char*)partes[2].pvBuffer, partes[2].cbBuffer);
+        free(bloque);
+        if (!bien) {
+            return -1;
+        }
+        hecho = hecho + trozo;
+    }
+    return (int)hecho;
+}
+
+static int nooki_ht_tls_recibir(nooki_ht_tls* t, char* datos, size_t largo) {
+    if (t == NULL || !t->hay_contexto) {
+        return -1;
+    }
+    for (int vueltas = 0; vueltas < 128; ++vueltas) {
+        if (t->largo_claro > t->leido_claro) {
+            size_t pendiente = t->largo_claro - t->leido_claro;
+            if (pendiente > largo) {
+                pendiente = largo;
+            }
+            memcpy(datos, t->claro + t->leido_claro, pendiente);
+            t->leido_claro = t->leido_claro + pendiente;
+            if (t->leido_claro >= t->largo_claro) {
+                t->largo_claro = 0;
+                t->leido_claro = 0;
+            }
+            return (int)pendiente;
+        }
+        if (t->largo_cifrado > 0) {
+            SecBuffer partes[4];
+            partes[0].BufferType = SECBUFFER_DATA;
+            partes[0].pvBuffer = t->cifrado;
+            partes[0].cbBuffer = (unsigned long)t->largo_cifrado;
+            for (int i = 1; i < 4; ++i) {
+                partes[i].BufferType = SECBUFFER_EMPTY;
+                partes[i].pvBuffer = NULL;
+                partes[i].cbBuffer = 0;
+            }
+            SecBufferDesc desc;
+            desc.ulVersion = SECBUFFER_VERSION;
+            desc.cBuffers = 4;
+            desc.pBuffers = partes;
+            const SECURITY_STATUS estado = DecryptMessage(&t->contexto, &desc, 0, NULL);
+            if (estado == SEC_E_OK) {
+                unsigned char* claro = NULL;
+                size_t largo_claro = 0;
+                unsigned char* sobra = NULL;
+                size_t extra = 0;
+                for (int i = 0; i < 4; ++i) {
+                    if (partes[i].BufferType == SECBUFFER_DATA) {
+                        claro = (unsigned char*)partes[i].pvBuffer;
+                        largo_claro = (size_t)partes[i].cbBuffer;
+                    } else if (partes[i].BufferType == SECBUFFER_EXTRA) {
+                        sobra = (unsigned char*)partes[i].pvBuffer;
+                        extra = (size_t)partes[i].cbBuffer;
+                    }
+                }
+                free(t->claro);
+                t->claro = NULL;
+                t->largo_claro = 0;
+                t->leido_claro = 0;
+                if (largo_claro > 0) {
+                    t->claro = (unsigned char*)malloc(largo_claro);
+                    if (t->claro == NULL) {
+                        return -1;
+                    }
+                    memcpy(t->claro, claro, largo_claro);
+                    t->largo_claro = largo_claro;
+                }
+                if (extra > 0 && sobra != NULL) {
+                    memmove(t->cifrado, sobra, extra);
+                }
+                t->largo_cifrado = extra;
+                continue;
+            }
+            if (estado == SEC_E_INCOMPLETE_MESSAGE) {
+                /* Falta parte del registro: se lee m?s abajo. */
+            } else if (estado == SEC_I_CONTEXT_EXPIRED) {
+                return 0;
+            } else {
+                return -1;
+            }
+        }
+        unsigned char parte[4096];
+        const int leido = (int)recv(t->s, (char*)parte, sizeof(parte), 0);
+        if (leido <= 0) {
+            return 0;
+        }
+        if (!nooki_ht_tls_guardar_cifrado(t, parte, (size_t)leido)) {
+            return -1;
+        }
+    }
+    return -1;
+}
+
+static void nooki_ht_tls_cerrar(nooki_ht_tls* t) {
+    if (t == NULL) {
+        return;
+    }
+    if (t->hay_contexto) {
+        DeleteSecurityContext(&t->contexto);
+    }
+    if (t->hay_credenciales) {
+        FreeCredentialsHandle(&t->credenciales);
+    }
+    free(t->cifrado);
+    free(t->claro);
+    free(t);
+}
+#endif
 )NOOKI";
     return fuente;
 }

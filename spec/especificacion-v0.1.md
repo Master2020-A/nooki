@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.25
+# Especificación del lenguaje NOOKI v1.26
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41) y la v1.25 (§42) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42) y la v1.26 (§43) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2110,7 +2110,8 @@ coincide (r) {
 | `Fallo(motivo)` | variante cuando no se pudo completar la petición |
 
 - El cuerpo es un `texto`; las cabeceras son el bloque crudo (cada línea con `\r\n`).
-- Una URL es `http://host[:puerto]/ruta`; el puerto es 80 por defecto.
+- Una URL es `http://` o `https://` con `host[:puerto]/ruta`; el puerto es 80 o 443 por defecto.
+- Con `https://` se valida el certificado del servidor y el nombre del host (§43).
 - La conexión se cierra tras la respuesta (`Connection: close`).
 
 ### 25.3 Servidor
@@ -2127,7 +2128,7 @@ coincide (r) {
 
 - Solo se atiende a través de **loopback** (`127.0.0.1`).
 - Una petición por conexión; `responder` cierra la conexión.
-- No hay TLS ni `Transfer-Encoding: chunked`.
+- No hay TLS en el servidor (el cliente sí lo habla, §43) ni `Transfer-Encoding: chunked`.
 
 ### 25.4 Variantes con varios campos
 
@@ -2366,7 +2367,6 @@ como pendiente y ya se implementa:
 | Hueco | Estado |
 |---|---|
 | Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
-| TLS en `http` | solo `http://` |
 | Volver a macOS | no se valida; está aparcado |
 | Reasignar una variable de clase dueña de un objeto (`p = nuevo X`) | no libera el objeto anterior (fuga); mover con `variable q = p` sí es limpio |
 
@@ -2396,6 +2396,7 @@ http.cerrar_sesion(sesion)
 - Si el servidor cerró la conexión (respuesta con `Connection: close` o cierre inesperado), la siguiente
   petición la vuelve a abrir. Se reintenta una vez.
 - `http.cerrar_sesion(sesion) -> vacio`: cierra y suelta la conexión.
+- `http.conectar_seguro(host, puerto) -> entero` es igual con TLS (§43).
 
 ### 35.3 Caducidad y cupo del servidor
 
@@ -2563,3 +2564,26 @@ variable c: figuras.color = figuras.color.rojo
 - Los nombres de C de un tipo o una enumeración de módulo llevan el módulo por delante
   (`nooki_modulo_color`, `NOOKI_MODULO_COLOR_ROJO`), así que dos módulos pueden tener tipos y variantes
   homónimos.
+
+## 43. Ampliación de la v1.26 — NORMATIVO
+
+### 43.1 HTTPS en el cliente
+
+```nooki
+variable url = "https://example.com/estado" + ""
+variable r = http.traer(&url)
+variable sesion = http.conectar_seguro(&host, 443)
+```
+
+- `http.pedir` y `http.traer` aceptan `https://host[:puerto]/ruta`; el puerto por defecto es 443.
+- El certificado del servidor se valida contra el almacén del sistema y el nombre del host tiene que
+  coincidir. Si no, la petición devuelve `Fallo` (no se manda la petición).
+- `http.conectar_seguro(host, puerto) -> entero` es como `http.conectar` pero con TLS; `pedir_en` y
+  `cerrar_sesion` valen igual.
+- Solo el **cliente** habla TLS: `escuchar` y `atender` siguen siendo HTTP (loopback).
+- Se usa la librería TLS del sistema: OpenSSL en Unix (`libssl`/`libcrypto`) y SChannel en Windows. El
+  programa generado se enlaza con esas bibliotecas cuando usa `http` (`-lssl -lcrypto` /
+  `-lsecur32`); el C que imprime `--emitir-c` necesita las mismas.
+- En Unix los certificados de confianza son los de OpenSSL: `SSL_CERT_FILE` y `SSL_CERT_DIR` deciden
+  dónde se buscan.
+- Se habla TLS 1.2 o superior.
