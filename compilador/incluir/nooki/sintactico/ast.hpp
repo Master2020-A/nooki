@@ -173,6 +173,9 @@ struct Funcion {
     /// `externo funcion`: declara una función de C, sin cuerpo.
     bool es_externa = false;
 
+    /// Biblioteca de C que pide `externo "lib" funcion`; vacío (o "C") = la de C.
+    std::string_view biblioteca;
+
     /// `publico estatico funcion`: un método de clase, sin `este`.
     bool es_estatica = false;
 
@@ -229,6 +232,9 @@ struct DefinicionTipo {
     /// Módulo al que pertenece (vacío = archivo principal).
     std::string_view modulo;
     bool es_clase = false;
+    /// `externo estructura`: declara la forma de un `struct` de C. Conserva el
+    /// nombre de C y sus campos solo pueden ser escalares.
+    bool es_externa = false;
     /// Visibilidad para otros módulos.
     bool publico = false;
     /// Clase base (`clase cuadrado hereda figura`), vacío si no hereda.

@@ -1,0 +1,6 @@
+// El nombre de la biblioteca no puede llevar barras.
+externo "m/x" funcion f(x: entero) -> entero
+
+funcion principal() -> entero {
+    retornar 0
+}

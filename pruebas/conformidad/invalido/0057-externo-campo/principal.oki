@@ -1,0 +1,8 @@
+// Una estructura de C solo lleva campos escalares.
+externo estructura mala {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    retornar 0
+}

@@ -2789,6 +2789,18 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         return Resultado{1, {}, {}};
     }
 
+    // Bibliotecas de C que piden las declaraciones `externo "lib" funcion`.
+    std::vector<std::string> bibliotecas_externas;
+    for (const sintactico::Funcion& funcion : programa.funciones) {
+        if (funcion.es_externa && !funcion.biblioteca.empty() && funcion.biblioteca != "C") {
+            bibliotecas_externas.emplace_back(funcion.biblioteca);
+        }
+    }
+    std::sort(bibliotecas_externas.begin(), bibliotecas_externas.end());
+    bibliotecas_externas.erase(
+        std::unique(bibliotecas_externas.begin(), bibliotecas_externas.end()),
+        bibliotecas_externas.end());
+
     // `verificar` se detiene aquí: ya se cargaron los módulos y se comprobó todo,
     // pero no hace falta generar C ni llamar al compilador.
     if (opciones.solo_verificar) {
@@ -3030,6 +3042,9 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         // TLS de cliente: OpenSSL del sistema.
         comando += " -lssl -lcrypto";
 #endif
+    }
+    for (const std::string& biblioteca : bibliotecas_externas) {
+        comando += " -l" + biblioteca;
     }
     if (hace_falta_ui) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(ui_nativo.make_preferred()));

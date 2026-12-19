@@ -38,8 +38,10 @@ using nooki::diagnostico::GestorFuentes;
 
 #ifdef _WIN32
 constexpr const char* EXTENSION_BINARIO = ".exe";
+constexpr const char* ENTRADA_NULA = "NUL";
 #else
 constexpr const char* EXTENSION_BINARIO = "";
+constexpr const char* ENTRADA_NULA = "/dev/null";
 #endif
 
 struct Caso {
@@ -134,7 +136,10 @@ std::vector<Caso> descubrir(const fs::path& raiz) {
 /// Ejecuta un binario y devuelve su salida estándar.
 std::string ejecutar_binario(const fs::path& binario) {
     const fs::path captura = fs::temp_directory_path() / "nooki_conformidad_salida.txt";
-    nooki::ejecutar_comando("\"" + binario.string() + "\" > \"" + captura.string() + "\" 2>&1");
+    // Sin entrada estándar: un caso que lee de ella debe ver el final del archivo
+    // (si no, se quedaría esperando cuando la terminal deja la entrada abierta).
+    nooki::ejecutar_comando("\"" + binario.string() + "\" < " + ENTRADA_NULA + " > \"" +
+                            captura.string() + "\" 2>&1");
 
     const std::string salida = leer(captura);
     std::error_code ignorado;

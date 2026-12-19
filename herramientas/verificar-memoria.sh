@@ -76,7 +76,7 @@ for fuente in "$@"; do
         continue
     fi
 
-    if ! gcc -fsanitize=address,undefined -g -O0 -o "$temporal/$nombre" "$temporal/$nombre.c" -lX11 -lpthread -lssl -lcrypto 2> "$temporal/$nombre-gcc.err"; then
+    if ! gcc -fsanitize=address,undefined -g -O0 -o "$temporal/$nombre" "$temporal/$nombre.c" -lX11 -lpthread -lssl -lcrypto -lm 2> "$temporal/$nombre-gcc.err"; then
         if [ "$estricto" -eq 1 ]; then
             echo " (el C no compila, se salta)"
         else

@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-Hay **51 códigos**. El mensaje es el que imprime el compilador, con sus
+Hay **52 códigos**. El mensaje es el que imprime el compilador, con sus
 huecos entre llaves.
 
 | Código | Constante | Mensaje |
@@ -34,6 +34,7 @@ huecos entre llaves.
 | `NOK3014` | `ACCESO_A_OPCIONAL` | no se puede leer «{nombre}» de un opcional: use «?.» |
 | `NOK3015` | `PROPIEDAD_SIN_ESTABLECER` | la propiedad «{nombre}» no tiene «establecer» |
 | `NOK3016` | `TIPO_AMBIGUO` | el tipo «{nombre}» lo definen varios módulos: califíquelo |
+| `NOK3017` | `CAMPO_NO_ESCALAR` | el campo «{campo}» de «{tipo}» es «{encontrado}»: una estructura de C solo lleva escalares |
 | `NOK4001` | `TIPO_INCOMPATIBLE` | se esperaba un valor de tipo «{esperado}» pero se encontró «{encontrado}» |
 | `NOK4002` | `ARGUMENTO_INCOMPATIBLE` | el argumento «{parametro}» de «{funcion}» espera «{esperado}» y se pasa «{encontrado}» |
 | `NOK4003` | `ARIDAD_INCORRECTA` | «{funcion}» espera {esperados} argumento(s) y se han pasado {dados} |

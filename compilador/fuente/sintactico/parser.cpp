@@ -218,7 +218,9 @@ Programa Parser::analizar() {
         if (token.lexema == "publico" || token.lexema == "privado" || token.lexema == "exportar") {
             const bool publico = token.lexema != "privado";
             avanzar();
-            if (actual().lexema == "funcion") {
+            if (actual().lexema == "externo") {
+                analizar_externo(programa, publico);
+            } else if (actual().lexema == "funcion") {
                 Funcion funcion = analizar_funcion();
                 funcion.publico = publico;
                 programa.funciones.push_back(std::move(funcion));
@@ -268,14 +270,7 @@ Programa Parser::analizar() {
             continue;
         }
         if (token.es(TipoToken::PalabraClave) && token.lexema == "externo") {
-            const std::size_t inicio = indice_;
-            avanzar();
-            if (actual().lexema != "funcion") {
-                error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«funcion»");
-                continue;
-            }
-            programa.funciones.push_back(analizar_funcion(true));
-            (void)inicio;
+            analizar_externo(programa, false);
             continue;
         }
         if (token.es(TipoToken::PalabraClave) &&
@@ -359,6 +354,96 @@ Programa Parser::analizar() {
     }
 
     return programa;
+}
+
+/// `externo [ "biblioteca" ] funcion ...` o `externo [ "biblioteca" ] estructura ...`.
+void Parser::analizar_externo(Programa& programa, bool publico) {
+    avanzar();  // "externo"
+    std::string_view biblioteca;
+    if (actual().es(TipoToken::Texto)) {
+        biblioteca = sin_comillas(actual().lexema);
+        bool valida = !biblioteca.empty();
+        for (const char caracter : biblioteca) {
+            const bool puede = (caracter >= 'a' && caracter <= 'z') ||
+                               (caracter >= 'A' && caracter <= 'Z') ||
+                               (caracter >= '0' && caracter <= '9') || caracter == '_' ||
+                               caracter == '-' || caracter == '+' || caracter == '.';
+            if (!puede) {
+                valida = false;
+            }
+        }
+        if (!valida) {
+            error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "un nombre de biblioteca");
+        }
+        avanzar();
+    }
+    if (actual().lexema == "estructura") {
+        if (!biblioteca.empty()) {
+            error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO,
+                     "una función de C (la biblioteca se escribe en las funciones)");
+        }
+        DefinicionTipo definicion = analizar_estructura_externa();
+        definicion.publico = publico;
+        definicion.es_externa = true;
+        programa.tipos.push_back(std::move(definicion));
+        return;
+    }
+    if (actual().lexema == "funcion") {
+        Funcion funcion = analizar_funcion(true);
+        funcion.publico = publico;
+        funcion.biblioteca = biblioteca;
+        programa.funciones.push_back(std::move(funcion));
+        return;
+    }
+    error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«funcion» o «estructura»");
+}
+
+/// `estructura nombre { campo: tipo ... }`: la forma de un `struct` de C.
+DefinicionTipo Parser::analizar_estructura_externa() {
+    DefinicionTipo definicion;
+    definicion.span = actual().span;
+    avanzar();  // "estructura"
+    if (const Token& nombre = actual(); nombre.es(TipoToken::Identificador)) {
+        definicion.nombre = nombre.lexema;
+        avanzar();
+    } else {
+        error_en(nombre, diagnostico::codigos::TOKEN_INESPERADO, "un nombre de tipo");
+        return definicion;
+    }
+    if (!aceptar_lexema("{")) {
+        error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«{»");
+        return definicion;
+    }
+    while (!actual().es(TipoToken::FinDeArchivo) && actual().lexema != "}") {
+        Campo campo;
+        campo.span = actual().span;
+        if (actual().lexema == "publico" || actual().lexema == "privado" ||
+            actual().lexema == "protegido" || actual().lexema == "interna") {
+            campo.publico = actual().lexema == "publico";
+            avanzar();
+        }
+        if (const Token& nombre = actual(); nombre.es(TipoToken::Identificador)) {
+            campo.nombre = nombre.lexema;
+            avanzar();
+        } else {
+            error_en(nombre, diagnostico::codigos::TOKEN_INESPERADO, "un nombre de campo");
+            break;
+        }
+        if (!aceptar_lexema(":")) {
+            error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«:»");
+            break;
+        }
+        campo.tipo = analizar_tipo_texto();
+        if (campo.tipo.empty()) {
+            break;
+        }
+        definicion.campos.push_back(campo);
+        aceptar_lexema(",");
+    }
+    if (!aceptar_lexema("}")) {
+        error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "«}»");
+    }
+    return definicion;
 }
 
 DefinicionTipo Parser::analizar_definicion_tipo(bool es_clase) {

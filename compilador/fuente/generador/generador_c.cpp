@@ -279,6 +279,10 @@ std::string tipo_estructura(std::string_view nombre) {
 
 /// Nombre de C de una estructura, con el módulo por delante cuando lo tiene.
 std::string tipo_estructura(const sintactico::DefinicionTipo& definicion) {
+    if (definicion.es_externa) {
+        // Conserva el nombre de C: `externo estructura tm` es `struct tm`.
+        return "struct " + std::string(definicion.nombre);
+    }
     std::string salida = "nooki_";
     if (!definicion.modulo.empty()) {
         salida += definicion.modulo;
@@ -3827,6 +3831,19 @@ private:
 
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
             ContextoModulo contexto_modulo_14(modulo_actual_, definicion.modulo);
+            if (definicion.es_externa) {
+                // Estructura de C: se define con su nombre de C y sus campos tal cual.
+                salida_ << "struct " << definicion.nombre << " {\n";
+                for (const sintactico::Campo& campo : definicion.campos) {
+                    salida_ << "    " << tipo_declarado_c(campo.tipo) << " " << campo.nombre
+                            << ";\n";
+                }
+                salida_ << "};\n\n";
+                // Su opcional: `intervalo?`.
+                salida_ << "typedef struct {\n    int hay;\n    struct " << definicion.nombre
+                        << " valor;\n} nooki_opcional_" << definicion.nombre << ";\n\n";
+                continue;
+            }
             const std::string nombre_c = tipo_estructura(definicion);
             salida_ << "typedef struct " << nombre_c << " {\n";
 
@@ -3942,7 +3959,8 @@ private:
         // meta en un vector. Solo hay estructuras sin campos con dueño, así que
         // copiar el valor es copiar todo lo que hay que copiar.
         for (const std::string& nombre : vectores_de_estructura_) {
-            const std::string tipo = "nooki_" + nombre;
+            const std::string* elemento_c = tipo_c_buscado(nombre);
+            const std::string tipo = elemento_c != nullptr ? *elemento_c : "nooki_" + nombre;
             const std::string vec = "nooki_vector_" + nombre;
             const bool con_texto = estructuras_con_texto_.count(nombre) != 0;
 
@@ -5595,7 +5613,7 @@ private:
     // --- Funciones ---------------------------------------------------------
     /// Tipo de C de un parámetro de una función externa. Un `&texto` viaja como
     /// `const char*`, que es lo que espera una función de C.
-    static std::string tipo_externo(std::string_view escrito) {
+    std::string tipo_externo(std::string_view escrito) const {
         if (escrito == "&texto" || escrito == "texto") {
             return "const char*";
         }
@@ -5687,6 +5705,11 @@ private:
 
         if (escrito == "vacio") {
             return "void";
+        }
+        // Una estructura de C conserva su nombre: `intervalo` es `struct intervalo`.
+        if (const sintactico::DefinicionTipo* definicion = tipo_ptr_buscado(escrito);
+            definicion != nullptr && definicion->es_externa) {
+            return "struct " + std::string(definicion->nombre);
         }
         return {};
     }

@@ -3,7 +3,28 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.27.0] — 2026-12-19
+
+### Sprint 272 — Estructuras de C en `externo` y biblioteca (2026-12-19)
+
+- `externo estructura N { campos }`: declara la forma de un `struct` de C. Conserva el nombre de C
+  (`struct N`) y los campos van en el mismo orden. Solo admite escalares (`entero`, `flotante`,
+  `booleano`, `caracter`); otro tipo es el nuevo `NOK3017`.
+- La estructura es un tipo de Nooki normal: construcción `N { campo: valor }`, copia por valor, préstamo
+  `&N` (`const struct N*`), y sus campos se leen y escriben. Su opcional también se genera.
+- `externo "lib" funcion ...`: el texto tras `externo` elige la biblioteca del enlazador (`-llib`); `"C"`
+  o nada es la de C. El nombre solo admite letras, cifras, `_`, `-`, `+` y `.` (otro es `NOK2002`); las
+  bibliotecas se enlazan una vez cada una. Con `--emitir-c` hay que añadir `-llib` a mano.
+- El generador resuelve una `externo estructura` como `struct N` en firmas, campos, vectores y opcionales.
+- Caso de conformidad `0175-externo-c` (con `-lm` y `sqrt`) y los inválidos `0057-externo-campo`
+  (`NOK3017`) y `0058-externo-biblioteca` (`NOK2002`).
+- El arnés de conformidad ejecuta los programas con la entrada estándar cerrada (`NUL`/`/dev/null`):
+  `0024-entrada` ya no se cuelga cuando la terminal deja abierta la entrada.
+- Documentación: spec §18.37, §34.2 y nueva §44; manual (§19); guía con `NOK3017`; referencia regenerada.
+- **Batería: 174 casos medidos en memoria, 0 bytes.**
+
 ## [1.26.0] — 2026-12-19
+
 
 ### Sprint 271 — TLS en `http` (2026-12-19)
 

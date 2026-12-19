@@ -41,6 +41,8 @@ private:
     Funcion analizar_funcion(bool externa = false);
     void analizar_parametros(Funcion& funcion);
     DefinicionTipo analizar_definicion_tipo(bool es_clase);
+    DefinicionTipo analizar_estructura_externa();
+    void analizar_externo(Programa& programa, bool publico);
     /// ¿La `{` actual inicia una construcción (`punto { x: 1 }`) y no un bloque?
     bool viene_construccion();
     ExpresionPtr analizar_construccion(std::string_view tipo);

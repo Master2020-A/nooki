@@ -1399,6 +1399,7 @@ error[NOK5001]: no se puede usar «letras»: el valor se movió antes
 | `NOK3012` | «asm!» solo se permite dentro de un bloque «inseguro { }» | envuelve el `asm!` en `inseguro` |
 | `NOK3013` | los punteros solo se usan dentro de un bloque «inseguro { }» | envuelve `reservar`, `leer_en`… en `inseguro` |
 | `NOK3016` | el tipo «{nombre}» lo definen varios módulos: califíquelo | escribe `modulo.tipo` |
+| `NOK3017` | el campo «{campo}» de «{tipo}» es «{encontrado}»: una estructura de C solo lleva escalares | usa `entero`, `flotante`, `booleano` o `caracter` |
 | `NOK4001` | se esperaba un valor de tipo «{esperado}» pero se encontró «{encontrado}» | convierte con `como` o cambia el valor |
 | `NOK4002` | el argumento «{parametro}» de «{funcion}» espera «{esperado}» y se pasa «{encontrado}» | ajusta el argumento |
 | `NOK4003` | «{funcion}» espera {esperados} argumento(s) y se han pasado {dados} | ajusta la aridad |

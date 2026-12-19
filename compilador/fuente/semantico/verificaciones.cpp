@@ -87,6 +87,24 @@ public:
         }
         revisar_sobrescrituras();
         revisar_rasgos();
+        // Las estructuras de C solo llevan escalares: sus campos tienen que
+        // coincidir con los de C, y un texto o una colección no lo harían.
+        for (const sintactico::DefinicionTipo& definicion : programa_.tipos) {
+            ContextoModulo contexto(modulo_actual_, definicion.modulo);
+            if (!definicion.es_externa) {
+                continue;
+            }
+            for (const sintactico::Campo& campo : definicion.campos) {
+                const bool escalar = campo.tipo == "entero" || campo.tipo == "flotante" ||
+                                     campo.tipo == "booleano" || campo.tipo == "caracter";
+                if (!escalar) {
+                    error(diagnostico::codigos::CAMPO_NO_ESCALAR, campo.span)
+                        .parametro("campo", std::string(campo.nombre))
+                        .parametro("tipo", std::string(definicion.nombre))
+                        .parametro("encontrado", std::string(campo.tipo));
+                }
+            }
+        }
         for (const sintactico::DefinicionTipo& definicion : programa_.tipos) {
             ContextoModulo contexto(modulo_actual_, definicion.modulo);
             const std::string_view anterior = estructura_actual_;

@@ -1,0 +1,34 @@
+// Estructuras de C en `externo` y una biblioteca elegida (-lm con «m»).
+externo "m" funcion sqrt(x: flotante) -> flotante
+
+externo estructura intervalo {
+    publico inicio: entero
+    publico fin: entero
+}
+
+// Declaración con préstamo de la estructura de C (no se llama).
+externo funcion consumir(p: &intervalo) -> entero
+
+funcion sumar(a: intervalo, b: intervalo) -> intervalo {
+    retornar intervalo { inicio: a.inicio + b.inicio, fin: a.fin + b.fin }
+}
+
+funcion largo_de(v: &intervalo) -> entero {
+    retornar v.fin - v.inicio
+}
+
+funcion principal() -> entero {
+    variable a = intervalo { inicio: 2, fin: 7 }
+    variable b: intervalo = intervalo { inicio: 3, fin: 7 }
+    imprimir(largo_de(&a))
+    imprimir(largo_de(&b))
+    variable c = sumar(a, b)
+    imprimir(largo_de(&c))
+    variable r = sqrt(16.0)
+    si (r == 4.0) {
+        imprimir("raiz bien")
+    } sino {
+        imprimir("raiz mal")
+    }
+    retornar 0
+}

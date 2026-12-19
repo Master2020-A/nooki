@@ -2114,6 +2114,8 @@ funcion principal() -> entero {
 | `texto` (vuelta) | `const char*` — Nooki copia la cadena |
 | `&texto` | `const char*` |
 | `&entero` | `long long*` |
+| `X` (de `externo estructura`) | `struct X` |
+| `&X` (de `externo estructura`) | `const struct X*` |
 | `nulo` | `NULL` |
 
 ```nooki
@@ -2125,6 +2127,53 @@ funcion principal() -> entero {
     variable ruta = getenv(&cual)
     si (ruta.largo() > 0) {
         imprimir("hay PATH")
+    }
+    retornar 0
+}
+```
+
+### Estructuras de C
+
+`externo estructura` describe un `struct` de C para usarlo desde Nooki: el nombre de C es el mismo
+(`intervalo` es `struct intervalo`) y los campos van en el mismo orden. Solo pueden ser escalares
+(`entero`, `flotante`, `booleano`, `caracter`); otro tipo es el error `NOK3017`.
+
+```nooki
+externo estructura intervalo {
+    publico inicio: entero
+    publico fin: entero
+}
+
+externo funcion consumir(p: &intervalo) -> entero
+
+funcion tamano_de(v: &intervalo) -> entero {
+    retornar v.fin - v.inicio
+}
+
+funcion principal() -> entero {
+    variable i = intervalo { inicio: 2, fin: 7 }
+    imprimir(tamano_de(&i))
+    retornar 0
+}
+```
+
+La estructura es un tipo normal de Nooki: se construye con `intervalo { inicio: 2, fin: 7 }`, se copia
+por valor y se presta con `&`. El compilador no puede comprobar que el layout coincida con el de la
+biblioteca: si no coincide, el resultado es indefinido. Un préstamo `&intervalo` viaja como
+`const struct intervalo*`.
+
+### Elegir biblioteca
+
+El texto que va tras `externo` es la biblioteca del enlazador: `externo "m"` pide `-lm`. `"C"` es la
+biblioteca de C, que ya está enlazada. El nombre solo lleva letras, cifras, `_`, `-`, `+` y `.`.
+
+```nooki
+externo "m" funcion sqrt(x: flotante) -> flotante
+
+funcion principal() -> entero {
+    variable r = sqrt(16.0)
+    si (r == 4.0) {
+        imprimir("la raiz de 16 es 4")
     }
     retornar 0
 }

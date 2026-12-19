@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.26
+# Especificación del lenguaje NOOKI v1.27
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42) y la v1.26 (§43) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43) y la v1.27 (§44) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -1322,8 +1322,9 @@ externo funcion time(zona: &entero) -> entero
 - La firma declarada debe coincidir con la de C. Si no, el compilador de C informa del conflicto al
   compilar el código generado.
 - Se pueden declarar funciones que devuelvan `texto`: en C son `const char*` y el compilador los copia a
-  un texto con dueño. Todavía no se declaran estructuras de C, y no se elige biblioteca: se enlaza contra
-  la de C del sistema.
+  un texto con dueño.
+- Las estructuras de C se declaran con `externo estructura` (§44.1) y la biblioteca con `externo "lib"`
+  (§44.2).
 
 
 ### 18.38 `inseguro` y `asm!`
@@ -2366,7 +2367,6 @@ como pendiente y ya se implementa:
 
 | Hueco | Estado |
 |---|---|
-| Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
 | Volver a macOS | no se valida; está aparcado |
 | Reasignar una variable de clase dueña de un objeto (`p = nuevo X`) | no libera el objeto anterior (fuga); mover con `variable q = p` sí es limpio |
 
@@ -2587,3 +2587,40 @@ variable sesion = http.conectar_seguro(&host, 443)
 - En Unix los certificados de confianza son los de OpenSSL: `SSL_CERT_FILE` y `SSL_CERT_DIR` deciden
   dónde se buscan.
 - Se habla TLS 1.2 o superior.
+
+## 44. Ampliación de la v1.27 — NORMATIVO
+
+### 44.1 Estructuras de C en `externo`
+
+```nooki
+externo estructura intervalo {
+    publico inicio: entero
+    publico fin: entero
+}
+
+externo funcion consumir(p: &intervalo) -> entero
+```
+
+- `externo estructura N { campos }` declara la forma de un `struct` de C: conserva el nombre de C (`N` es
+  `struct N`) y los campos van en el mismo orden que en C.
+- Los campos solo pueden ser escalares: `entero` (`long long`), `flotante` (`double`), `booleano` (`int`)
+  o `caracter` (`char`). Otro tipo es `NOK3017`.
+- La estructura es un tipo normal de Nooki: se construye con `N { campo: valor }`, se copia por valor y
+  se presta con `&`. En las firmas `externo` viaja como `struct N`; un préstamo `&N` como
+  `const struct N*`.
+- Los campos llevan `publico`; sin eso son privados.
+- El compilador no comprueba que el layout coincida con el de la biblioteca: si no coincide, el
+  comportamiento es indefinido.
+
+### 44.2 Elegir biblioteca
+
+```nooki
+externo "m" funcion sqrt(x: flotante) -> flotante
+```
+
+- `externo "lib" funcion ...` añade `-llib` al enlace del programa. `"C"` (o nada) es la biblioteca de C,
+  que ya está enlazada.
+- El nombre de la biblioteca solo puede llevar letras, cifras, `_`, `-`, `+` y `.`; otro es `NOK2002`.
+- Varias declaraciones pueden pedir bibliotecas distintas: cada una se enlaza una vez.
+- Con `--emitir-c` hay que añadir `-llib` a mano al compilar el C.
+- La biblioteca vale para las funciones; escribir `externo "lib" estructura` es `NOK2002`.

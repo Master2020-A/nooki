@@ -17,7 +17,7 @@ struct EntradaMensaje {
 
 // Los mensajes viven aquí y en ningún otro sitio: cambiar una redacción es cambiar
 // una línea, y traducir es rellenar la tercera columna.
-constexpr std::array<EntradaMensaje, 51> MENSAJES{{
+constexpr std::array<EntradaMensaje, 52> MENSAJES{{
     {codigos::ARCHIVO_NO_ENCONTRADO, "no se pudo leer el archivo «{archivo}»",
      "cannot read file “{archivo}”"},
 
@@ -106,6 +106,10 @@ constexpr std::array<EntradaMensaje, 51> MENSAJES{{
 
     {codigos::TIPO_AMBIGUO, "el tipo «{nombre}» lo definen varios módulos: califíquelo",
      "the type “{nombre}” is defined by several modules: qualify it"},
+
+    {codigos::CAMPO_NO_ESCALAR,
+     "el campo «{campo}» de «{tipo}» es «{encontrado}»: una estructura de C solo lleva escalares",
+     "field “{campo}” of “{tipo}” is “{encontrado}”: a C struct only carries scalars"},
 
     {codigos::METODO_DE_RASGO_FALTANTE,
      "a «{tipo}» le falta «{metodo}», que exige el rasgo «{rasgo}»",
