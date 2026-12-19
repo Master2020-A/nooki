@@ -1,0 +1,11 @@
+// Prestar una variable que ya guarda un préstamo: sería un préstamo de un préstamo.
+clase persona {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { nombre: "Ana" + "" }
+    variable d: &persona = &p
+    variable e: &persona = &d
+    retornar 0
+}

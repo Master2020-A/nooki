@@ -1,0 +1,12 @@
+// Mover el dueño después de pasar el préstamo a otra variable.
+clase persona {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { nombre: "Ana" + "" }
+    variable d: &persona = &p
+    variable e = d
+    p = nuevo persona { nombre: "Eva" + "" }
+    retornar 0
+}

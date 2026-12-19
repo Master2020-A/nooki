@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-Hay **49 códigos**. El mensaje es el que imprime el compilador, con sus
+Hay **50 códigos**. El mensaje es el que imprime el compilador, con sus
 huecos entre llaves.
 
 | Código | Constante | Mensaje |
@@ -40,7 +40,7 @@ huecos entre llaves.
 | `NOK4005` | `CONDICION_NO_BOOLEANA` | la condición debe ser de tipo «booleano» y es «{tipo}» |
 | `NOK4006` | `COINCIDE_NO_EXHAUSTIVO` | el «coincide» no cubre todos los casos: añada un caso «_» |
 | `NOK4007` | `DEREFERENCIA_INVALIDA` | «*» solo se puede aplicar a una «Caja» |
-| `NOK4008` | `PRESTAMO_INVALIDO` | solo se puede prestar una variable que sea una «Caja» |
+| `NOK4008` | `PRESTAMO_INVALIDO` | no se puede prestar eso: solo una variable que no sea ya un préstamo |
 | `NOK4009` | `ESCRITURA_EN_PRESTAMO_INMUTABLE` | no se puede escribir a través de un préstamo inmutable: use «&mutable» |
 | `NOK4010` | `FIRMA_INCOMPATIBLE` | «{metodo}» no coincide con la firma de «{base}.{metodo}» |
 | `NOK4011` | `PROPAGACION_SIN_RESULTADO` | «?» solo se usa en una función que devuelve «Resultado» |
@@ -51,6 +51,7 @@ huecos entre llaves.
 | `NOK5006` | `PRESTAMO_QUE_ESCAPA` | no se puede devolver un préstamo a «{nombre}»: es local y muere al salir de la función |
 | `NOK5007` | `MOVER_CON_PRESTAMO` | no se puede mover ni reasignar «{nombre}»: «{prestamo}» lo está prestando |
 | `NOK5003` | `PRESTAMO_EXCLUSIVO` | «{nombre}» no puede prestarse mutable y compartido a la vez en la misma llamada |
+| `NOK5009` | `PRESTAMO_REASIGNADO` | «{variable}» guarda un préstamo y no se puede reasignar |
 | `NOK6001` | `SIN_COMPILADOR_C` | no se encontró un compilador de C; instale gcc, clang o MSVC, o indique uno con  |
 | `NOK6002` | `FALLO_COMPILADOR_C` | el compilador de C «{compilador}» terminó con el código {codigo} |
 | `NOK6003` | `BACKEND_NO_SOPORTA` | el backend todavía no sabe traducir {construccion} |

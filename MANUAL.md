@@ -2037,6 +2037,23 @@ funcion cambiar(frase: &texto) -> vacio {
 }
 ```
 
+Un préstamo también se puede **guardar en una variable** (`variable d: &persona = &p`). Dura lo que esa
+variable, y mientras viva el dueño no se puede mover ni reasignar. El préstamo se puede pasar a otra variable
+(`variable e = d`), pero no se reasigna (`d = &q` es `NOK5009`); devolverlo es `NOK5006` y prestarlo otra vez
+(`&d`) es `NOK4008`.
+
+```nooki
+clase persona { publico nombre: texto }
+
+funcion principal() -> entero {
+    variable p = nuevo persona { nombre: "Ana" + "" }
+    variable d: &persona = &p
+    imprimir(d.nombre)      // Ana
+    // Mientras d viva, p no se puede mover: sería NOK5007.
+    retornar 0
+}
+```
+
 ### Las reglas, en una tabla
 
 | Regla | Qué evita | Código si se rompe |
@@ -2048,6 +2065,7 @@ funcion cambiar(frase: &texto) -> vacio {
 | No se guarda un préstamo | préstamos que sobreviven al dueño | `NOK5002` |
 | No escapa un préstamo local | devolver algo que muere | `NOK5006` |
 | Un préstamo mutable, solo | escrituras simultáneas | `NOK5003` |
+| Un préstamo guardado no se reasigna | dueños que cambian sin avisar | `NOK5009` |
 
 **Cuando el compilador no puede garantizar algo, lo rechaza.** No hay casos «ya veremos en ejecución».
 

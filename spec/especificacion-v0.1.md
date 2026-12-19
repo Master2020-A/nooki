@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.23
+# Especificación del lenguaje NOOKI v1.24
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39) y la v1.23 (§40) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40) y la v1.24 (§41) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -725,7 +725,7 @@ funcion leer(p: &Caja<entero>) -> entero {
 | `NOK4005` | Condición no booleana |
 | `NOK4006` | `coincide` sin comodín |
 | `NOK4007` | Desreferencia inválida |
-| `NOK4008` | Préstamo de algo que no es una `Caja` |
+| `NOK4008` | No se puede prestar eso (una expresión o un préstamo) |
 | `NOK4009` | Escritura a través de un préstamo inmutable |
 | `NOK5001` | Uso después de mover |
 | `NOK5002` | Préstamo guardado en una variable |
@@ -1204,7 +1204,7 @@ funcion malo() -> &texto {
 - **Sí se puede devolver un préstamo recibido como parámetro**: el valor vive en quien llamó.
 - Los préstamos pasados como **argumento** no escapan: solo duran la llamada.
 - Esto cubre el caso en que una referencia quedaría colgando al volver. La duración de un préstamo
-  entre variables del mismo ámbito todavía no se verifica.
+  guardado en una variable se verifica por ámbitos (§18.30).
 
 
 ### 18.30 Duración del préstamo
@@ -1220,6 +1220,12 @@ p = nuevo persona { nombre: "Eva" }   // error NOK5007
   doble.
 - La duración de un préstamo entre sentencias del mismo ámbito **ya se verifica**: `variable d: &Clase = &p`
   guarda el préstamo, y mientras viva el dueño no se puede mover ni reasignar (`NOK5007`).
+- El préstamo guardado **vive lo que su variable**: al cerrarse su ámbito el dueño queda libre, y el
+  préstamo de una función no bloquea a una variable con el mismo nombre en otra.
+- El préstamo se puede pasar a otra variable (`variable e = d`): sigue siendo el mismo y el dueño sigue
+  sin poder moverse.
+- La variable que guarda un préstamo **no se reasigna** (`NOK5009`).
+- No se presta un préstamo (`&d` es `NOK4008`) ni se devuelve desde la función (`NOK5006`).
 
 
 ### 18.31 Biblioteca escrita en Nooki
@@ -2359,10 +2365,10 @@ como pendiente y ya se implementa:
 | Hueco | Estado |
 |---|---|
 | Nombres de módulo para tipos y enumeraciones | comparten un espacio global |
-| Duración de un préstamo entre variables del mismo ámbito | no se verifica |
 | Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
 | TLS en `http` | solo `http://` |
 | Volver a macOS | no se valida; está aparcado |
+| Reasignar una variable de clase dueña de un objeto (`p = nuevo X`) | no libera el objeto anterior (fuga); mover con `variable q = p` sí es limpio |
 
 Palabras reservadas sin uso todavía: `modulo`, `asincrono`, `esperar`,
 `intentar`, `atraer`, `finalmente`, `lanzar`, `macro`, `mixin`, `union`, `donde`, `es`.
@@ -2514,3 +2520,18 @@ funcion leer(x: &entero) -> entero {
   tipo y módulos (ver §18.62 para la lista exacta).
 - Con errores de sintaxis o de léxico se devuelven los tokens reconocidos hasta el error; sin tokens del
   léxico, `{ "data": [] }`.
+
+## 41. Ampliación de la v1.24 — NORMATIVO
+
+### 41.1 La duración del préstamo guardado en una variable
+
+- `variable d: &Clase = &p` (o `&Rasgo`) guarda el préstamo en `d`; dura lo que `d`: hasta el final del
+  ámbito de `d`.
+- Mientras el préstamo viva, `p` no se puede mover ni reasignar (`NOK5007`); el aviso nombra la variable que
+  guarda el préstamo.
+- El préstamo se pasa a otra variable con `variable e = d`: `e` pasa a ser la que lo guarda y `d` queda
+  movida (`NOK5001` si se usa).
+- La variable que guarda un préstamo no se reasigna (`NOK5009`); `d = &q` y `d = otro` son `NOK5009`.
+- Un préstamo no se presta (`&d` es `NOK4008`) ni se devuelve desde la función (`NOK5006`).
+- La duración es léxica: el préstamo se conserva hasta cerrar el ámbito, aunque la variable no se vuelva a
+  usar.

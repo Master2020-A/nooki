@@ -1,0 +1,23 @@
+// Un préstamo guardado dura lo que su ámbito: al cerrarse, su dueño queda libre.
+// Y el préstamo de una función no bloquea a una variable con el mismo nombre en otra.
+clase persona {
+    publico nombre: texto
+}
+
+funcion soltar() -> vacio {
+    variable p = nuevo persona { nombre: "Rosa" + "" }
+    variable d: &persona = &p
+    imprimir(d.nombre)
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { nombre: "Ana" + "" }
+    {
+        variable d: &persona = &p
+        imprimir(d.nombre)
+    }
+    variable q = p      // el préstamo terminó con su ámbito: p se puede mover
+    imprimir(q.nombre)
+    soltar()
+    retornar 0
+}

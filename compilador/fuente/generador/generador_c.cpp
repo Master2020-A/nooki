@@ -3311,6 +3311,9 @@ public:
             declarar(parametro.nombre, tipo_de_parametro_c(parametro.tipo));
             if (!parametro.tipo.empty() && parametro.tipo.front() == '&') {
                 prestamos_c_.insert(std::string(parametro.nombre));
+                if (!ambitos_.empty()) {
+                    ambitos_.back().prestamos.insert(std::string(parametro.nombre));
+                }
             }
             if (parametro.tipo.rfind("cierre(", 0) == 0) {
                 cierres_[std::string(parametro.nombre)] = firma_cierre(parametro.tipo);
@@ -4710,6 +4713,8 @@ private:
         std::map<std::string, std::string> tipos;
         // Qué liberar al salir, en orden de declaración.
         std::vector<Liberable> liberables;
+        // Variables que guardan un préstamo: no son dueñas de lo que apuntan.
+        std::set<std::string> prestamos;
     };
 
     void abrir_ambito() {
@@ -4833,6 +4838,22 @@ private:
         }
         Ambito& ambito = ambitos_.back();
         ambito.tipos[std::string(nombre)] = std::move(tipo);
+    }
+
+    /// ¿Guarda esta variable un préstamo? Entonces no es dueña de lo apuntado.
+    bool es_prestamo_clase(std::string_view nombre) const {
+        for (auto it = ambitos_.rbegin(); it != ambitos_.rend(); ++it) {
+            if (it->prestamos.count(std::string(nombre)) != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void olvidar_prestamo_clase(std::string_view nombre) {
+        for (Ambito& ambito : ambitos_) {
+            ambito.prestamos.erase(std::string(nombre));
+        }
     }
 
     void registrar_liberable(std::string_view nombre, std::string funcion,
@@ -5600,6 +5621,9 @@ private:
             declarar(parametro.nombre, tipo_de_parametro_c(parametro.tipo));
             if (!parametro.tipo.empty() && parametro.tipo.front() == '&') {
                 prestamos_c_.insert(std::string(parametro.nombre));
+                if (!ambitos_.empty()) {
+                    ambitos_.back().prestamos.insert(std::string(parametro.nombre));
+                }
             }
             if (parametro.tipo.rfind("cierre(", 0) == 0) {
                 cierres_[std::string(parametro.nombre)] = firma_cierre(parametro.tipo);
@@ -5658,6 +5682,9 @@ private:
             declarar(parametro.nombre, tipo_de_parametro_c(parametro.tipo));
             if (!parametro.tipo.empty() && parametro.tipo.front() == '&') {
                 prestamos_c_.insert(std::string(parametro.nombre));
+                if (!ambitos_.empty()) {
+                    ambitos_.back().prestamos.insert(std::string(parametro.nombre));
+                }
             }
             if (parametro.tipo.rfind("cierre(", 0) == 0) {
                 cierres_[std::string(parametro.nombre)] = firma_cierre(parametro.tipo);
@@ -5709,6 +5736,9 @@ private:
             declarar(parametro.nombre, tipo_de_parametro_c(parametro.tipo));
             if (!parametro.tipo.empty() && parametro.tipo.front() == '&') {
                 prestamos_c_.insert(std::string(parametro.nombre));
+                if (!ambitos_.empty()) {
+                    ambitos_.back().prestamos.insert(std::string(parametro.nombre));
+                }
             }
             if (parametro.tipo.rfind("cierre(", 0) == 0) {
                 cierres_[std::string(parametro.nombre)] = firma_cierre(parametro.tipo);
@@ -6161,9 +6191,17 @@ private:
         emitir_movimientos_de_llamada(*sentencia.expresion);
         emitir_movimientos_de_compuesto(*sentencia.expresion);
 
+        // `variable e = d`, con `d` un préstamo guardado (o un parámetro prestado):
+        // el préstamo pasa a `e`, que tampoco libera al dueño.
+        const bool inicializa_de_prestamo =
+            sentencia.expresion &&
+            sentencia.expresion->tipo == sintactico::TipoExpresion::Identificador &&
+            es_prestamo_clase(sentencia.expresion->lexema);
+
         // Un préstamo no es suyo: no se libera al salir del ámbito.
-        const bool referencia_de_clase =
-            !tipo.empty() && tipo.back() == '*' && sentencia.tipo_declarado.rfind("&", 0) != 0;
+        const bool referencia_de_clase = !tipo.empty() && tipo.back() == '*' &&
+                                         sentencia.tipo_declarado.rfind("&", 0) != 0 &&
+                                         !inicializa_de_prestamo;
         const bool compuesto_fresco =
             (compuestos_con_dueno_.count(tipo) != 0 || es_estructura_con_dueno(tipo)) &&
             !(sentencia.expresion->tipo == sintactico::TipoExpresion::Llamada &&
@@ -6263,6 +6301,15 @@ private:
         temporales_de_sentencia_.clear();
         liberables_de_sentencia_.clear();
 
+        // Una variable que guarda un préstamo (o que lo hereda de otra) no libera
+        // al dueño cuando muere.
+        if ((sentencia.tipo_declarado.rfind("&", 0) == 0 || inicializa_de_prestamo) &&
+            !ambitos_.empty()) {
+            if (inicializa_de_prestamo) {
+                olvidar_prestamo_clase(sentencia.expresion->lexema);
+            }
+            ambitos_.back().prestamos.insert(std::string(sentencia.nombre));
+        }
         declarar(sentencia.nombre, tipo);
     }
 

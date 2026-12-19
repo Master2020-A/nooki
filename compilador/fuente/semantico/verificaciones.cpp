@@ -158,6 +158,8 @@ private:
         std::map<std::string, std::string> vector_de_estructura;
         std::set<std::string> movidas;
         std::map<std::string, bool> prestamos;  // nombre -> ¿mutable?
+        /// Préstamo guardado en una variable: variable -> dueño prestado.
+        std::map<std::string, std::string> prestamos_guardados;
     };
 
     void registrar_prestamo(std::string_view nombre, bool mutable_) {
@@ -390,11 +392,59 @@ private:
     /// Avisa si el valor está prestado: moverlo o reasignarlo dejaría la
     /// referencia colgando.
     void comprobar_prestamo(std::string_view nombre, diagnostico::Span span) {
-        const auto prestamo = prestamos_.find(std::string(nombre));
-        if (prestamo != prestamos_.end()) {
+        const std::string variable = prestamo_guardado_de(nombre);
+        if (!variable.empty()) {
             error(diagnostico::codigos::MOVER_CON_PRESTAMO, span)
                 .parametro("nombre", std::string(nombre))
-                .parametro("prestamo", prestamo->second);
+                .parametro("prestamo", variable);
+        }
+    }
+
+    /// Anota que `variable` guarda un préstamo a `dueno`. Vive en el ámbito de
+    /// la variable: al cerrarse el ámbito el préstamo se acaba.
+    void anotar_prestamo_guardado(std::string_view variable, std::string_view dueno) {
+        if (!ambitos_.empty()) {
+            ambitos_.back().prestamos_guardados[std::string(variable)] = std::string(dueno);
+        }
+    }
+
+    /// ¿Guarda esta variable un préstamo (`variable d: &Clase = &p`)?
+    bool es_variable_de_prestamo(std::string_view variable) const {
+        for (auto it = ambitos_.rbegin(); it != ambitos_.rend(); ++it) {
+            if (it->prestamos_guardados.count(std::string(variable)) != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// La variable más interna que guarda un préstamo a `dueno`, o vacío.
+    std::string prestamo_guardado_de(std::string_view dueno) const {
+        for (auto it = ambitos_.rbegin(); it != ambitos_.rend(); ++it) {
+            for (const auto& [variable, prestado] : it->prestamos_guardados) {
+                if (prestado == dueno) {
+                    return variable;
+                }
+            }
+        }
+        return {};
+    }
+
+    /// El dueño que presta una variable que guarda un préstamo.
+    std::string dueno_de_prestamo_guardado(std::string_view variable) const {
+        for (auto it = ambitos_.rbegin(); it != ambitos_.rend(); ++it) {
+            const auto encontrado = it->prestamos_guardados.find(std::string(variable));
+            if (encontrado != it->prestamos_guardados.end()) {
+                return encontrado->second;
+            }
+        }
+        return {};
+    }
+
+    /// El préstamo ya no lo guarda esa variable (se movió a otra).
+    void olvidar_prestamo_guardado(std::string_view variable) {
+        for (Ambito& ambito : ambitos_) {
+            ambito.prestamos_guardados.erase(std::string(variable));
         }
     }
 
@@ -984,6 +1034,19 @@ private:
             if (!sentencia.expresion) {
                 return;
             }
+            // `variable e = d`, con `d` un préstamo guardado: el préstamo pasa a `e`
+            // (la única referencia al objeto sigue siendo una).
+            if (sentencia.tipo == TipoSentencia::Variable &&
+                sentencia.expresion->tipo == TipoExpresion::Identificador &&
+                (sentencia.tipo_declarado.empty() || sentencia.tipo_declarado.rfind("&", 0) == 0) &&
+                es_variable_de_prestamo(sentencia.expresion->lexema)) {
+                const std::string dueno = dueno_de_prestamo_guardado(sentencia.expresion->lexema);
+                marcar_movida_siempre(sentencia.expresion->lexema);
+                olvidar_prestamo_guardado(sentencia.expresion->lexema);
+                anotar_prestamo_guardado(sentencia.nombre, dueno);
+                declarar(sentencia.nombre, Tipo::Desconocido);
+                return;
+            }
             // El tipo que se escribe tiene que existir. Sin esto, `variable n:
             // natural = 1` se aceptaba y acababa siendo un `entero` en C.
             revisar_tipo_declarado(sentencia.tipo_declarado, sentencia.span);
@@ -1040,8 +1103,7 @@ private:
             if (referencia_a_rasgo && sentencia.expresion->tipo == TipoExpresion::Unaria &&
                 sentencia.expresion->izquierda &&
                 sentencia.expresion->izquierda->tipo == TipoExpresion::Identificador) {
-                prestamos_[std::string(sentencia.expresion->izquierda->lexema)] =
-                    std::string(sentencia.nombre);
+                anotar_prestamo_guardado(sentencia.nombre, sentencia.expresion->izquierda->lexema);
             }
             if (!referencia_a_rasgo && sentencia.expresion->tipo == TipoExpresion::Unaria &&
                 (sentencia.expresion->lexema == "&" || sentencia.expresion->lexema == "&mutable")) {
@@ -1354,6 +1416,16 @@ private:
         case TipoSentencia::Retornar:
             if (sentencia.expresion) {
                 revisar_escape(*sentencia.expresion, funcion);
+                // Devolver la variable que guarda el préstamo es devolver el
+                // préstamo a su dueño, que es local.
+                if (sentencia.expresion->tipo == TipoExpresion::Identificador &&
+                    es_variable_de_prestamo(sentencia.expresion->lexema)) {
+                    error(diagnostico::codigos::PRESTAMO_QUE_ESCAPA, sentencia.expresion->span)
+                        .parametro("nombre",
+                                   dueno_de_prestamo_guardado(sentencia.expresion->lexema))
+                        .ayuda("devuelva el valor por movimiento o reciba el préstamo como "
+                               "parámetro");
+                }
             }
             {
                 revisar_retorno(sentencia, funcion);
@@ -1718,6 +1790,7 @@ private:
                  expresion.izquierda->tipo == TipoExpresion::Miembro ||
                  expresion.izquierda->tipo == TipoExpresion::Indice) &&
                 !es_prestamo_declarado(std::string_view(expresion.izquierda->lexema)) &&
+                !es_variable_de_prestamo(std::string_view(expresion.izquierda->lexema)) &&
                 (expresion.izquierda->tipo != TipoExpresion::Identificador ||
                  declarada(expresion.izquierda->lexema) ||
                  !buscar_estructura(expresion.izquierda->lexema).empty() ||
@@ -1818,6 +1891,14 @@ private:
     }
 
     Tipo tipo_asignacion(const Expresion& expresion) {
+        // La variable que guarda un préstamo no se reasigna: el dueño prestado
+        // cambiaría sin avisar y la duración del préstamo quedaría en el aire.
+        if (expresion.izquierda && expresion.izquierda->tipo == TipoExpresion::Identificador &&
+            es_variable_de_prestamo(expresion.izquierda->lexema)) {
+            error(diagnostico::codigos::PRESTAMO_REASIGNADO, expresion.span)
+                .parametro("variable", std::string(expresion.izquierda->lexema));
+            return Tipo::Desconocido;
+        }
         // `g = f` con dos cierres es mover el entorno de `f` a `g`: `f` deja de
         // poder usarse, como cualquier valor con dueño.
         if (expresion.izquierda && expresion.derecha &&
@@ -2765,8 +2846,6 @@ private:
     std::set<std::string> prestamos_texto_;
     /// Parámetro prestado → tipo de lo apuntado (`&mutable entero` → `entero`).
     std::map<std::string, std::string> prestamos_tipo_;
-    /// Dueño prestado → variable que guarda el préstamo.
-    std::map<std::string, std::string> prestamos_;
     const Funcion* funcion_actual_ = nullptr;
     std::string_view estructura_actual_;
     std::vector<Ambito> ambitos_;

@@ -1,0 +1,14 @@
+// Devolver un préstamo guardado en una variable local.
+clase persona {
+    publico nombre: texto
+}
+
+funcion malo() -> &persona {
+    variable p = nuevo persona { nombre: "Ana" + "" }
+    variable d: &persona = &p
+    retornar d
+}
+
+funcion principal() -> entero {
+    retornar 0
+}

@@ -3,7 +3,31 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.24.0] — 2026-12-18
+
+### Sprint 269 — La duración del préstamo guardado en una variable (2026-12-18)
+
+- El préstamo guardado en una variable (`variable d: &Clase = &p`) **vive lo que su ámbito**: el registro se
+  guarda en el ámbito de la variable, así que al cerrarse su dueño queda libre. Antes se quedaba para el
+  resto de la función y hasta bloqueaba a una variable con el mismo nombre en otra función.
+- El préstamo se puede **pasar a otra variable** (`variable e = d`): `e` pasa a guardarlo y `d` queda movida.
+  Antes esto generaba C que liberaba `e` y `p` (doble `free`).
+- Una variable que guarda un préstamo **no se reasigna**: `d = &q` era C inválido y `d = nuevo X` se aceptaba
+  en silencio. Ahora es `NOK5009` (`PRESTAMO_REASIGNADO`).
+- Devolver el préstamo guardado en una variable local es `NOK5006`; prestarlo otra vez (`&d`) es `NOK4008`.
+- **Mensaje corregido**: `NOK4008` decía «solo se puede prestar una variable que sea una «Caja»» desde que
+  los préstamos se generalizaron en la 1.20.0; ahora dice «no se puede prestar eso: solo una variable que no
+  sea ya un préstamo».
+- Casos `0170-prestamo-bloque`, `0171-prestamo-movido` (válidos) y `0051`–`0054` (inválidos).
+- Documentación: spec §18.29, §18.30, tabla de códigos de §18.5, §34.2 (la fila de la duración desaparece) y
+  guías; LEEME con los recuentos al día (19 suites, 235 casos de conformidad, 50 diagnósticos, 47 con caso);
+  DECISIONES A-12.
+- Al hacer el caso salió un **hueco previo** que queda anotado en §34.2: reasignar una variable de clase dueña
+  de un objeto (`p = nuevo X`) no libera el objeto anterior; el caso usa el movimiento limpio (`variable q = p`).
+- **Batería: 170 casos medidos en memoria, 0 bytes.**
+
 ## [1.23.0] — 2026-12-18
+
 
 ### Sprint 268 — Resaltado semántico en el LSP (2026-12-18)
 

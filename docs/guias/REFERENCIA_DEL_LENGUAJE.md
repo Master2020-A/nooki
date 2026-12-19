@@ -1405,7 +1405,7 @@ error[NOK5001]: no se puede usar «letras»: el valor se movió antes
 | `NOK4005` | la condición debe ser de tipo «booleano» y es «{tipo}» | compara: `si (n != 0)` |
 | `NOK4006` | el «coincide» no cubre todos los casos: añada un caso «_» | añade la variante que falta o `caso _` |
 | `NOK4007` | «*» solo se puede aplicar a una «Caja» | usa `*` solo con `Caja<entero>` |
-| `NOK4008` | solo se puede prestar una variable que sea una «Caja» | presta una variable prestable; no prestes una expresión |
+| `NOK4008` | no se puede prestar eso: solo una variable que no sea ya un préstamo | presta una variable; no prestes una expresión ni un préstamo |
 | `NOK4009` | no se puede escribir a través de un préstamo inmutable: use «&mutable» | cambia el parámetro a `&mutable` |
 | `NOK4010` | «{metodo}» no coincide con la firma de «{base}.{metodo}» | copia la firma de la base |
 | `NOK4011` | «?» solo se usa en una función que devuelve «Resultado» | devuelve `resultado` o trata el error |
@@ -1416,6 +1416,7 @@ error[NOK5001]: no se puede usar «letras»: el valor se movió antes
 | `NOK5006` | no se puede devolver un préstamo a «{nombre}»: es local y muere al salir de la función | devuelve por valor |
 | `NOK5007` | no se puede mover ni reasignar «{nombre}»: «{prestamo}» lo está prestando | termina el préstamo antes |
 | `NOK5003` | «{nombre}» no puede prestarse mutable y compartido a la vez en la misma llamada | separa las llamadas |
+| `NOK5009` | «{variable}» guarda un préstamo y no se puede reasignar | declara otra variable para el préstamo |
 | `NOK6001` | no se encontró un compilador de C; instale gcc, clang o MSVC, o indique uno con la variable NOOKI_CC | instala `cc`/`gcc`/`clang` o define `NOOKI_CC` |
 | `NOK6002` | el compilador de C «{compilador}» terminó con el código {codigo} | revisa el C con `--conservar`/`--emitir-c` |
 | `NOK6003` | el backend todavía no sabe traducir {construccion} | usa una forma soportada |

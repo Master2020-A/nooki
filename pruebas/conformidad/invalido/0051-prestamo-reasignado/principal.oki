@@ -1,0 +1,12 @@
+// Reasignar una variable que guarda un préstamo.
+clase persona {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    variable p = nuevo persona { nombre: "Ana" + "" }
+    variable q = nuevo persona { nombre: "Eva" + "" }
+    variable d: &persona = &p
+    d = &q
+    retornar 0
+}

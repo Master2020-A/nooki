@@ -1400,6 +1400,7 @@ funcion principal() -> entero {
 | No se guarda un préstamo en una variable | préstamos que sobreviven al dueño | `NOK5002` |
 | No escapa un préstamo local | devolver algo que muere | `NOK5006` |
 | Un préstamo mutable, solo | escrituras simultáneas | `NOK5003` |
+| Un préstamo guardado no se reasigna | dueños que cambian sin avisar | `NOK5009` |
 | No se escribe por un préstamo inmutable | cambios inesperados | `NOK4009` |
 | No se copia un compuesto con campos con dueño | doble liberación | `NOK5004` |
 

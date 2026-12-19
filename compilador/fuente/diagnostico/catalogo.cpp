@@ -17,7 +17,7 @@ struct EntradaMensaje {
 
 // Los mensajes viven aquí y en ningún otro sitio: cambiar una redacción es cambiar
 // una línea, y traducir es rellenar la tercera columna.
-constexpr std::array<EntradaMensaje, 49> MENSAJES{{
+constexpr std::array<EntradaMensaje, 50> MENSAJES{{
     {codigos::ARCHIVO_NO_ENCONTRADO, "no se pudo leer el archivo «{archivo}»",
      "cannot read file “{archivo}”"},
 
@@ -114,8 +114,9 @@ constexpr std::array<EntradaMensaje, 49> MENSAJES{{
     {codigos::DEREFERENCIA_INVALIDA, "«*» solo se puede aplicar a una «Caja»",
      "“*” can only be applied to a “Caja”"},
 
-    {codigos::PRESTAMO_INVALIDO, "solo se puede prestar una variable que sea una «Caja»",
-     "only a variable holding a “Caja” can be borrowed"},
+    {codigos::PRESTAMO_INVALIDO,
+     "no se puede prestar eso: solo una variable que no sea ya un préstamo",
+     "that cannot be borrowed: only a variable that is not already a borrow"},
 
     {codigos::ESCRITURA_EN_PRESTAMO_INMUTABLE,
      "no se puede escribir a través de un préstamo inmutable: use «&mutable»",
@@ -145,6 +146,9 @@ constexpr std::array<EntradaMensaje, 49> MENSAJES{{
     {codigos::MOVER_CON_PRESTAMO,
      "no se puede mover ni reasignar «{nombre}»: «{prestamo}» lo está prestando",
      "cannot move or reassign “{nombre}”: “{prestamo}” is borrowing it"},
+
+    {codigos::PRESTAMO_REASIGNADO, "«{variable}» guarda un préstamo y no se puede reasignar",
+     "“{variable}” holds a borrow and cannot be reassigned"},
 
     {codigos::PRESTAMO_EXCLUSIVO,
      "«{nombre}» no puede prestarse mutable y compartido a la vez en la misma llamada",
