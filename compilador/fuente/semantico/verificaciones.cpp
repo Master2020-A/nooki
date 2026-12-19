@@ -75,12 +75,20 @@ public:
                                    std::make_pair(&enumeracion, i));
             }
         }
+        for (const sintactico::DefinicionTipo& definicion : programa_.tipos) {
+            tipos_por_nombre_[std::string(definicion.nombre)].push_back(&definicion);
+        }
+        for (const sintactico::Enumeracion& enumeracion : programa_.enumeraciones) {
+            enumeraciones_por_nombre_[std::string(enumeracion.nombre)].push_back(&enumeracion);
+        }
         for (const Funcion& funcion : programa_.funciones) {
+            ContextoModulo contexto(modulo_actual_, funcion.modulo);
             revisar_funcion(funcion);
         }
         revisar_sobrescrituras();
         revisar_rasgos();
         for (const sintactico::DefinicionTipo& definicion : programa_.tipos) {
+            ContextoModulo contexto(modulo_actual_, definicion.modulo);
             const std::string_view anterior = estructura_actual_;
             estructura_actual_ = definicion.nombre;
             // Los métodos de un tipo genérico ven los parámetros de tipo del tipo.
@@ -215,7 +223,7 @@ private:
         if (desde_nombre(tipo) != Tipo::Desconocido) {
             return true;
         }
-        if (tipo_por_nombre(tipo) != nullptr || enumeraciones_.count(std::string(tipo)) != 0) {
+        if (tipo_por_nombre(tipo) != nullptr || buscar_enumeracion(tipo) != nullptr) {
             return true;
         }
         // Un alias de tipo vale si vale su destino.
@@ -648,7 +656,7 @@ private:
         }
         // Y un nombre que es una clase, cuando se usa como receptor de un método
         // estático: `matematicas.doble(21)`.
-        if (tipos_.count(std::string(nombre_variable)) != 0) {
+        if (buscar_tipo(nombre_variable) != nullptr) {
             return Tipo::Desconocido;
         }
         // Una constante de nivel superior.
@@ -705,9 +713,185 @@ private:
         return false;
     }
 
+    /// Contexto de módulo mientras se revisa un trozo del programa.
+    struct ContextoModulo {
+        std::string_view& actual;
+        std::string_view anterior;
+        ContextoModulo(std::string_view& memoria, std::string_view nuevo)
+            : actual(memoria), anterior(memoria) {
+            actual = nuevo;
+        }
+        ~ContextoModulo() {
+            actual = anterior;
+        }
+    };
+
+    /// Nombre real de un tipo con su módulo (`alias.tipo` → `modulo.tipo`).
+    std::string nombre_real_de_modulo(std::string_view nombre) const {
+        const std::size_t punto = nombre.find('.');
+        if (punto == std::string_view::npos) {
+            return std::string(nombre);
+        }
+        return std::string(modulo_de(nombre.substr(0, punto))) + std::string(nombre.substr(punto));
+    }
+
+    /// ¿Se ve este tipo desde el módulo en curso? Los privados solo dentro del suyo.
+    static bool visible(const sintactico::DefinicionTipo& definicion, std::string_view modulo) {
+        return definicion.publico || definicion.modulo == modulo;
+    }
+    static bool visible(const sintactico::Enumeracion& enumeracion, std::string_view modulo) {
+        return enumeracion.publico || enumeracion.modulo == modulo;
+    }
+
+    /// Busca un tipo por su nombre. Con puntos es `modulo.tipo`; sin puntos
+    /// prefiere el del módulo en curso, después el del programa, y si no el del
+    /// único módulo que lo define.
+    const sintactico::DefinicionTipo* buscar_tipo(std::string_view nombre) const {
+        if (nombre.find('.') != std::string_view::npos) {
+            const auto encontrada = tipos_.find(nombre_real_de_modulo(nombre));
+            if (encontrada == tipos_.end() || !visible(*encontrada->second, modulo_actual_)) {
+                return nullptr;
+            }
+            return encontrada->second;
+        }
+        const auto candidatos = tipos_por_nombre_.find(std::string(nombre));
+        if (candidatos == tipos_por_nombre_.end()) {
+            return nullptr;
+        }
+        const sintactico::DefinicionTipo* del_modulo = nullptr;
+        const sintactico::DefinicionTipo* del_programa = nullptr;
+        const sintactico::DefinicionTipo* unico = nullptr;
+        int cuantos = 0;
+        for (const sintactico::DefinicionTipo* candidato : candidatos->second) {
+            if (!modulo_actual_.empty() && candidato->modulo == modulo_actual_) {
+                del_modulo = candidato;
+            }
+            if (candidato->modulo.empty()) {
+                del_programa = candidato;
+            }
+            if (visible(*candidato, modulo_actual_)) {
+                unico = candidato;
+                ++cuantos;
+            }
+        }
+        if (del_modulo != nullptr) {
+            return del_modulo;
+        }
+        if (del_programa != nullptr) {
+            return del_programa;
+        }
+        return cuantos == 1 ? unico : nullptr;
+    }
+
+    /// Busca una enumeración con las mismas reglas que `buscar_tipo`.
+    const sintactico::Enumeracion* buscar_enumeracion(std::string_view nombre) const {
+        if (nombre.find('.') != std::string_view::npos) {
+            const auto encontrada = enumeraciones_.find(nombre_real_de_modulo(nombre));
+            if (encontrada == enumeraciones_.end() ||
+                !visible(*encontrada->second, modulo_actual_)) {
+                return nullptr;
+            }
+            return encontrada->second;
+        }
+        const auto candidatos = enumeraciones_por_nombre_.find(std::string(nombre));
+        if (candidatos == enumeraciones_por_nombre_.end()) {
+            return nullptr;
+        }
+        const sintactico::Enumeracion* del_modulo = nullptr;
+        const sintactico::Enumeracion* del_programa = nullptr;
+        const sintactico::Enumeracion* unico = nullptr;
+        int cuantos = 0;
+        for (const sintactico::Enumeracion* candidato : candidatos->second) {
+            if (!modulo_actual_.empty() && candidato->modulo == modulo_actual_) {
+                del_modulo = candidato;
+            }
+            if (candidato->modulo.empty()) {
+                del_programa = candidato;
+            }
+            if (visible(*candidato, modulo_actual_)) {
+                unico = candidato;
+                ++cuantos;
+            }
+        }
+        if (del_modulo != nullptr) {
+            return del_modulo;
+        }
+        if (del_programa != nullptr) {
+            return del_programa;
+        }
+        return cuantos == 1 ? unico : nullptr;
+    }
+
+    /// Nombre con puntos de un acceso o un identificador (`modulo.color`).
+    static std::string nombre_con_puntos(const Expresion& expresion) {
+        if (expresion.tipo == TipoExpresion::Identificador) {
+            return std::string(expresion.lexema);
+        }
+        if ((expresion.tipo == TipoExpresion::Miembro ||
+             expresion.tipo == TipoExpresion::MiembroOpcional) &&
+            expresion.izquierda) {
+            const std::string base = nombre_con_puntos(*expresion.izquierda);
+            if (!base.empty()) {
+                return base + "." + expresion.anotacion;
+            }
+        }
+        return {};
+    }
+
+    /// Informa de por qué un nombre no vale como tipo: no existe, es privado de
+    /// otro módulo o lo definen varios.
+    void error_tipo_no_valido(std::string_view nombre, diagnostico::Span span) {
+        if (nombre.find('.') != std::string_view::npos) {
+            const std::string real = nombre_real_de_modulo(nombre);
+            const std::string modulo = real.substr(0, real.find('.'));
+            if (tipos_.count(real) != 0 || enumeraciones_.count(real) != 0) {
+                error(diagnostico::codigos::SIMBOLO_PRIVADO, span)
+                    .parametro("simbolo", std::string(nombre))
+                    .parametro("modulo", modulo);
+                return;
+            }
+            error(diagnostico::codigos::TIPO_DESCONOCIDO, span)
+                .parametro("nombre", std::string(nombre));
+            return;
+        }
+        int publicos = 0;
+        for (const auto& [clave, candidatos] : tipos_por_nombre_) {
+            if (clave != nombre) {
+                continue;
+            }
+            for (const sintactico::DefinicionTipo* candidato : candidatos) {
+                if (candidato->modulo.empty() || candidato->modulo == modulo_actual_) {
+                    continue;
+                }
+                if (candidato->publico) {
+                    ++publicos;
+                }
+            }
+        }
+        for (const auto& [clave, candidatos] : enumeraciones_por_nombre_) {
+            if (clave != nombre) {
+                continue;
+            }
+            for (const sintactico::Enumeracion* candidato : candidatos) {
+                if (candidato->modulo.empty() || candidato->modulo == modulo_actual_) {
+                    continue;
+                }
+                if (candidato->publico) {
+                    ++publicos;
+                }
+            }
+        }
+        if (publicos > 1) {
+            error(diagnostico::codigos::TIPO_AMBIGUO, span)
+                .parametro("nombre", std::string(nombre));
+            return;
+        }
+        error(diagnostico::codigos::TIPO_DESCONOCIDO, span)
+            .parametro("nombre", std::string(nombre));
+    }
+
     const sintactico::DefinicionTipo* tipo_por_nombre(std::string_view nombre) const {
-        const auto encontrada = tipos_.find(std::string(nombre));
-        return encontrada == tipos_.end() ? nullptr : encontrada->second;
+        return buscar_tipo(nombre);
     }
 
     /// Nombre del tipo de estructura de una expresión, si lo tiene.
@@ -765,8 +949,7 @@ private:
                     return &metodo;
                 }
             }
-            const auto base = tipos_.find(std::string(actual->base));
-            actual = base != tipos_.end() ? base->second : nullptr;
+            actual = buscar_tipo(actual->base);
         }
         return nullptr;
     }
@@ -790,6 +973,7 @@ private:
     /// Comprueba que un tipo cumple los rasgos que declara implementar.
     void revisar_rasgos() {
         for (const sintactico::DefinicionTipo& definicion : programa_.tipos) {
+            ContextoModulo contexto(modulo_actual_, definicion.modulo);
             for (const std::string_view nombre_rasgo : definicion.rasgos) {
                 const auto rasgo = rasgos_.find(std::string(nombre_rasgo));
                 if (rasgo == rasgos_.end()) {
@@ -824,11 +1008,12 @@ private:
 
     void revisar_sobrescrituras() {
         for (const sintactico::DefinicionTipo& definicion : programa_.tipos) {
+            ContextoModulo contexto(modulo_actual_, definicion.modulo);
             if (definicion.base.empty()) {
                 continue;
             }
-            const auto padre = tipos_.find(std::string(definicion.base));
-            if (padre == tipos_.end()) {
+            const sintactico::DefinicionTipo* padre = buscar_tipo(definicion.base);
+            if (padre == nullptr) {
                 continue;
             }
             for (const sintactico::Funcion& metodo : definicion.metodos) {
@@ -836,8 +1021,7 @@ private:
                 if (metodo.nombre == "constructor" || metodo.nombre == "destructor") {
                     continue;
                 }
-                const sintactico::Funcion* heredado =
-                    metodo_en_jerarquia(*padre->second, metodo.nombre);
+                const sintactico::Funcion* heredado = metodo_en_jerarquia(*padre, metodo.nombre);
                 if (heredado == nullptr) {
                     continue;
                 }
@@ -1006,11 +1190,11 @@ private:
         }
         // Tipos que declara el programa.
         const std::string nombre(base);
-        if (tipos_.count(nombre) != 0 || enumeraciones_.count(nombre) != 0 ||
+        if (buscar_tipo(nombre) != nullptr || buscar_enumeracion(nombre) != nullptr ||
             rasgos_.count(nombre) != 0) {
             return;
         }
-        error(diagnostico::codigos::TIPO_DESCONOCIDO, span).parametro("nombre", std::string(base));
+        error_tipo_no_valido(base, span);
     }
 
     void revisar_sentencia(const Sentencia& sentencia, const Funcion& funcion) {
@@ -1099,7 +1283,7 @@ private:
             const bool referencia_a_rasgo =
                 sentencia.tipo_declarado.rfind("&", 0) == 0 &&
                 (rasgos_.count(std::string(sentencia.tipo_declarado.substr(1))) != 0 ||
-                 tipos_.count(std::string(sentencia.tipo_declarado.substr(1))) != 0);
+                 buscar_tipo(sentencia.tipo_declarado.substr(1)) != nullptr);
             if (referencia_a_rasgo && sentencia.expresion->tipo == TipoExpresion::Unaria &&
                 sentencia.expresion->izquierda &&
                 sentencia.expresion->izquierda->tipo == TipoExpresion::Identificador) {
@@ -1140,7 +1324,7 @@ private:
                     dentro = std::string(
                         sentencia.expresion->izquierda->izquierda->tipos_aplicados.front());
                 }
-                if (!dentro.empty() && tipos_.count(dentro) != 0) {
+                if (!dentro.empty() && buscar_tipo(dentro) != nullptr) {
                     declarar_vector_de_estructura(sentencia.nombre, dentro);
                 }
             }
@@ -1160,7 +1344,7 @@ private:
                 }
             }
             if (!sentencia.tipo_declarado.empty() &&
-                tipos_.count(std::string(sentencia.tipo_declarado)) != 0) {
+                buscar_tipo(sentencia.tipo_declarado) != nullptr) {
                 declarar(sentencia.nombre, Tipo::Desconocido,
                          std::string(sentencia.tipo_declarado));
             }
@@ -1525,13 +1709,13 @@ private:
             }
 
             if (rama.patron.clase == Patron::Clase::Variante) {
-                const auto enumeracion = enumeraciones_.find(std::string(rama.patron.enumeracion));
-                if (enumeracion == enumeraciones_.end()) {
-                    error(diagnostico::codigos::TIPO_DESCONOCIDO, rama.patron.span)
-                        .parametro("nombre", std::string(rama.patron.enumeracion));
+                const sintactico::Enumeracion* enumeracion =
+                    buscar_enumeracion(rama.patron.enumeracion);
+                if (enumeracion == nullptr) {
+                    error_tipo_no_valido(rama.patron.enumeracion, rama.patron.span);
                 } else {
                     bool existe = false;
-                    for (const sintactico::Variante& variante : enumeracion->second->variantes) {
+                    for (const sintactico::Variante& variante : enumeracion->variantes) {
                         if (variante.nombre == rama.patron.valor) {
                             existe = true;
                             break;
@@ -1539,7 +1723,7 @@ private:
                     }
                     if (!existe) {
                         error(diagnostico::codigos::VARIANTE_DESCONOCIDA, rama.patron.span)
-                            .parametro("enumeracion", std::string(enumeracion->second->nombre))
+                            .parametro("enumeracion", std::string(enumeracion->nombre))
                             .parametro("variante", std::string(rama.patron.valor));
                     }
                 }
@@ -1557,17 +1741,32 @@ private:
                     continue;
                 }
                 // Dos formas de nombrar una variante: `Variante(datos)` —donde el
-                // nombre hace de enumeración— o `Enumeracion.variante`, que es la
-                // única para las variantes sin datos.
-                const auto variante = variantes_.find(std::string(rama.patron.valor));
-                if (variante == variantes_.end()) {
+                // nombre hace de enumeración— o `Enumeracion.variante` (con módulo
+                // si hace falta), que es la única para las variantes sin datos.
+                const sintactico::Enumeracion* enumeracion = nullptr;
+                if (rama.patron.enumeracion == rama.patron.valor) {
+                    const auto variante = variantes_.find(std::string(rama.patron.valor));
+                    if (variante == variantes_.end()) {
+                        continue;
+                    }
+                    enumeracion = variante->second.first;
+                } else {
+                    enumeracion = buscar_enumeracion(rama.patron.enumeracion);
+                    if (enumeracion == nullptr) {
+                        continue;
+                    }
+                }
+                bool existe = false;
+                for (const sintactico::Variante& variante : enumeracion->variantes) {
+                    if (variante.nombre == rama.patron.valor) {
+                        existe = true;
+                        break;
+                    }
+                }
+                if (!existe) {
                     continue;
                 }
-                if (rama.patron.enumeracion != rama.patron.valor &&
-                    variante->second.first->nombre != rama.patron.enumeracion) {
-                    continue;
-                }
-                con_datos = variante->second.first;
+                con_datos = enumeracion;
                 cubiertas.insert(std::string(rama.patron.valor));
             }
             const bool completo =
@@ -1662,11 +1861,10 @@ private:
             // `?` solo tiene sentido en una función que devuelve un resultado.
             bool devuelve_resultado = false;
             if (funcion_actual_ != nullptr) {
-                const auto enumeracion =
-                    enumeraciones_.find(std::string(funcion_actual_->tipo_retorno));
-                if (enumeracion != enumeraciones_.end() &&
-                    enumeracion->second->variantes.size() >= 2 &&
-                    enumeracion->second->variantes[0].campos.size() == 1) {
+                const sintactico::Enumeracion* enumeracion =
+                    buscar_enumeracion(funcion_actual_->tipo_retorno);
+                if (enumeracion != nullptr && enumeracion->variantes.size() >= 2 &&
+                    enumeracion->variantes[0].campos.size() == 1) {
                     devuelve_resultado = true;
                 }
             }
@@ -2009,8 +2207,8 @@ private:
                 }
             }
             const bool es_funcion = funciones_.count(std::string(nombre)) != 0;
-            const bool es_tipo = tipo_por_nombre(nombre) != nullptr ||
-                                 enumeraciones_.count(std::string(nombre)) != 0;
+            const bool es_tipo =
+                tipo_por_nombre(nombre) != nullptr || buscar_enumeracion(nombre) != nullptr;
             if (!es_parametro && !es_funcion && !es_tipo) {
                 // Una variable de fuera se captura copiándola, y solo si se puede
                 // copiar: las colecciones se mueven, no se copian.
@@ -2602,12 +2800,21 @@ private:
                 esperado.remove_prefix(param_mutable ? 9 : 1);
                 // Un rasgo lo implementa cualquier tipo y una clase es una referencia: no se
                 // compara el nombre con el de lo prestado.
-                const bool esperado_es_rasgo = rasgos_.count(std::string(esperado)) != 0;
+                // El nombre puede escribirse con módulo en un lado y sin él en el otro
+                // (`&figuras.punto` y `&punto`): se comparan sin el módulo.
+                const auto sin_modulo = [](std::string_view nombre) {
+                    const std::size_t punto = nombre.rfind('.');
+                    return punto == std::string_view::npos ? nombre : nombre.substr(punto + 1);
+                };
+                const bool esperado_es_rasgo =
+                    rasgos_.count(std::string(esperado)) != 0 ||
+                    rasgos_.count(std::string(sin_modulo(esperado))) != 0;
                 const sintactico::DefinicionTipo* esperado_def = tipo_por_nombre(esperado);
                 const bool esperado_es_clase = esperado_def != nullptr && esperado_def->es_clase;
                 if ((param_mutable && !arg_mutable) ||
                     (!esperado_es_rasgo && !esperado_es_clase && !prestado.empty() &&
                      !esperado.empty() && prestado != esperado &&
+                     sin_modulo(prestado) != sin_modulo(esperado) &&
                      parametros_tipo_.count(std::string(esperado)) == 0)) {
                     error(diagnostico::codigos::ARGUMENTO_INCOMPATIBLE, llamada.lista[i]->span)
                         .parametro("parametro", std::string(funcion.parametros[i].nombre))
@@ -2652,17 +2859,23 @@ private:
             return Tipo::Desconocido;
         }
 
-        // ¿Es una variante de enumeración? `color.rojo`.
-        if (expresion.izquierda->tipo == TipoExpresion::Identificador) {
-            const auto enumeracion = enumeraciones_.find(std::string(expresion.izquierda->lexema));
-            if (enumeracion != enumeraciones_.end()) {
-                for (const sintactico::Variante& variante : enumeracion->second->variantes) {
+        // ¿Es una variante de enumeración? `color.rojo` o `modulo.color.rojo`.
+        if (expresion.izquierda->tipo == TipoExpresion::Identificador ||
+            expresion.izquierda->tipo == TipoExpresion::Miembro) {
+            const std::string cual = nombre_con_puntos(*expresion.izquierda);
+            const sintactico::Enumeracion* enumeracion =
+                (!cual.empty() && (cual.find('.') != std::string::npos ||
+                                   expresion.izquierda->tipo == TipoExpresion::Identificador))
+                    ? buscar_enumeracion(cual)
+                    : nullptr;
+            if (enumeracion != nullptr) {
+                for (const sintactico::Variante& variante : enumeracion->variantes) {
                     if (variante.nombre == expresion.anotacion) {
                         return Tipo::Desconocido;
                     }
                 }
                 error(diagnostico::codigos::VARIANTE_DESCONOCIDA, expresion.span)
-                    .parametro("enumeracion", std::string(enumeracion->second->nombre))
+                    .parametro("enumeracion", std::string(enumeracion->nombre))
                     .parametro("variante", expresion.anotacion);
                 return Tipo::Desconocido;
             }
@@ -2720,8 +2933,7 @@ private:
         const sintactico::DefinicionTipo* actual = &definicion;
         for (int guarda = 0; guarda < 32 && actual != nullptr; ++guarda) {
             cadena.insert(cadena.begin(), actual);
-            const auto base = tipos_.find(std::string(actual->base));
-            actual = base != tipos_.end() ? base->second : nullptr;
+            actual = buscar_tipo(actual->base);
         }
 
         std::vector<const sintactico::Campo*> campos;
@@ -2734,21 +2946,20 @@ private:
     }
 
     Tipo tipo_construccion(const Expresion& expresion) {
-        auto encontrado = tipos_.find(std::string(expresion.anotacion));
-        if (encontrado == tipos_.end()) {
+        const sintactico::DefinicionTipo* encontrado = buscar_tipo(expresion.anotacion);
+        if (encontrado == nullptr) {
             // `par<entero>` se valida con la definición de `par`.
             const std::size_t abre = expresion.anotacion.find('<');
             if (abre != std::string_view::npos) {
-                encontrado = tipos_.find(std::string(expresion.anotacion.substr(0, abre)));
+                encontrado = buscar_tipo(expresion.anotacion.substr(0, abre));
             }
         }
-        if (encontrado == tipos_.end()) {
-            error(diagnostico::codigos::TIPO_DESCONOCIDO, expresion.span)
-                .parametro("nombre", expresion.anotacion);
+        if (encontrado == nullptr) {
+            error_tipo_no_valido(expresion.anotacion, expresion.span);
             return Tipo::Desconocido;
         }
 
-        const sintactico::DefinicionTipo& definicion = *encontrado->second;
+        const sintactico::DefinicionTipo& definicion = *encontrado;
 
         // El constructor de la clase (el más derivado que lo defina).
         const sintactico::Funcion* constructor = nullptr;
@@ -2848,8 +3059,14 @@ private:
     std::map<std::string, std::string> prestamos_tipo_;
     const Funcion* funcion_actual_ = nullptr;
     std::string_view estructura_actual_;
+    /// Módulo del código que se está revisando (`""` si es el programa principal).
+    std::string_view modulo_actual_;
     std::vector<Ambito> ambitos_;
     int errores_ = 0;
+
+    /// Candidatos por nombre corto: un nombre puede estar en varios módulos.
+    std::map<std::string, std::vector<const sintactico::DefinicionTipo*>> tipos_por_nombre_;
+    std::map<std::string, std::vector<const sintactico::Enumeracion*>> enumeraciones_por_nombre_;
 };
 
 }  // namespace

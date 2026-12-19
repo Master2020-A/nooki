@@ -1,0 +1,13 @@
+// Alias de módulo con tipos calificados y «nuevo» cualificado.
+usar figuras
+importar figuras como f
+
+funcion principal() -> entero {
+    variable a = nuevo f.persona { nombre: "Ana" + "" }
+    imprimir(a.nombre)
+    variable b = nuevo f.caja(7)
+    imprimir(b.valor)
+    variable c: f.punto = f.punto { x: 4, y: 5 }
+    imprimir(c.x + c.y)
+    retornar 0
+}

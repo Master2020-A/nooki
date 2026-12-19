@@ -1,0 +1,16 @@
+publico estructura punto {
+    publico x: entero
+    publico y: entero
+}
+
+publico clase persona {
+    publico nombre: texto
+}
+
+publico clase caja {
+    publico valor: entero
+
+    constructor(v: entero) {
+        este.valor = v
+    }
+}

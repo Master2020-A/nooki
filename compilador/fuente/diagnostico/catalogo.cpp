@@ -17,7 +17,7 @@ struct EntradaMensaje {
 
 // Los mensajes viven aquí y en ningún otro sitio: cambiar una redacción es cambiar
 // una línea, y traducir es rellenar la tercera columna.
-constexpr std::array<EntradaMensaje, 50> MENSAJES{{
+constexpr std::array<EntradaMensaje, 51> MENSAJES{{
     {codigos::ARCHIVO_NO_ENCONTRADO, "no se pudo leer el archivo «{archivo}»",
      "cannot read file “{archivo}”"},
 
@@ -103,6 +103,9 @@ constexpr std::array<EntradaMensaje, 50> MENSAJES{{
      "cannot read “{nombre}” from an optional: use “?.”"},
     {codigos::PROPIEDAD_SIN_ESTABLECER, "la propiedad «{nombre}» no tiene «establecer»",
      "property “{nombre}” has no “establecer” (setter)"},
+
+    {codigos::TIPO_AMBIGUO, "el tipo «{nombre}» lo definen varios módulos: califíquelo",
+     "the type “{nombre}” is defined by several modules: qualify it"},
 
     {codigos::METODO_DE_RASGO_FALTANTE,
      "a «{tipo}» le falta «{metodo}», que exige el rasgo «{rasgo}»",

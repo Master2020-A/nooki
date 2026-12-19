@@ -1,0 +1,22 @@
+// Nombres calificados de tipos y enumeraciones de dos módulos homónimos.
+usar figuras
+usar mapas
+
+funcion principal() -> entero {
+    variable a: figuras.punto = figuras.punto { x: 3, y: 4 }
+    variable b: mapas.punto = mapas.punto { x: 1, y: 2, z: 5 }
+    imprimir(figuras.doble(&a))
+    imprimir(mapas.suma(&b))
+
+    variable cf: figuras.color = figuras.color.verde
+    variable cm: mapas.color = mapas.color.azul
+    coincide (cf) {
+        caso figuras.color.rojo => imprimir("rojo")
+        caso figuras.color.verde => imprimir("verde")
+    }
+    coincide (cm) {
+        caso mapas.color.azul => imprimir("azul")
+        caso mapas.color.negro => imprimir("negro")
+    }
+    retornar 0
+}

@@ -288,6 +288,28 @@ std::string tipo_estructura(const sintactico::DefinicionTipo& definicion) {
     return salida;
 }
 
+/// Nombre de C de una enumeración, con el módulo por delante cuando lo tiene.
+std::string tipo_estructura(const sintactico::Enumeracion& enumeracion) {
+    std::string salida = "nooki_";
+    if (!enumeracion.modulo.empty()) {
+        salida += enumeracion.modulo;
+        salida += "_";
+    }
+    salida += enumeracion.nombre;
+    return salida;
+}
+
+/// Nombre de la enumeración para sus constantes: `color` o `modulo_color`.
+std::string base_enum_c(const sintactico::Enumeracion& enumeracion) {
+    std::string salida;
+    if (!enumeracion.modulo.empty()) {
+        salida += enumeracion.modulo;
+        salida += "_";
+    }
+    salida += enumeracion.nombre;
+    return salida;
+}
+
 const char* PRELUDIO =
     "/* Generado por Nooki. No editar: se regenera en cada compilación. */\n"
     "#include <limits.h>\n"
@@ -2979,12 +3001,14 @@ public:
         emitir_tipos(programa);
 
         for (const sintactico::Funcion& funcion : programa.funciones) {
+            ContextoModulo contexto_modulo_f1(modulo_actual_, funcion.modulo);
             if (funcion.nombre == "principal" || !funcion.tipo_parametros.empty()) {
                 continue;
             }
             salida_ << firma(funcion) << ";\n";
         }
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_1(modulo_actual_, definicion.modulo);
             for (const sintactico::Funcion& metodo : definicion.metodos) {
                 salida_ << firma_metodo(definicion, metodo) << ";\n";
             }
@@ -3213,6 +3237,7 @@ public:
         emitir_tablas_de_rasgo(programa);
 
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_2(modulo_actual_, definicion.modulo);
             for (const sintactico::Funcion& metodo : definicion.metodos) {
                 salida_ << '\n';
                 emitir_metodo(definicion, metodo);
@@ -3247,6 +3272,7 @@ public:
         }
         // Las funciones de C se declaran; las de Nooki se definen.
         for (const sintactico::Funcion& funcion : programa.funciones) {
+            ContextoModulo contexto_modulo_f2(modulo_actual_, funcion.modulo);
             if (!funcion.es_externa) {
                 continue;
             }
@@ -3254,6 +3280,7 @@ public:
         }
 
         for (const sintactico::Funcion& funcion : programa.funciones) {
+            ContextoModulo contexto_modulo_f3(modulo_actual_, funcion.modulo);
             if (!funcion.tipo_parametros.empty() || funcion.es_externa) {
                 continue;
             }
@@ -3303,6 +3330,7 @@ public:
         }
         const sintactico::Funcion& funcion = *generico->second;
         aplicar_sustitucion(funcion, tipos);
+        ContextoModulo contexto_modulo_instancia(modulo_actual_, funcion.modulo);
 
         salida_ << '\n' << firma_con_nombre(funcion, mangle) << " {\n";
         abrir_ambito();
@@ -3348,11 +3376,13 @@ private:
     void registrar(const sintactico::Programa& programa) {
         // Tipos genéricos e instanciaciones que el programa usa.
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_3(modulo_actual_, definicion.modulo);
             if (!definicion.tipo_parametros.empty()) {
                 genericos_tipo_[std::string(definicion.nombre)] = &definicion;
             }
         }
         for (const sintactico::Funcion& funcion : programa.funciones) {
+            ContextoModulo contexto_modulo_f4(modulo_actual_, funcion.modulo);
             if (funcion.es_externa) {
                 externas_.insert(std::string(funcion.nombre));
             }
@@ -3364,6 +3394,7 @@ private:
         RASGOS_DEL_PROGRAMA = &rasgos_;
         VECTORES_DE_ESTRUCTURA = &vectores_de_estructura_;
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_4(modulo_actual_, definicion.modulo);
             if (definicion.es_clase) {
                 clases_.insert(std::string(definicion.nombre));
             }
@@ -3398,6 +3429,7 @@ private:
                 // y la libera. Una colección o una caja dentro de la estructura
                 // exigiría copiarlas también, y eso todavía no está.
                 for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+                    ContextoModulo contexto_modulo_6(modulo_actual_, definicion.modulo);
                     if (definicion.nombre != dentro) {
                         continue;
                     }
@@ -3450,11 +3482,13 @@ private:
                 }
             };
             for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+                ContextoModulo contexto_modulo_7(modulo_actual_, definicion.modulo);
                 for (const sintactico::Campo& campo : definicion.campos) {
                     anotar(campo.tipo);
                 }
             }
             for (const sintactico::Funcion& funcion : programa.funciones) {
+                ContextoModulo contexto_modulo_f5(modulo_actual_, funcion.modulo);
                 anotar(funcion.tipo_retorno);
                 for (const sintactico::Parametro& parametro : funcion.parametros) {
                     anotar(parametro.tipo);
@@ -3503,12 +3537,14 @@ private:
 
         // Primera pasada: nombres, para que un tipo pueda referirse a otro declarado después.
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_8(modulo_actual_, definicion.modulo);
             campos_[tipo_estructura(definicion)];
             for (const sintactico::Funcion& metodo : definicion.metodos) {
                 metodos_[tipo_estructura(definicion)][std::string(metodo.nombre)] = &metodo;
             }
         }
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_9(modulo_actual_, definicion.modulo);
             const std::string nombre_c = tipo_estructura(definicion);
             tipo_ptr_[std::string(definicion.nombre)] = &definicion;
             por_c_[tipo_estructura(definicion)] = &definicion;
@@ -3523,16 +3559,18 @@ private:
             }
         }
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_10(modulo_actual_, definicion.modulo);
             if (definicion.base.empty()) {
                 continue;
             }
-            const auto padre = tipo_c_de_.find(std::string(definicion.base));
-            if (padre != tipo_c_de_.end()) {
-                base_de_[tipo_estructura(definicion)] = padre->second;
+            const std::string* padre = tipo_c_buscado(definicion.base);
+            if (padre != nullptr) {
+                base_de_[tipo_estructura(definicion)] = *padre;
             }
         }
         // Raíz de cada jerarquía y sus métodos virtuales.
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_11(modulo_actual_, definicion.modulo);
             const std::string nombre_c = tipo_estructura(definicion);
             std::string raiz = nombre_c;
             for (int guarda = 0; guarda < 32; ++guarda) {
@@ -3583,6 +3621,7 @@ private:
             }
         }
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_12(modulo_actual_, definicion.modulo);
             const std::string nombre_c = tipo_estructura(definicion);
             // Los campos del mapa incluyen los heredados, para resolver accesos.
             for (const auto& [campo, tipo_campo] : campos_planos_[nombre_c]) {
@@ -3591,12 +3630,12 @@ private:
         }
         // Los nombres de enumeración también son tipos resolubles.
         for (const sintactico::Enumeracion& enumeracion : programa.enumeraciones) {
-            tipo_c_de_[std::string(enumeracion.nombre)] =
-                "nooki_" + std::string(enumeracion.nombre);
+            ContextoModulo contexto_modulo_19(modulo_actual_, enumeracion.modulo);
+            const std::string nombre_c_enum = tipo_estructura(enumeracion);
+            tipo_c_de_[std::string(enumeracion.nombre)] = nombre_c_enum;
             if (!enumeracion.modulo.empty()) {
                 tipo_c_de_[std::string(enumeracion.modulo) + "." +
-                           std::string(enumeracion.nombre)] =
-                    "nooki_" + std::string(enumeracion.nombre);
+                           std::string(enumeracion.nombre)] = nombre_c_enum;
             }
         }
         // Dos pasadas: primero las funciones del programa y después las de los
@@ -3605,6 +3644,7 @@ private:
         // emitía con los tipos y el retorno del módulo.
         for (int pasada = 0; pasada < 2; ++pasada) {
             for (const sintactico::Funcion& funcion : programa.funciones) {
+                ContextoModulo contexto_modulo_f6(modulo_actual_, funcion.modulo);
                 const bool es_modulo = !funcion.modulo.empty();
                 if ((pasada == 0) == es_modulo) {
                     continue;
@@ -3622,6 +3662,7 @@ private:
             }
         }
         for (const sintactico::Funcion& funcion : programa.funciones) {
+            ContextoModulo contexto_modulo_f7(modulo_actual_, funcion.modulo);
             if (!funcion.modulo.empty()) {
                 modulos_[funcion.modulo].emplace(funcion.nombre, &funcion);
             } else {
@@ -3635,25 +3676,31 @@ private:
             importados_[importado.nombre] = importado.modulo;
         }
         for (const sintactico::Enumeracion& enumeracion : programa.enumeraciones) {
+            ContextoModulo contexto_modulo_20(modulo_actual_, enumeracion.modulo);
+            const std::string nombre_c_enum = tipo_estructura(enumeracion);
             enumeraciones_[std::string(enumeracion.nombre)] = &enumeracion;
+            enumeraciones_por_c_[nombre_c_enum] = &enumeracion;
             // El nombre del tipo de una enumeración se resuelve a su nombre de C.
-            tipo_c_de_[std::string(enumeracion.nombre)] =
-                "nooki_" + std::string(enumeracion.nombre);
+            tipo_c_de_[std::string(enumeracion.nombre)] = nombre_c_enum;
             if (!enumeracion.modulo.empty()) {
+                enumeraciones_[std::string(enumeracion.modulo) + "." +
+                               std::string(enumeracion.nombre)] = &enumeracion;
                 tipo_c_de_[std::string(enumeracion.modulo) + "." +
-                           std::string(enumeracion.nombre)] =
-                    "nooki_" + std::string(enumeracion.nombre);
+                           std::string(enumeracion.nombre)] = nombre_c_enum;
             }
+            todas_las_enumeraciones_.push_back(&enumeracion);
             for (std::size_t i = 0; i < enumeracion.variantes.size(); ++i) {
                 variantes_[std::string(enumeracion.variantes[i].nombre)] = {&enumeracion, i};
             }
         }
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_13(modulo_actual_, definicion.modulo);
             if (!definicion.tipo_parametros.empty()) {
                 genericos_tipo_[std::string(definicion.nombre)] = &definicion;
             }
         }
         for (const sintactico::Funcion& funcion : programa.funciones) {
+            ContextoModulo contexto_modulo_f8(modulo_actual_, funcion.modulo);
             if (!funcion.tipo_parametros.empty()) {
                 genericos_[std::string(funcion.nombre)] = &funcion;
             }
@@ -3666,6 +3713,7 @@ private:
         }
         salida_ << '\n';
         for (const sintactico::Enumeracion& enumeracion : programa.enumeraciones) {
+            ContextoModulo contexto_modulo_21(modulo_actual_, enumeracion.modulo);
             bool con_datos = false;
             for (const sintactico::Variante& variante : enumeracion.variantes) {
                 if (!variante.campos.empty()) {
@@ -3673,22 +3721,24 @@ private:
                 }
             }
 
+            const std::string nombre_c_enum = tipo_estructura(enumeracion);
+            const std::string base_enum = base_enum_c(enumeracion);
             if (!con_datos) {
-                salida_ << "typedef int nooki_" << enumeracion.nombre << ";\n";
+                salida_ << "typedef int " << nombre_c_enum << ";\n";
                 salida_ << "enum {";
                 for (std::size_t i = 0; i < enumeracion.variantes.size(); ++i) {
                     if (i != 0) {
                         salida_ << ", ";
                     }
-                    salida_ << constante_enum(enumeracion.nombre, enumeracion.variantes[i].nombre)
-                            << " = " << i;
+                    salida_ << constante_enum(base_enum, enumeracion.variantes[i].nombre) << " = "
+                            << i;
                 }
                 salida_ << "};\n\n";
                 continue;
             }
 
             // Variantes con datos: unión etiquetada.
-            const std::string nombre_c = "nooki_" + std::string(enumeracion.nombre);
+            const std::string nombre_c = nombre_c_enum;
             salida_ << "typedef struct " << nombre_c << " " << nombre_c << ";\n";
             salida_ << "struct " << nombre_c << " {\n";
             salida_ << "    int etiqueta;\n";
@@ -3714,8 +3764,7 @@ private:
                 if (i != 0) {
                     salida_ << ", ";
                 }
-                salida_ << constante_enum(enumeracion.nombre, enumeracion.variantes[i].nombre)
-                        << " = " << i;
+                salida_ << constante_enum(base_enum, enumeracion.variantes[i].nombre) << " = " << i;
             }
             salida_ << "};\n\n";
 
@@ -3777,6 +3826,7 @@ private:
         salida_ << '\n';
 
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_14(modulo_actual_, definicion.modulo);
             const std::string nombre_c = tipo_estructura(definicion);
             salida_ << "typedef struct " << nombre_c << " {\n";
 
@@ -4053,11 +4103,11 @@ private:
         // Una celda compartida por cada estructura que se guarde en una: se puede
         // copiar y liberar sin más porque no tiene campos con dueño.
         for (const std::string& nombre : celdas_de_estructura_) {
-            const auto tipo = tipo_c_de_.find(nombre);
-            if (tipo == tipo_c_de_.end()) {
+            const std::string* tipo = tipo_c_buscado(nombre);
+            if (tipo == nullptr) {
                 continue;
             }
-            const std::string en_c = tipo->second;
+            const std::string en_c = *tipo;
             const std::string celda = "nooki_compartido_" + nombre;
             // Con campos con dueño, copiar y liberar es trabajo de los
             // ayudantes de la estructura; sin ellos, basta la copia del valor.
@@ -4306,11 +4356,13 @@ private:
 
     void recoger_instancias(const sintactico::Programa& programa) {
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_15(modulo_actual_, definicion.modulo);
             for (const sintactico::Campo& campo : definicion.campos) {
                 recoger_tipo(campo.tipo);
             }
         }
         for (const sintactico::Funcion& funcion : programa.funciones) {
+            ContextoModulo contexto_modulo_f9(modulo_actual_, funcion.modulo);
             recoger_tipo(funcion.tipo_retorno);
             for (const sintactico::Parametro& parametro : funcion.parametros) {
                 recoger_tipo(parametro.tipo);
@@ -4431,6 +4483,7 @@ private:
     /// método para que la firma sea la del rasgo y no la del tipo.
     void emitir_tablas_de_rasgo(const sintactico::Programa& programa) {
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_16(modulo_actual_, definicion.modulo);
             for (const std::string_view nombre_rasgo : definicion.rasgos) {
                 const sintactico::Rasgo* rasgo = nullptr;
                 for (const sintactico::Rasgo& candidato : programa.rasgos) {
@@ -4476,6 +4529,7 @@ private:
     /// porque la tabla necesita la dirección de los métodos.
     void emitir_clases_runtime(const sintactico::Programa& programa) {
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+            ContextoModulo contexto_modulo_17(modulo_actual_, definicion.modulo);
             if (!definicion.es_clase) {
                 continue;
             }
@@ -4684,6 +4738,7 @@ private:
         std::string actual = clase;
         for (int guarda = 0; guarda < 32; ++guarda) {
             for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+                ContextoModulo contexto_modulo_18(modulo_actual_, definicion.modulo);
                 if (tipo_estructura(definicion) != actual) {
                     continue;
                 }
@@ -5026,8 +5081,8 @@ private:
         if (en_c.rfind("nooki_", 0) != 0) {
             return false;
         }
-        const auto enumeracion = enumeraciones_.find(en_c.substr(6));
-        return enumeracion != enumeraciones_.end() && enum_lleva_texto(*enumeracion->second);
+        const sintactico::Enumeracion* enumeracion = enumeracion_por_c(en_c);
+        return enumeracion != nullptr && enum_lleva_texto(*enumeracion);
     }
 
     /// La función que libera un tipo **de C** (`nooki_texto`, `nooki_vector_x`...).
@@ -5068,7 +5123,7 @@ private:
             const std::string en_c = tipo_de_parametro_c(tipo);
             return en_c + "_soltar";
         }
-        if (enumeraciones_.find(std::string(tipo)) != enumeraciones_.end()) {
+        if (enumeracion_buscada(tipo) != nullptr) {
             const std::string en_c = tipo_de_parametro_c(tipo);
             if (es_enum_con_texto_c(en_c)) {
                 return en_c + "_soltar";
@@ -5272,6 +5327,137 @@ private:
         }
         return salida;
     }
+    /// Contexto de módulo mientras se emite un trozo del programa.
+    struct ContextoModulo {
+        std::string_view& actual;
+        std::string_view anterior;
+        ContextoModulo(std::string_view& memoria, std::string_view nuevo)
+            : actual(memoria), anterior(memoria) {
+            actual = nuevo;
+        }
+        ~ContextoModulo() {
+            actual = anterior;
+        }
+    };
+
+    /// Nombre real de un tipo con su módulo (`alias.tipo` → `modulo.tipo`).
+    std::string cualificar_tipo(std::string_view nombre) const {
+        const std::size_t punto = nombre.find('.');
+        if (punto == std::string_view::npos) {
+            return std::string(nombre);
+        }
+        const std::string_view primero = nombre.substr(0, punto);
+        const auto alias = alias_modulos_.find(primero);
+        std::string salida;
+        if (alias != alias_modulos_.end()) {
+            salida = std::string(alias->second);
+        } else {
+            salida = std::string(primero);
+        }
+        salida += std::string(nombre.substr(punto));
+        return salida;
+    }
+
+    /// Nombre con puntos de un acceso o un identificador (`modulo.color`).
+    static std::string nombre_con_puntos(const sintactico::Expresion& expresion) {
+        if (expresion.tipo == sintactico::TipoExpresion::Identificador) {
+            return std::string(expresion.lexema);
+        }
+        if ((expresion.tipo == sintactico::TipoExpresion::Miembro ||
+             expresion.tipo == sintactico::TipoExpresion::MiembroOpcional) &&
+            expresion.izquierda) {
+            const std::string base = nombre_con_puntos(*expresion.izquierda);
+            if (!base.empty()) {
+                return base + "." + expresion.anotacion;
+            }
+        }
+        return {};
+    }
+
+    /// Nombre de C de un tipo escrito: `modulo.tipo`, o sin calificar primero en
+    /// el módulo en curso y después en el del programa.
+    const std::string* tipo_c_buscado(std::string_view nombre) const {
+        if (nombre.find('.') != std::string_view::npos) {
+            const auto encontrado = tipo_c_de_.find(cualificar_tipo(nombre));
+            return encontrado == tipo_c_de_.end() ? nullptr : &encontrado->second;
+        }
+        if (!modulo_actual_.empty()) {
+            const auto propio =
+                tipo_c_de_.find(std::string(modulo_actual_) + "." + std::string(nombre));
+            if (propio != tipo_c_de_.end()) {
+                return &propio->second;
+            }
+        }
+        const auto encontrado = tipo_c_de_.find(std::string(nombre));
+        return encontrado == tipo_c_de_.end() ? nullptr : &encontrado->second;
+    }
+
+    /// Definición de un tipo escrito, con las mismas reglas que `tipo_c_buscado`.
+    const sintactico::DefinicionTipo* tipo_ptr_buscado(std::string_view nombre) const {
+        if (nombre.find('.') != std::string_view::npos) {
+            const auto encontrado = tipo_ptr_.find(cualificar_tipo(nombre));
+            return encontrado == tipo_ptr_.end() ? nullptr : encontrado->second;
+        }
+        if (!modulo_actual_.empty()) {
+            const auto propio =
+                tipo_ptr_.find(std::string(modulo_actual_) + "." + std::string(nombre));
+            if (propio != tipo_ptr_.end()) {
+                return propio->second;
+            }
+        }
+        const auto encontrado = tipo_ptr_.find(std::string(nombre));
+        return encontrado == tipo_ptr_.end() ? nullptr : encontrado->second;
+    }
+
+    /// Definición de una enumeración escrita.
+    const sintactico::Enumeracion* enumeracion_buscada(std::string_view nombre) const {
+        if (nombre.find('.') != std::string_view::npos) {
+            const auto encontrado = enumeraciones_.find(cualificar_tipo(nombre));
+            return encontrado == enumeraciones_.end() ? nullptr : encontrado->second;
+        }
+        if (!modulo_actual_.empty()) {
+            const auto propia =
+                enumeraciones_.find(std::string(modulo_actual_) + "." + std::string(nombre));
+            if (propia != enumeraciones_.end()) {
+                return propia->second;
+            }
+        }
+        const auto encontrado = enumeraciones_.find(std::string(nombre));
+        return encontrado == enumeraciones_.end() ? nullptr : encontrado->second;
+    }
+
+    /// Enumeración de una variante por su nombre; prefiere el módulo en curso.
+    const sintactico::Enumeracion* enumeracion_de_variante(std::string_view nombre,
+                                                           std::size_t* indice = nullptr) const {
+        const sintactico::Enumeracion* encontrada = nullptr;
+        for (const sintactico::Enumeracion* enumeracion : todas_las_enumeraciones_) {
+            for (std::size_t i = 0; i < enumeracion->variantes.size(); ++i) {
+                if (enumeracion->variantes[i].nombre != nombre) {
+                    continue;
+                }
+                if (!modulo_actual_.empty() && enumeracion->modulo == modulo_actual_) {
+                    if (indice != nullptr) {
+                        *indice = i;
+                    }
+                    return enumeracion;
+                }
+                if (encontrada == nullptr) {
+                    encontrada = enumeracion;
+                    if (indice != nullptr) {
+                        *indice = i;
+                    }
+                }
+            }
+        }
+        return encontrada;
+    }
+
+    /// Enumeración a la que corresponde un nombre de C (`nooki_mod_color`).
+    const sintactico::Enumeracion* enumeracion_por_c(std::string_view nombre_c) const {
+        const auto encontrada = enumeraciones_por_c_.find(std::string(nombre_c));
+        return encontrada == enumeraciones_por_c_.end() ? nullptr : encontrada->second;
+    }
+
     std::string tipo_declarado_c(std::string_view escrito) const {
         // `caracter` es un punto de código, como un entero.
         if (escrito == "caracter") {
@@ -5305,8 +5491,8 @@ private:
                     dentro.pop_back();
                 }
                 if (dentro != "entero" && dentro != "texto") {
-                    const auto conocido = tipo_c_de_.find(dentro);
-                    if (conocido != tipo_c_de_.end()) {
+                    const std::string* conocido = tipo_c_buscado(dentro);
+                    if (conocido != nullptr) {
                         return "nooki_compartido_" + dentro;
                     }
                 }
@@ -5323,8 +5509,8 @@ private:
                 return "nooki_ref_" + std::string(resto);
             }
             // Prestar una clase es prestar el objeto: ya es una referencia.
-            const auto definicion = tipo_ptr_.find(std::string(resto));
-            if (definicion != tipo_ptr_.end() && definicion->second->es_clase) {
+            const sintactico::DefinicionTipo* definicion = tipo_ptr_buscado(resto);
+            if (definicion != nullptr && definicion->es_clase) {
                 return tipo_declarado_c(resto);
             }
             return tipo_declarado_c(resto) + "*";
@@ -5334,12 +5520,12 @@ private:
         if (sustituido != sustitucion_.end()) {
             return tipo_declarado_c(sustituido->second);
         }
-        const auto conocido = tipo_c_de_.find(std::string(escrito));
-        if (conocido != tipo_c_de_.end()) {
+        const std::string* conocido = tipo_c_buscado(escrito);
+        if (conocido != nullptr) {
             // Una clase es siempre una referencia: el tipo declarado lleva el puntero.
-            const auto definicion = tipo_ptr_.find(std::string(escrito));
-            const bool es_clase = definicion != tipo_ptr_.end() && definicion->second->es_clase;
-            return conocido->second + (es_clase ? "*" : "");
+            const sintactico::DefinicionTipo* definicion = tipo_ptr_buscado(escrito);
+            const bool es_clase = definicion != nullptr && definicion->es_clase;
+            return *conocido + (es_clase ? "*" : "");
         }
         return tipo_c(escrito);
     }
@@ -5605,6 +5791,8 @@ private:
 
         const std::string retorno_anterior = retorno_actual_;
         retorno_actual_ = tipo_declarado_c(metodo.tipo_retorno);
+        const std::string_view modulo_anterior_metodo = modulo_actual_;
+        modulo_actual_ = definicion.modulo;
         const std::string anterior = estructura_actual_c_;
         estructura_actual_c_ = tipo_estructura(definicion);
         // Los cierres locales de un metodo no valen en otro.
@@ -5645,6 +5833,7 @@ private:
         cierres_ = cierres_anteriores;
         prestamos_c_ = prestamos_anteriores;
         retorno_actual_ = retorno_anterior;
+        modulo_actual_ = modulo_anterior_metodo;
         salida_ << "}\n";
     }
 
@@ -6014,16 +6203,13 @@ private:
         if (sentencia.expresion->tipo == sintactico::TipoExpresion::Propagacion &&
             sentencia.expresion->izquierda) {
             const std::string tipo_resultado = tipo_de(*sentencia.expresion->izquierda);
-            const auto enumeracion =
-                enumeraciones_.find(tipo_resultado.rfind("nooki_", 0) == 0
-                                        ? tipo_resultado.substr(std::string("nooki_").size())
-                                        : tipo_resultado);
-            if (enumeracion == enumeraciones_.end() || enumeracion->second->variantes.size() < 2 ||
-                enumeracion->second->variantes[0].campos.size() != 1) {
+            const sintactico::Enumeracion* enumeracion = enumeracion_por_c(tipo_resultado);
+            if (enumeracion == nullptr || enumeracion->variantes.size() < 2 ||
+                enumeracion->variantes[0].campos.size() != 1) {
                 no_soportado("«?» sobre un valor que no tiene forma de resultado");
                 return;
             }
-            const sintactico::Variante& exito = enumeracion->second->variantes[0];
+            const sintactico::Variante& exito = enumeracion->variantes[0];
             const std::string campo_exito = tipo_declarado_c(exito.campos[0].tipo);
             const std::string temporal = "__nooki_r" + std::to_string(contador_temporal_++);
 
@@ -6460,10 +6646,9 @@ private:
             return salida;
         }
         case TipoExpresion::Construccion: {
-            const auto conocido = tipo_c_de_.find(std::string(expresion.anotacion));
-            const std::string tipo = conocido != tipo_c_de_.end()
-                                         ? conocido->second
-                                         : tipo_estructura(expresion.anotacion);
+            const std::string* conocido = tipo_c_buscado(expresion.anotacion);
+            const std::string tipo =
+                conocido != nullptr ? *conocido : tipo_estructura(expresion.anotacion);
             return expresion.monticulo ? tipo + "*" : tipo;
         }
         case TipoExpresion::Propagacion:
@@ -6489,20 +6674,27 @@ private:
                     }
                 }
             }
-            if (expresion.izquierda->tipo == TipoExpresion::Identificador) {
-                const auto enumeracion =
-                    enumeraciones_.find(std::string(expresion.izquierda->lexema));
-                if (enumeracion != enumeraciones_.end()) {
-                    return "nooki_" + std::string(expresion.izquierda->lexema);
+            const std::string nombre_cual = nombre_con_puntos(*expresion.izquierda);
+            if (expresion.izquierda->tipo == TipoExpresion::Identificador ||
+                expresion.izquierda->tipo == TipoExpresion::Miembro) {
+                const sintactico::Enumeracion* enumeracion =
+                    (!nombre_cual.empty() &&
+                     (expresion.izquierda->tipo == TipoExpresion::Identificador ||
+                      nombre_cual.find('.') != std::string::npos))
+                        ? enumeracion_buscada(nombre_cual)
+                        : nullptr;
+                if (enumeracion != nullptr) {
+                    return tipo_estructura(*enumeracion);
                 }
+            }
+            if (expresion.izquierda->tipo == TipoExpresion::Identificador &&
+                !declarada(expresion.izquierda->lexema)) {
                 // `Clase.metodoEstatico`: el tipo lo pone el método.
-                if (!declarada(expresion.izquierda->lexema)) {
-                    const auto clase = tipo_ptr_.find(std::string(expresion.izquierda->lexema));
-                    if (clase != tipo_ptr_.end()) {
-                        for (const sintactico::Funcion& suyo : clase->second->metodos) {
-                            if (suyo.nombre == expresion.anotacion && suyo.es_estatica) {
-                                return tipo_declarado_c(suyo.tipo_retorno);
-                            }
+                if (const sintactico::DefinicionTipo* clase =
+                        tipo_ptr_buscado(expresion.izquierda->lexema)) {
+                    for (const sintactico::Funcion& suyo : clase->metodos) {
+                        if (suyo.nombre == expresion.anotacion && suyo.es_estatica) {
+                            return tipo_declarado_c(suyo.tipo_retorno);
                         }
                     }
                 }
@@ -6559,9 +6751,10 @@ private:
                 // `Clase.metodoEstatico(...)`: el tipo lo pone el método.
                 if (acceso.izquierda && acceso.izquierda->tipo == TipoExpresion::Identificador &&
                     !declarada(acceso.izquierda->lexema)) {
-                    const auto clase = tipo_ptr_.find(std::string(acceso.izquierda->lexema));
-                    if (clase != tipo_ptr_.end()) {
-                        for (const sintactico::Funcion& suyo : clase->second->metodos) {
+                    const sintactico::DefinicionTipo* clase =
+                        tipo_ptr_buscado(acceso.izquierda->lexema);
+                    if (clase != nullptr) {
+                        for (const sintactico::Funcion& suyo : clase->metodos) {
                             if (suyo.nombre == acceso.anotacion && suyo.es_estatica) {
                                 return tipo_declarado_c(suyo.tipo_retorno);
                             }
@@ -6656,9 +6849,9 @@ private:
                             celda.rfind("nooki_compartido_", 0) == 0) {
                             const std::string dentro =
                                 celda.substr(std::string("nooki_compartido_").size());
-                            const auto conocido = tipo_c_de_.find(dentro);
-                            if (conocido != tipo_c_de_.end()) {
-                                return conocido->second;
+                            const std::string* conocido = tipo_c_buscado(dentro);
+                            if (conocido != nullptr) {
+                                return *conocido;
                             }
                         }
                         return "long long";
@@ -6678,9 +6871,9 @@ private:
                             celda.rfind("nooki_compartido_", 0) == 0) {
                             const std::string dentro =
                                 celda.substr(std::string("nooki_compartido_").size());
-                            const auto conocido = tipo_c_de_.find(dentro);
-                            if (conocido != tipo_c_de_.end()) {
-                                return conocido->second;
+                            const std::string* conocido = tipo_c_buscado(dentro);
+                            if (conocido != nullptr) {
+                                return *conocido;
                             }
                         }
                         return "long long";
@@ -6832,9 +7025,9 @@ private:
             }
             if (expresion.izquierda->tipo == TipoExpresion::Identificador) {
 
-                if (const auto variante = variantes_.find(std::string(expresion.izquierda->lexema));
-                    variante != variantes_.end()) {
-                    return "nooki_" + std::string(variante->second.first->nombre);
+                if (const sintactico::Enumeracion* variante =
+                        enumeracion_de_variante(expresion.izquierda->lexema)) {
+                    return tipo_estructura(*variante);
                 }
                 if (expresion.izquierda->lexema == "leer_linea" ||
                     expresion.izquierda->lexema == "leer_archivo") {
@@ -7274,9 +7467,8 @@ private:
     }
 
     std::string construccion(const sintactico::Expresion& nodo) {
-        const auto conocido = tipo_c_de_.find(std::string(nodo.anotacion));
-        const std::string tipo =
-            conocido != tipo_c_de_.end() ? conocido->second : tipo_estructura(nodo.anotacion);
+        const std::string* conocido = tipo_c_buscado(nodo.anotacion);
+        const std::string tipo = conocido != nullptr ? *conocido : tipo_estructura(nodo.anotacion);
 
         // `nuevo persona { ... }`: se reserva y se rellenan los campos en orden de
         // declaración, porque la función de reserva recibe todos los valores.
@@ -7367,7 +7559,7 @@ private:
     /// extraen los campos ligados por el patrón.
     void emitir_coincide_datos(const sintactico::Sentencia& sentencia,
                                const sintactico::Enumeracion& enumeracion) {
-        const std::string tipo = "nooki_" + std::string(enumeracion.nombre);
+        const std::string tipo = tipo_estructura(enumeracion);
         const std::string temporal = "__nooki_v" + std::to_string(contador_temporal_++);
 
         salida_ << indentacion() << "{\n";
@@ -7457,17 +7649,16 @@ private:
         // ¿Es una enumeración con datos?
         const std::string tipo_examinado = tipo_de(*sentencia.expresion);
         if (tipo_examinado.rfind("nooki_", 0) == 0) {
-            const auto enumeracion =
-                enumeraciones_.find(tipo_examinado.substr(std::string("nooki_").size()));
-            if (enumeracion != enumeraciones_.end()) {
+            const sintactico::Enumeracion* enumeracion = enumeracion_por_c(tipo_examinado);
+            if (enumeracion != nullptr) {
                 bool con_datos = false;
-                for (const sintactico::Variante& variante : enumeracion->second->variantes) {
+                for (const sintactico::Variante& variante : enumeracion->variantes) {
                     if (!variante.campos.empty()) {
                         con_datos = true;
                     }
                 }
                 if (con_datos) {
-                    emitir_coincide_datos(sentencia, *enumeracion->second);
+                    emitir_coincide_datos(sentencia, *enumeracion);
                     return;
                 }
             }
@@ -7513,8 +7704,15 @@ private:
         using sintactico::Patron;
 
         switch (patron.clase) {
-        case Patron::Clase::Variante:
+        case Patron::Clase::Variante: {
+            // `caso color.rojo` o `caso modulo.color.rojo`.
+            const std::string_view nombre_enum =
+                patron.enumeracion == patron.valor ? patron.valor : patron.enumeracion;
+            if (const sintactico::Enumeracion* enumeracion = enumeracion_buscada(nombre_enum)) {
+                return constante_enum(base_enum_c(*enumeracion), patron.valor);
+            }
             return constante_enum(patron.enumeracion, patron.valor);
+        }
         case Patron::Clase::Literal:
             if (patron.valor == "verdadero") {
                 return "1";
@@ -7605,28 +7803,34 @@ private:
                 }
             }
         }
-        if (nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador) {
-            const auto enumeracion = enumeraciones_.find(std::string(nodo.izquierda->lexema));
-            if (enumeracion != enumeraciones_.end()) {
+        if (nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador ||
+            nodo.izquierda->tipo == sintactico::TipoExpresion::Miembro) {
+            const std::string nombre_cual = nombre_con_puntos(*nodo.izquierda);
+            const sintactico::Enumeracion* enumeracion =
+                (!nombre_cual.empty() &&
+                 (nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador ||
+                  nombre_cual.find('.') != std::string::npos))
+                    ? enumeracion_buscada(nombre_cual)
+                    : nullptr;
+            if (enumeracion != nullptr) {
                 // Una variante sin datos de una enumeración con datos es una
                 // estructura con su etiqueta, no un número suelto.
-                for (std::size_t i = 0; i < enumeracion->second->variantes.size(); ++i) {
-                    if (enumeracion->second->variantes[i].nombre == nodo.anotacion) {
-                        if (!enumeracion->second->variantes[i].campos.empty()) {
+                for (std::size_t i = 0; i < enumeracion->variantes.size(); ++i) {
+                    if (enumeracion->variantes[i].nombre == nodo.anotacion) {
+                        if (!enumeracion->variantes[i].campos.empty()) {
                             break;
                         }
                         const bool tiene_datos = std::any_of(
-                            enumeracion->second->variantes.begin(),
-                            enumeracion->second->variantes.end(),
+                            enumeracion->variantes.begin(), enumeracion->variantes.end(),
                             [](const sintactico::Variante& v) { return !v.campos.empty(); });
                         if (tiene_datos) {
-                            return "(nooki_" + std::string(enumeracion->first) +
+                            return "(" + tipo_estructura(*enumeracion) +
                                    "){ .etiqueta = " + std::to_string(i) + " }";
                         }
                         break;
                     }
                 }
-                return constante_enum(enumeracion->first, nodo.anotacion);
+                return constante_enum(base_enum_c(*enumeracion), nodo.anotacion);
             }
         }
         if (nodo.izquierda->tipo == sintactico::TipoExpresion::Este) {
@@ -8006,10 +8210,11 @@ private:
             if (acceso.izquierda &&
                 acceso.izquierda->tipo == sintactico::TipoExpresion::Identificador &&
                 !declarada(acceso.izquierda->lexema)) {
-                const auto clase = tipo_ptr_.find(std::string(acceso.izquierda->lexema));
-                if (clase != tipo_ptr_.end()) {
+                const sintactico::DefinicionTipo* clase =
+                    tipo_ptr_buscado(acceso.izquierda->lexema);
+                if (clase != nullptr) {
                     const sintactico::Funcion* estatico = nullptr;
-                    for (const sintactico::Funcion& suyo : clase->second->metodos) {
+                    for (const sintactico::Funcion& suyo : clase->metodos) {
                         if (suyo.nombre == acceso.anotacion) {
                             estatico = &suyo;
                         }
@@ -8018,8 +8223,8 @@ private:
                         no_soportado("un método de clase que no es estático");
                         return "0";
                     }
-                    std::string salida = "nooki_" + std::string(acceso.izquierda->lexema) + "_" +
-                                         std::string(acceso.anotacion) + "(";
+                    std::string salida =
+                        tipo_estructura(*clase) + "_" + std::string(acceso.anotacion) + "(";
                     bool primero = true;
                     for (const sintactico::ExpresionPtr& argumento : nodo.lista) {
                         if (!argumento) {
@@ -8213,13 +8418,14 @@ private:
         const std::string_view nombre_llamado = nodo.izquierda->lexema;
 
         // `Bien(5)`: construcción de una variante con datos.
-        if (const auto variante = variantes_.find(std::string(nombre_llamado));
-            variante != variantes_.end()) {
-            const sintactico::Enumeracion& enumeracion = *variante->second.first;
-            const std::size_t indice = variante->second.second;
+        std::size_t indice_variante = 0;
+        if (const sintactico::Enumeracion* variante =
+                enumeracion_de_variante(nombre_llamado, &indice_variante)) {
+            const sintactico::Enumeracion& enumeracion = *variante;
+            const std::size_t indice = indice_variante;
             const sintactico::Variante& datos = enumeracion.variantes[indice];
             if (!datos.campos.empty()) {
-                std::string salida = "(nooki_" + std::string(enumeracion.nombre) +
+                std::string salida = "(" + tipo_estructura(enumeracion) +
                                      "){ .etiqueta = " + std::to_string(indice) + ", .datos = { .";
                 salida += datos.nombre;
                 salida += " = {";
@@ -8772,9 +8978,8 @@ private:
                 }
                 return;
             }
-            const auto encontrada = tipo_ptr_.find(std::string(expresion.anotacion));
-            if (encontrada != tipo_ptr_.end()) {
-                const sintactico::DefinicionTipo* definicion = encontrada->second;
+            const sintactico::DefinicionTipo* definicion = tipo_ptr_buscado(expresion.anotacion);
+            if (definicion != nullptr) {
                 for (std::size_t i = 0; i < expresion.lista.size(); ++i) {
                     const std::string_view nombre_campo =
                         i < expresion.nombres_campo.size() ? expresion.nombres_campo[i] : "";
@@ -9187,9 +9392,12 @@ private:
     std::map<std::string, const sintactico::Funcion*> genericos_;
     std::map<std::string, std::pair<std::string, std::vector<std::string_view>>> instancias_;
     std::map<std::string, std::string> sustitucion_;
+    std::vector<const sintactico::Enumeracion*> todas_las_enumeraciones_;
+    /// Nombre de C de cada enumeración → su definición.
+    std::map<std::string, const sintactico::Enumeracion*> enumeraciones_por_c_;
     std::vector<Ambito> ambitos_;
     std::string estructura_actual_c_;
-    std::string_view modulo_actual_;
+    mutable std::string_view modulo_actual_;
     int contador_temporal_ = 0;
     int nivel_ = 0;
     mutable bool soportado_ = true;

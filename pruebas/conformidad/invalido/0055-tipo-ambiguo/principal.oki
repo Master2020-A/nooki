@@ -1,0 +1,8 @@
+// Dos módulos definen «punto»: sin calificar es ambiguo.
+usar uno
+usar dos
+
+funcion principal() -> entero {
+    variable p = punto { x: 1 }
+    retornar 0
+}

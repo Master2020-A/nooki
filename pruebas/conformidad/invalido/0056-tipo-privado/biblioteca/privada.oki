@@ -1,0 +1,7 @@
+publico estructura punto {
+    publico x: entero
+}
+
+estructura secreta {
+    publico z: entero
+}

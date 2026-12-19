@@ -177,6 +177,25 @@ bool compilar_y_comparar(const Caso& caso, std::string& esperado, std::string& o
 /// los códigos con los esperados. Un caso inválido debe fallar en la fase que sea.
 bool analizar_codigos(const Caso& caso, std::vector<std::string>& esperados,
                       std::vector<std::string>& obtenidos) {
+    // Un caso inválido con módulos propios pasa por el conductor, que es quien
+    // los carga; el resto se revisa por fases para que un error del léxico no
+    // arrastre los del parser.
+    if (caso.invalido && fs::is_directory(caso.directorio / "biblioteca")) {
+        const fs::path directorio = fs::temp_directory_path() / "nooki_conformidad";
+        fs::create_directories(directorio);
+        nooki::conductor::Opciones opciones;
+        opciones.fuente = caso.directorio / "principal.oki";
+        opciones.salida = directorio / (caso.nombre + EXTENSION_BINARIO);
+
+        GestorFuentes fuentes;
+        Emisor emisor;
+        std::ostringstream silencio;
+        (void)nooki::conductor::compilar(opciones, fuentes, emisor, silencio, silencio);
+        obtenidos = codigos_de(emisor);
+        esperados = leer_codigos(caso.directorio / "esperado.txt");
+        return obtenidos == esperados;
+    }
+
     const std::string contenido = leer(caso.directorio / "principal.oki");
 
     GestorFuentes fuentes;

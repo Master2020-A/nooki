@@ -1,0 +1,13 @@
+publico estructura punto {
+    publico x: entero
+    publico y: entero
+}
+
+publico enumeracion color {
+    rojo
+    verde
+}
+
+publico funcion doble(p: &punto) -> entero {
+    retornar p.x * 2
+}

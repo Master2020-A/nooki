@@ -1,0 +1,3 @@
+publico estructura punto {
+    publico x: entero
+}

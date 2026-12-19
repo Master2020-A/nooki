@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.24
+# Especificación del lenguaje NOOKI v1.25
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40) y la v1.24 (§41) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41) y la v1.25 (§42) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2196,6 +2196,7 @@ imprimir(t.de_entero(5))
 - `alias.funcion(args)` resuelve a la función del módulo.
 - El alias no se puede usar como nombre de variable conflictivo: una variable local con ese nombre tiene
   prioridad en la expresión.
+- El alias también vale para tipos y enumeraciones: `t.Tipo` (§42).
 
 ### 29.2 Nombres importados sin calificar
 
@@ -2364,7 +2365,6 @@ como pendiente y ya se implementa:
 
 | Hueco | Estado |
 |---|---|
-| Nombres de módulo para tipos y enumeraciones | comparten un espacio global |
 | Estructuras de C en `externo`; elegir biblioteca | no se declaran; se enlaza contra la de C del sistema |
 | TLS en `http` | solo `http://` |
 | Volver a macOS | no se valida; está aparcado |
@@ -2535,3 +2535,31 @@ funcion leer(x: &entero) -> entero {
 - Un préstamo no se presta (`&d` es `NOK4008`) ni se devuelve desde la función (`NOK5006`).
 - La duración es léxica: el préstamo se conserva hasta cerrar el ámbito, aunque la variable no se vuelva a
   usar.
+
+## 42. Ampliación de la v1.25 — NORMATIVO
+
+### 42.1 Nombres de módulo para tipos y enumeraciones
+
+```nooki
+usar figuras
+usar mapas
+
+variable a: figuras.punto = figuras.punto { x: 3, y: 4 }
+variable b: mapas.punto = mapas.punto { x: 1, y: 2 }
+variable c: figuras.color = figuras.color.rojo
+```
+
+- Un tipo o una enumeración de un módulo se nombra `modulo.tipo`; con `importar modulo como alias` vale
+  `alias.tipo`.
+- Los nombres calificados valen en anotaciones, construcciones (`modulo.tipo { ... }`), `nuevo modulo.clase`
+  (con campos o con constructor), accesos a variantes (`modulo.color.rojo`) y patrones (`caso
+  modulo.color.rojo`).
+- Sin calificar:
+  - dentro de un módulo, el tipo del propio módulo tiene prioridad;
+  - después, el del programa;
+  - si no, el del único módulo que lo defina.
+- Si dos módulos lo definen y no se califica, es `NOK3016`. Un tipo privado (sin `publico`) de otro módulo es
+  `NOK3009`.
+- Los nombres de C de un tipo o una enumeración de módulo llevan el módulo por delante
+  (`nooki_modulo_color`, `NOOKI_MODULO_COLOR_ROJO`), así que dos módulos pueden tener tipos y variantes
+  homónimos.

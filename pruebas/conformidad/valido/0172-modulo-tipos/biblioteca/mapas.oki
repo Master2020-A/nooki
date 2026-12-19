@@ -1,0 +1,14 @@
+publico estructura punto {
+    publico x: entero
+    publico y: entero
+    publico z: entero
+}
+
+publico enumeracion color {
+    azul
+    negro
+}
+
+publico funcion suma(p: &punto) -> entero {
+    retornar p.x + p.y + p.z
+}

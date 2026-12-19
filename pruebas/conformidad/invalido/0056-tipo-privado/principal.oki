@@ -1,0 +1,7 @@
+// Un tipo privado de un módulo no se puede usar desde fuera.
+usar privada
+
+funcion principal() -> entero {
+    variable s = privada.secreta { z: 1 }
+    retornar 0
+}

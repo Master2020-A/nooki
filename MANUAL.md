@@ -1848,6 +1848,13 @@ funcion principal() -> entero {
 Para que la función se pueda usar desde fuera tiene que ser **`publico`**. Lo que no lleva `publico` es
 privado del módulo.
 
+Los **tipos** y las **enumeraciones** se nombran igual. Si un módulo declara `estructura punto` y
+`enumeracion color`, el programa los usa con su módulo: `figuras.punto`, `figuras.punto { x: 1 }`,
+`nuevo figuras.persona`, `figuras.color.rojo` o `caso figuras.color.rojo`. Con
+`importar figuras como f` vale `f.punto`. Sin calificar vale el del único módulo que lo defina; si lo
+definen varios es `NOK3016` (hay que calificarlo) y un tipo privado de otro módulo es `NOK3009`. Dentro de
+un módulo, su propio tipo tiene prioridad.
+
 ### Dónde busca el compilador
 
 1. Junto al archivo que hace el `usar`.
@@ -3139,6 +3146,7 @@ pánico en ejecución.
 | `NOK3003` | tipo desconocido | revisar el nombre del tipo |
 | `NOK3008` | módulo no encontrado | revisar la ruta o el `nooki.toml` |
 | `NOK3011` | falta un método del rasgo | implementarlo con la firma exacta |
+| `NOK3016` | el tipo lo definen varios módulos | calificarlo con su módulo (`modulo.tipo`) |
 | `NOK4001` | tipo incompatible | convertir con `como` o cambiar el valor |
 | `NOK4005` | la condición de `si` no es booleana | comparar: `si (n != 0)` |
 | `NOK4006` | `coincide` sin cubrir todos los casos | añadir la variante que falta o `caso _` |

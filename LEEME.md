@@ -74,7 +74,7 @@ o o o o o + + + + + + + + + +
 | Control de hardware: punteros, `reservar`/`liberar`, `desde_direccion` y `asm!` | sí, dentro de `inseguro` |
 | **Verificación** | **111 casos de conformidad · 18 suites · Windows, Linux y ASan+UBSan** |
 
-**Versión actual: 1.24.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
+**Versión actual: 1.25.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
 error de compilación. Lo que falta son características planificadas, no fallos.
 
 ## Probar sin instalar nada
@@ -181,7 +181,7 @@ Cada cambio pasa por tres filtros:
 
 1. **Diecinueve suites** del compilador: léxico, parser, semántica, diagnósticos, CLI, expresiones,
    sentencias, panics, rutas, manifiestos, LSP, ventanas, imágenes, rendimiento y conformidad.
-2. **235 programas de conformidad**: los válidos se compilan, se ejecutan y su salida se compara con
+2. **239 programas de conformidad**: los válidos se compilan, se ejecutan y su salida se compara con
    la esperada; los inválidos pasan por léxico, parser y verificación y deben emitir exactamente los
    códigos que declaran.
 3. **Fuzzing** (entradas aleatorias contra todas las fases), **benchmarks**, la aritmética comprobada y
@@ -189,7 +189,7 @@ Cada cambio pasa por tres filtros:
 4. **Ambos compiladores de C**: GCC y MSVC, con `ctest` en los dos, más Linux con `gcc` y con
    `AddressSanitizer` + `UndefinedBehaviorSanitizer`.
 
-De los 50 códigos de diagnóstico, **47 tienen un caso que los provoca**. Los tres restantes necesitan
+De los 51 códigos de diagnóstico, **48 tienen un caso que los provoca**. Los tres restantes necesitan
 escenarios que no caben en una prueba automática —una máquina sin compilador de C, uno que falla y una
 construcción que el backend no sabe traducir— y están anotados con su motivo en `DECISIONES.md`.
 

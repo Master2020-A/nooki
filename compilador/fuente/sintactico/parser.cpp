@@ -1000,11 +1000,28 @@ Patron Parser::analizar_patron() {
         }
 
         if (aceptar_lexema(".")) {
-            if (const Token& variante = actual(); variante.es(TipoToken::Identificador)) {
+            if (const Token& segundo = actual(); segundo.es(TipoToken::Identificador)) {
+                const std::string_view segundo_lexema = segundo.lexema;
+                const std::size_t fin_segundo = segundo.span.fin;
+                avanzar();
+                if (aceptar_lexema(".")) {
+                    // `modulo.color.rojo`: la enumeración lleva el módulo.
+                    if (const Token& variante = actual(); variante.es(TipoToken::Identificador)) {
+                        const std::string_view contenido = fuentes_.contenido(archivo_);
+                        patron.clase = Patron::Clase::Variante;
+                        patron.enumeracion =
+                            contenido.substr(patron.span.inicio, fin_segundo - patron.span.inicio);
+                        patron.valor = variante.lexema;
+                        avanzar();
+                        return patron;
+                    }
+                    error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO,
+                             "un nombre de variante");
+                    return patron;
+                }
                 patron.clase = Patron::Clase::Variante;
                 patron.enumeracion = nombre;
-                patron.valor = variante.lexema;
-                avanzar();
+                patron.valor = segundo_lexema;
                 return patron;
             }
             error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO, "un nombre de variante");
@@ -1465,6 +1482,41 @@ ExpresionPtr Parser::prefijo() {
         return literal(TipoExpresion::Flotante);
     case TipoToken::Identificador: {
         auto nodo = literal(TipoExpresion::Identificador);
+        // Construcción de un tipo cualificado: `modulo.tipo { ... }`.
+        if (actual().lexema == ".") {
+            std::size_t i = indice_ + 1;
+            while (i < tokens_.size() && tokens_[i].es(TipoToken::NuevaLinea)) {
+                ++i;
+            }
+            if (i < tokens_.size() && tokens_[i].es(TipoToken::Identificador)) {
+                const std::size_t fin_nombre = tokens_[i].span.fin;
+                std::size_t j = i + 1;
+                while (j < tokens_.size() && tokens_[j].es(TipoToken::NuevaLinea)) {
+                    ++j;
+                }
+                if (j < tokens_.size() && tokens_[j].lexema == "{") {
+                    std::size_t k = j + 1;
+                    while (k < tokens_.size() && tokens_[k].es(TipoToken::NuevaLinea)) {
+                        ++k;
+                    }
+                    bool es_construccion = false;
+                    if (k < tokens_.size() && tokens_[k].es(TipoToken::Identificador)) {
+                        ++k;
+                        while (k < tokens_.size() && tokens_[k].es(TipoToken::NuevaLinea)) {
+                            ++k;
+                        }
+                        es_construccion = k < tokens_.size() && tokens_[k].lexema == ":";
+                    }
+                    if (es_construccion) {
+                        indice_ = j;
+                        const std::string_view contenido = fuentes_.contenido(archivo_);
+                        const std::string_view tipo =
+                            contenido.substr(nodo->span.inicio, fin_nombre - nodo->span.inicio);
+                        return analizar_construccion(tipo);
+                    }
+                }
+            }
+        }
         if (actual().lexema == "{" && viene_construccion()) {
             return analizar_construccion(nodo->lexema);
         }
@@ -1508,8 +1560,24 @@ ExpresionPtr Parser::prefijo() {
         if (token.lexema == "nuevo") {
             avanzar();
             if (actual().es(TipoToken::Identificador) || actual().es(TipoToken::PalabraClave)) {
-                const std::string_view tipo = actual().lexema;
+                const std::size_t inicio_tipo = actual().span.inicio;
+                std::size_t fin_tipo = actual().span.fin;
                 avanzar();
+                // `nuevo modulo.clase { ... }`.
+                while (actual().lexema == ".") {
+                    avanzar();
+                    if (actual().es(TipoToken::Identificador) ||
+                        actual().es(TipoToken::PalabraClave)) {
+                        fin_tipo = actual().span.fin;
+                        avanzar();
+                    } else {
+                        error_en(actual(), diagnostico::codigos::TOKEN_INESPERADO,
+                                 "un nombre de tipo");
+                        return nullptr;
+                    }
+                }
+                const std::string_view tipo =
+                    fuentes_.contenido(archivo_).substr(inicio_tipo, fin_tipo - inicio_tipo);
                 if (actual().lexema == "{") {
                     ExpresionPtr nodo = analizar_construccion(tipo);
                     if (nodo) {

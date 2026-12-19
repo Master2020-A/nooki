@@ -3,7 +3,32 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.25.0] — 2026-12-18
+
+### Sprint 270 — Nombres de módulo para tipos y enumeraciones (2026-12-18)
+
+- Los tipos y las enumeraciones de un módulo se nombran con el módulo: `modulo.tipo` (y con el alias de
+  `importar modulo como alias`). Vale en anotaciones, construcciones (`modulo.tipo { ... }`), `nuevo
+  modulo.clase` (con campos o con constructor), variantes (`modulo.color.rojo`) y patrones (`caso
+  modulo.color.rojo`).
+- Dentro de un módulo, un nombre sin calificar prefiere el tipo del propio módulo (antes podía resolver al
+  de otro módulo cargado antes). Sin calificar y fuera de su módulo vale si un solo módulo lo define.
+- Nuevo `NOK3016`: un tipo sin calificar que definen varios módulos pide calificarlo. Un tipo privado de
+  otro módulo es `NOK3009` (antes se colaba).
+- El nombre C de una enumeración de módulo lleva el módulo (`nooki_modulo_color`,
+  `NOOKI_MODULO_COLOR_ROJO`): dos módulos pueden tener enumeraciones homónimas, también con las mismas
+  variantes.
+- El generador resuelve los nombres relativos al módulo en funciones, métodos, campos, enumeraciones y
+  prototipos; y el verificador también (incluida la exhaustividad de `coincide` con patrones calificados).
+- El arnés de conformidad compila los casos inválidos que tienen `biblioteca/` por el conductor (antes solo
+  leía `principal.oki`, así que no cargaba sus módulos).
+- Corregido el cotejo de tipos de un préstamo: `&figuras.punto` y `&punto` son el mismo tipo.
+- Casos `0172-modulo-tipos`, `0173-modulo-alias-tipos` (válidos) y `0055-tipo-ambiguo`,
+  `0056-tipo-privado` (inválidos).
+- **Batería: 172 casos medidos en memoria, 0 bytes.**
+
 ## [1.24.0] — 2026-12-18
+
 
 ### Sprint 269 — La duración del préstamo guardado en una variable (2026-12-18)
 
