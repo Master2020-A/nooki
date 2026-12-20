@@ -2922,6 +2922,7 @@ funcion principal() -> entero {
 | Servidor | Qué hace |
 |---|---|
 | `http.escuchar(puerto)` | abre el servidor en loopback; `0` pide un puerto libre |
+| `http.escuchar_seguro(puerto, &certificado, &clave)` | como `escuchar`, pero con TLS (PEM en Unix; PFX y su contraseña en Windows) |
 | `http.puerto(servidor)` | el puerto |
 | `http.atender(servidor)` | espera una petición |
 | `http.metodo`, `http.ruta`, `http.cuerpo`, `http.cabeceras` | consulta la petición |
@@ -2930,14 +2931,33 @@ funcion principal() -> entero {
 | `http.responder_con(peticion, estado, &texto, &cabeceras)` | contesta con cabeceras propias |
 | `http.liberar(peticion)`, `http.cerrar(servidor)` | sueltan memoria |
 
-El cliente habla `http://` y `https://`; el servidor escucha en loopback y solo entiende HTTP. Con
-`https://` se valida el certificado del servidor y el nombre del host (OpenSSL en Unix, SChannel en
-Windows); si no cuadra, la petición devuelve `Fallo`. Con `Connection: keep-alive` (o HTTP/1.1 sin
+El cliente habla `http://` y `https://`; el servidor escucha en loopback. Con `escuchar_seguro` cada
+conexión del servidor habla TLS (certificado y clave PEM en Unix; un PFX y su contraseña en Windows); con
+`escuchar` sigue siendo HTTP. Con `https://` se valida el certificado del servidor y el nombre del host
+(OpenSSL en Unix, SChannel en Windows); si no cuadra, la petición devuelve `Fallo`. Con `Connection: keep-alive` (o HTTP/1.1 sin
 `Connection: close`) la conexión sigue abierta para más peticiones; el cliente sigue pidiendo una por conexión
 si usa `pedir`/`traer`, y **reutiliza la conexión** con `conectar` + `pedir_en` (si el servidor la cierra, la
 vuelve a abrir). Un cuerpo con `Transfer-Encoding: chunked` se junta antes de entregarlo. El servidor cierra
 las conexiones que llevan más de 30 s sin uso y, con el cupo lleno, hace sitio cerrando la inactiva más
 antigua.
+
+Un servidor TLS se abre igual, con `escuchar_seguro`:
+
+```nooki
+usar http
+
+funcion principal() -> entero {
+    variable certificado = "certificado.pem" + ""   // en Windows, un .pfx
+    variable clave = "clave.pem" + ""              // en Windows, su contraseña
+    variable servidor = http.escuchar_seguro(8443, &certificado, &clave)
+    variable peticion = http.atender(servidor)
+    variable cuerpo = "hola" + ""
+    http.responder(peticion, 200, &cuerpo)
+    http.liberar(peticion)
+    http.cerrar(servidor)
+    retornar 0
+}
+```
 
 ### Red: sockets TCP
 
@@ -2970,7 +2990,8 @@ funcion principal() -> entero {
 | `red.recibir(conexion)` | lee **una línea**; vacío si se cerró |
 | `red.cerrar(conexion)` | cierra y libera |
 
-Solo TCP, solo loopback, sin TLS. Un servidor que atienda a varios clientes a la vez usa `hilos.crear_con`.
+Solo TCP, solo loopback, sin TLS (`http` sí lo tiene, también en el servidor). Un servidor que atienda a
+varios clientes a la vez usa `hilos.crear_con`.
 
 ### Los argumentos de la línea de órdenes
 

@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.32
+# Especificación del lenguaje NOOKI v1.33
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48) y la v1.32 (§49) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49) y la v1.33 (§50) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2040,7 +2040,8 @@ imprimir(red.recibir(atencion))
 - El servidor ata a **loopback** (`127.0.0.1`). Abrir a la red exterior no está previsto en esta versión.
 - `escuchar(0)` pide un puerto libre al sistema operativo.
 - `recibir` lee hasta el salto de línea, hasta 4096 bytes. El salto no se incluye.
-- No hay UDP, ni TLS, ni `async`. Un servidor con varios clientes usa `hilos.crear_con`.
+- No hay UDP ni `async`. `red` no habla TLS; `http` sí, también en el servidor (§50). Un servidor con
+  varios clientes usa `hilos.crear_con`.
 
 ## 24. Ampliación de la v1.7 — NORMATIVO
 
@@ -2112,6 +2113,7 @@ coincide (r) {
 | Función | Devuelve |
 |---|---|
 | `escuchar(puerto)` | identificador del servidor; `0` si falló; `0` como puerto pide uno libre |
+| `escuchar_seguro(puerto, &certificado, &clave)` | como `escuchar`, pero cada conexión habla TLS; `0` si no pudo abrir (§50) |
 | `puerto(servidor)` | el puerto asignado |
 | `atender(servidor)` | el identificador de una petición; `0` si falló |
 | `metodo(peticion)`, `ruta(peticion)`, `cuerpo(peticion)`, `cabeceras(peticion)` | sobre la petición |
@@ -2121,7 +2123,8 @@ coincide (r) {
 
 - Solo se atiende a través de **loopback** (`127.0.0.1`).
 - Una petición por conexión; `responder` cierra la conexión.
-- No hay TLS en el servidor (el cliente sí lo habla, §43) ni `Transfer-Encoding: chunked`.
+- Con `escuchar_seguro` el servidor habla TLS (§50); `escuchar` sigue siendo HTTP. No hay
+  `Transfer-Encoding: chunked` en las peticiones que recibe.
 
 ### 25.4 Variantes con varios campos
 
@@ -2570,7 +2573,7 @@ variable sesion = http.conectar_seguro(&host, 443)
   coincidir. Si no, la petición devuelve `Fallo` (no se manda la petición).
 - `http.conectar_seguro(host, puerto) -> entero` es como `http.conectar` pero con TLS; `pedir_en` y
   `cerrar_sesion` valen igual.
-- Solo el **cliente** habla TLS: `escuchar` y `atender` siguen siendo HTTP (loopback).
+- El servidor también puede hablar TLS: `escuchar_seguro` (§50). `escuchar` sigue siendo HTTP.
 - Se usa la librería TLS del sistema: OpenSSL en Unix (`libssl`/`libcrypto`) y SChannel en Windows. El
   programa generado se enlaza con esas bibliotecas cuando usa `http` (`-lssl -lcrypto` /
   `-lsecur32`); el C que imprime `--emitir-c` necesita las mismas.
@@ -2669,3 +2672,21 @@ externo "m" funcion sqrt(x: flotante) -> flotante
   Una que se contiene a sí misma, directa o indirectamente, no se traduce (`NOK6003`).
 - `NOK3017` es el error de un campo que no es escalar ni otra `externo estructura`.
 - Se accede igual que a los escalares (`r.origen.a`) y se copia por valor con el resto de la estructura.
+
+## 50. Ampliación de la v1.33 — NORMATIVO
+
+### 50.1 Servidor TLS
+
+```nooki
+variable servidor = http.escuchar_seguro(8443, &certificado, &clave)
+```
+
+- `http.escuchar_seguro(puerto, &certificado, &clave) -> entero` abre un servidor como `escuchar`, pero
+  cada conexión habla TLS. Devuelve `0` si no pudo abrir (certificado o clave ilegibles, contraseña
+  equivocada...).
+- `atender`, `responder`, `responder_con`, `cerrar` y las funciones de consulta valen igual. No se pide
+  certificado al cliente.
+- En Unix `certificado` y `clave` son archivos PEM. En Windows `certificado` es un PFX (PKCS#12) y
+  `clave` su contraseña. Se habla TLS 1.2 o superior con la librería del sistema (OpenSSL / SChannel).
+- El programa que usa `http` en Windows se enlaza también con `crypt32` (`-lcrypt32`); en Unix sigue
+  necesitando `-lssl -lcrypto`.

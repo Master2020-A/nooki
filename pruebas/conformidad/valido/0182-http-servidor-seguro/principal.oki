@@ -1,0 +1,14 @@
+usar http
+
+funcion principal() -> entero {
+    variable certificado = "no-existe-certificado.pem" + ""
+    variable clave = "no-existe-clave.pem" + ""
+    variable servidor = http.escuchar_seguro(0, &certificado, &clave)
+    si (servidor == 0) {
+        imprimir("sin servidor")
+    } sino {
+        http.cerrar(servidor)
+        imprimir("abrio")
+    }
+    retornar 0
+}

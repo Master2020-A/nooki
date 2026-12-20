@@ -1955,6 +1955,7 @@ externo funcion nooki_ht_cuerpo(id: entero) -> texto
 externo funcion nooki_ht_cabeceras(id: entero) -> texto
 externo funcion nooki_ht_liberar(id: entero) -> vacio
 externo funcion nooki_ht_servidor(puerto: entero) -> entero
+externo funcion nooki_ht_servidor_seguro(puerto: entero, certificado: texto, clave: texto) -> entero
 externo funcion nooki_ht_puerto(servidor: entero) -> entero
 externo funcion nooki_ht_atender(servidor: entero) -> entero
 externo funcion nooki_ht_responder(peticion: entero, estado: entero, cuerpo: texto) -> vacio
@@ -1987,6 +1988,12 @@ publico funcion traer(url: &texto) -> respuesta_http {
 
 publico funcion escuchar(puerto: entero) -> entero {
     retornar nooki_ht_servidor(puerto)
+}
+
+// Como `escuchar`, pero cada conexion habla TLS: el certificado y la clave son
+// rutas de archivo (PEM en Unix; un PFX y su contrasena en Windows).
+publico funcion escuchar_seguro(puerto: entero, certificado: &texto, clave: &texto) -> entero {
+    retornar nooki_ht_servidor_seguro(puerto, *certificado, *clave)
 }
 
 publico funcion puerto(servidor: entero) -> entero {
@@ -3037,7 +3044,7 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
     if (hace_falta_http) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(http_nativo.make_preferred()));
 #if defined(_WIN32)
-        comando += " -lws2_32 -lsecur32";
+        comando += " -lws2_32 -lsecur32 -lcrypt32";
 #else
         // TLS de cliente: OpenSSL del sistema.
         comando += " -lssl -lcrypto";

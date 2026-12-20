@@ -18,9 +18,13 @@ fi
 
 trabajo="$(mktemp -d)"
 servidor=""
+nooki_servidor=""
 limpiar() {
     if [ -n "$servidor" ]; then
         kill "$servidor" 2>/dev/null
+    fi
+    if [ -n "$nooki_servidor" ]; then
+        kill "$nooki_servidor" 2>/dev/null
     fi
     rm -rf "$trabajo"
 }
@@ -153,8 +157,80 @@ comprobar "host distinto" "fallo" "$salida"
 salida="$(SSL_CERT_FILE="$trabajo/cert.pem" "$nooki" ejecutar "$trabajo/sesion.oki" 2>&1)"
 comprobar "sesión segura" "sesion 200" "$salida"
 
+# --- Servidor TLS propio: `escuchar_seguro` ---
+puerto2=$((20000 + (RANDOM % 20000)))
+cat > "$trabajo/servidor.oki" <<'OKI'
+usar http
+usar textos
+
+funcion principal() -> entero {
+    variable certificado = "CERT" + ""
+    variable clave = "CLAVE" + ""
+    variable servidor = http.escuchar_seguro(PUERTO, &certificado, &clave)
+    si (servidor == 0) {
+        imprimir("sin servidor")
+        retornar 0
+    }
+    variable peticion = http.atender(servidor)
+    si (peticion != 0) {
+        variable cuerpo = "hola seguro" + ""
+        http.responder(peticion, 200, &cuerpo)
+        http.liberar(peticion)
+    }
+    http.cerrar(servidor)
+    retornar 0
+}
+OKI
+sed -e "s|PUERTO|$puerto2|g" -e "s|CERT|$trabajo/cert.pem|g" \
+    -e "s|CLAVE|$trabajo/clave.pem|g" -i "$trabajo/servidor.oki"
+"$nooki" ejecutar "$trabajo/servidor.oki" >"$trabajo/nooki-servidor.log" 2>&1 &
+nooki_servidor=$!
+listo=0
+for _ in $(seq 1 400); do
+    if (echo | openssl s_client -connect "127.0.0.1:$puerto2" -servername localhost \
+        >/dev/null 2>&1); then
+        listo=1
+        break
+    fi
+    sleep 0.1
+done
+if [ "$listo" -ne 1 ]; then
+    echo "tls: el servidor TLS de Nooki no arrancó"
+    fallos=$((fallos + 1))
+else
+    cat > "$trabajo/cliente-servidor.oki" <<'OKI'
+usar http
+usar textos
+
+funcion principal() -> entero {
+    variable url = "https://localhost:PUERTO/" + ""
+    variable r = http.traer(&url)
+    coincide (r) {
+        caso Respuesta(estado, contenido, encabezados) => {
+            imprimir("servidor " + textos.de_entero(estado))
+            imprimir(contenido)
+        }
+        caso Fallo(motivo) => {
+            imprimir("fallo")
+        }
+    }
+    retornar 0
+}
+OKI
+    sed -i "s/PUERTO/$puerto2/g" "$trabajo/cliente-servidor.oki"
+    salida="$(SSL_CERT_FILE="$trabajo/cert.pem" "$nooki" ejecutar "$trabajo/cliente-servidor.oki" 2>&1)"
+    comprobar "servidor TLS propio" "servidor 200" "$salida"
+    comprobar "cuerpo del servidor" "hola seguro" "$salida"
+    sleep 0.3
+    if kill -0 "$nooki_servidor" 2>/dev/null; then
+        kill "$nooki_servidor" 2>/dev/null
+    fi
+    wait "$nooki_servidor" 2>/dev/null
+    nooki_servidor=""
+fi
+
 if [ "$fallos" -ne 0 ]; then
     echo "tls: $fallos comprobaciones fallaron"
     exit 1
 fi
-echo "tls: certificado confiable, no confiable, host distinto y sesión segura"
+echo "tls: certificado confiable, no confiable, host distinto, sesión segura y servidor TLS propio"

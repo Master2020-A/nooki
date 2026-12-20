@@ -345,6 +345,9 @@ publico funcion traer(url: &texto) -> respuesta_http {
 publico funcion escuchar(puerto: entero) -> entero {
 ```
 ```text
+publico funcion escuchar_seguro(puerto: entero, certificado: &texto, clave: &texto) -> entero {
+```
+```text
 publico funcion puerto(servidor: entero) -> entero {
 ```
 ```text

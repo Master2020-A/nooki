@@ -3,7 +3,27 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.33.0] — 2026-12-19
+
+### Sprint 278 — TLS de servidor en `http` (2026-12-19)
+
+- `http.escuchar_seguro(puerto, &certificado, &clave) -> entero` abre un servidor cuyas conexiones hablan
+  TLS; `atender`, `responder`, `responder_con`, `cerrar` y la consulta valen igual. Devuelve `0` si no
+  pudo abrir.
+- OpenSSL en Unix (certificado y clave PEM; TLS 1.2 o superior) y SChannel en Windows (el certificado es
+  un PFX y la clave su contraseña). El servidor no pide certificado al cliente. Windows enlaza ahora
+  también `crypt32`.
+- El runtime guarda el estado TLS por conexión (`nooki_ht_conexion.tls`), lo usa para recibir y responder
+  y lo libera al cerrar cada conexión o el servidor; las peticiones recuerdan el TLS de su conexión.
+- Prueba local en `herramientas/probar-tls.sh`: servidor TLS de Nooki atendiendo a un cliente Nooki por
+  https (además de las pruebas de cliente existentes).
+- Caso válido `0182-http-servidor-seguro` (certificado inexistente: `0`).
+- Documentación: spec §25.2/§25.3/§43.1 y nueva §50; manual (tabla, párrafo y ejemplo); `docs/referencia`
+  regenerada.
+- **Batería: 181 casos medidos en memoria, 0 bytes.**
+
 ## [1.32.0] — 2026-12-19
+
 
 ### Sprint 277 — Gramáticas de editores y estructuras de C anidadas (2026-12-19)
 
