@@ -1,0 +1,95 @@
+usar resultado
+
+estructura ficha {
+    publico union: texto
+    publico n: entero
+}
+
+clase bolsa {
+    publico union: texto
+    publico n: entero
+
+    constructor(t: &texto, k: entero) {
+        este.union = *t
+        este.n = k
+    }
+
+    funcion combinar(union: entero) -> entero {
+        retornar este.n + union
+    }
+
+    funcion mostrar() -> texto {
+        retornar este.union
+    }
+}
+
+enumeracion dato {
+    union(cadena: texto, union: entero)
+    nada
+}
+
+funcion dividir(a: entero, b: entero) -> resultado {
+    si (b == 0) {
+        retornar Error("cero" + "")
+    }
+    retornar Ok(a / b)
+}
+
+funcion con_union(a: entero) -> resultado {
+    variable union = dividir(a, 2)?
+    retornar Ok(union + 1)
+}
+
+
+rasgo Suma {
+    funcion union() -> entero
+}
+
+clase uno implementa Suma {
+    publico n: entero
+
+    publico funcion union() -> entero {
+        retornar este.n
+    }
+}
+
+externo estructura union {
+    publico union: entero
+    publico x: entero
+}
+
+externo funcion consumir(p: &union) -> entero
+
+funcion principal() -> entero {
+    variable f = ficha { union: "hola" + "", n: 2 }
+    imprimir(f.union.largo())
+    imprimir(f.union)
+    variable nombre = "ana" + ""
+    variable b = nuevo bolsa(&nombre, 4)
+    imprimir(b.combinar(3))
+    imprimir(b.mostrar())
+    variable d = union("x" + "", 7)
+    coincide (d) {
+        caso union(cadena, union) => imprimir(cadena.largo() + union)
+        caso dato.nada => imprimir(0)
+    }
+    coincide (con_union(8)) {
+        caso Ok(v) => imprimir(v)
+        caso Error(m) => imprimir(0)
+    }
+    variable base = 100
+    variable lambda = funcion(union: entero) -> entero => union + base
+    imprimir(lambda(5))
+    variable numeros = Vector<entero>.nuevo()
+    numeros.agregar(1)
+    numeros.agregar(2)
+    para (union en numeros) {
+        imprimir(union)
+    }
+    variable u = nuevo uno { n: 4 }
+    variable s: &Suma = &u
+    imprimir(s.union())
+    variable v = union { union: 2, x: 3 }
+    imprimir(v.union + v.x)
+    retornar 0
+}

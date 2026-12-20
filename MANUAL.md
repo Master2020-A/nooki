@@ -3275,12 +3275,12 @@ tamano  tamano_signado
 
 ```
 
-`union` sigue reservada porque es palabra clave de C. Ya no se reservan `modulo`, `donde`, `es`,
-`intentar`, `atrapar`, `finalmente`, `lanzar`, `asincrono`, `esperar`, `macro` ni `mixin`: se pueden
-usar como nombres. (Y `abstracta`, `Este` y `flotante32` siguen reservadas por ser de la
-especificación.)
+Las palabras que son clave de C (`union`, `int`, `long`, `for`…) se pueden usar como nombres: el C
+generado las prefija. Ya no se reservan `modulo`, `donde`, `es`, `intentar`, `atrapar`, `finalmente`,
+`lanzar`, `asincrono`, `esperar`, `macro` ni `mixin`. (Y `abstracta`, `Este` y `flotante32` siguen
+reservadas por ser de la especificación.)
 
-Son **74**. La lista exacta, agrupada y generada desde el compilador, está en
+Son **73**. La lista exacta, agrupada y generada desde el compilador, está en
 [`docs/referencia/palabras.md`](docs/referencia/palabras.md); y la tabla completa de los 52
 diagnósticos, en [`docs/referencia/diagnosticos.md`](docs/referencia/diagnosticos.md).
 

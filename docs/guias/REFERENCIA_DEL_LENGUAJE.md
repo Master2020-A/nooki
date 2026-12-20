@@ -65,7 +65,7 @@ no válidos   2nombre       texto (reservada)   clase (reservada)
 Las **palabras clave se escriben sin tilde**. `función` no es una palabra clave; el lexer
 emite `NOK1001` y sugiere `funcion`.
 
-### 1.3 Palabras reservadas (74)
+### 1.3 Palabras reservadas (73)
 
 | Grupo | Palabras |
 |---|---|
@@ -77,10 +77,10 @@ emite `NOK1001` y sugiere `funcion`.
 | Literales (3) | `falso`, `nulo`, `verdadero` |
 | Conversión (1) | `como` |
 | Bajo nivel (2) | `asm`, `inseguro` |
-| Reservadas sin sintaxis (1) | `union` |
-Las únicas reservadas sin sintaxis en la implementación son `abstracta`, `Este`, `flotante32` y `union`
-(palabra clave de C). `modulo`, `donde`, `es`, `intentar`, `atrapar`, `finalmente`, `lanzar`,
-`asincrono`, `esperar`, `macro` y `mixin` ya no se reservan.
+Las únicas reservadas sin sintaxis en la implementación son `abstracta`, `Este` y `flotante32`.
+`modulo`, `donde`, `es`, `intentar`, `atrapar`, `finalmente`, `lanzar`, `asincrono`, `esperar`, `macro`,
+`mixin` y `union` ya no se reservan. Las palabras clave de C como nombres (`union`, `int`, `long`…) se
+emiten con el prefijo `nooki_id_`.
 
 ### 1.4 Comentarios
 

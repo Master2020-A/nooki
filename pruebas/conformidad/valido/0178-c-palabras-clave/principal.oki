@@ -1,0 +1,18 @@
+// Palabras clave de C como nombres: el C generado las prefija.
+funcion union(a: entero) -> entero {
+    retornar a + 1
+}
+
+funcion principal() -> entero {
+    variable int = 1
+    variable long = 2
+    variable for = 3
+    variable switch = 4
+    variable struct = 5
+    variable unsigned = 6
+    imprimir(int + long + for + switch + struct + unsigned)
+    imprimir(union(9))
+    variable while = 10
+    imprimir(while)
+    retornar 0
+}

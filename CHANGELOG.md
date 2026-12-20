@@ -3,7 +3,25 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.29.0] — 2026-12-19
+
+### Sprint 274 — Identificadores que son palabras clave de C (2026-12-19)
+
+- `union` deja de estar reservada: es un identificador normal en cualquier posición (campo, variable,
+  parámetro, variante, método, ligadura, parámetro de lambda o variable de bucle).
+- El C generado prefija con `nooki_id_` las variables, parámetros, campos y variantes cuyo nombre es
+  palabra clave de C (`union` → `nooki_id_union`); antes `variable int` o `variable union` rompían el C
+  con `NOK6002`. Las funciones y los tipos ya llevaban prefijo, y las `externo estructura` cuyo nombre sea
+  palabra clave de C también se prefijan (`struct nooki_id_union`).
+- La tabla virtual de clases y rasgos y el despacho por tabla de rasgo usan el mismo escape.
+- **73** palabras reservadas (52 palabras clave y 21 tipos). La especificación §2.3, §34.2 y una §46
+  nueva; §45 se anota como superada en lo de `union`.
+- Manual (§26), guías y `docs/referencia` regenerada.
+- Casos válidos `0177-union-libre` y `0178-c-palabras-clave`.
+- **Batería: 177 casos medidos en memoria, 0 bytes.**
+
 ## [1.28.0] — 2026-12-19
+
 
 ### Sprint 273 — Palabras reservadas que se liberan (2026-12-19)
 

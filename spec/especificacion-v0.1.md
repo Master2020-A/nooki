@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.28
+# Especificación del lenguaje NOOKI v1.29
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44) y la v1.28 (§45) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45) y la v1.29 (§46) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -57,11 +57,9 @@ letra         = a..z | A..Z | á é í ó ú ü ñ | Á É Í Ó Ú Ü Ñ
 
 **Memoria y enlace (3):** `inseguro` `mutable` `asm`
 
-**Reservada por ser palabra clave de C (1):** `union`
-
-> **Total: 53 palabras clave + 21 tipos (74).** Ninguna lleva tilde. `función`, `tamaño` o `sí` producen error con sugerencia de la forma correcta (ADR-008).
+> **Total: 52 palabras clave + 21 tipos (73).** Ninguna lleva tilde. `función`, `tamaño` o `sí` producen error con sugerencia de la forma correcta (ADR-008).
 >
-> Ya no se reservan `modulo`, `donde`, `es`, `intentar`, `atrapar`, `finalmente`, `lanzar`, `asincrono`, `esperar`, `macro` ni `mixin`: son identificadores normales (§45). Siguen reservadas, sin sintaxis en la implementación, `abstracta` (clases abstractas), `Este` (tipo propio) y `flotante32` (flotante de 32 bits), de la especificación.
+> Ya no se reservan `modulo`, `donde`, `es`, `intentar`, `atrapar`, `finalmente`, `lanzar`, `asincrono`, `esperar`, `macro` ni `mixin` (§45) ni `union` (§46): son identificadores normales. Siguen reservadas, sin sintaxis en la implementación, `abstracta` (clases abstractas), `Este` (tipo propio) y `flotante32` (flotante de 32 bits), de la especificación.
 
 ### 2.4 Literales — NORMATIVO
 
@@ -2364,9 +2362,7 @@ como pendiente y ya se implementa:
 | Volver a macOS | no se valida; está aparcado |
 | Reasignar una variable de clase dueña de un objeto (`p = nuevo X`) | no libera el objeto anterior (fuga); mover con `variable q = p` sí es limpio |
 
-| Identificadores que son palabras clave de C (`int`, `long`, `for`, `switch`…) | el C generado no compila (`NOK6002`); `union` sigue reservada por eso |
-
-Siguen reservadas, sin sintaxis en la implementación, `abstracta` (clases abstractas), `Este` (tipo propio) y `flotante32` (flotante de 32 bits), de la especificación. Las demás palabras que la especificación reservaba para formas no implementadas ya no se reservan (§45).
+Siguen reservadas, sin sintaxis en la implementación, `abstracta` (clases abstractas), `Este` (tipo propio) y `flotante32` (flotante de 32 bits), de la especificación. Las demás palabras que la especificación reservaba para formas no implementadas ya no se reservan (§45, §46).
 
 ## 35. Ampliación de la v1.18 — NORMATIVO
 
@@ -2627,9 +2623,23 @@ externo "m" funcion sqrt(x: flotante) -> flotante
 - La implementación deja de reservar once palabras que no tenían sintaxis: `modulo`, `donde`, `es`,
   `intentar`, `atrapar`, `finalmente`, `lanzar`, `asincrono`, `esperar`, `macro` y `mixin`. Ahora pueden
   usarse como nombres de variables, parámetros, funciones, tipos y campos.
-- `union` sigue reservada porque es palabra clave de C y el generador emite los nombres de variables y
-  campos tal cual (lo mismo pasa, sin reservarla, con `int`, `long`, `for`…: §34.2).
+- `union` sigue reservada en la v1.28 porque es palabra clave de C y el generador emite los nombres de
+  variables y campos tal cual; la v1.29 la libera escapando esos nombres (§46).
 - Siguen reservadas las 74 palabras de §2.3 (53 palabras clave y 21 tipos). Las formas de la
   especificación que usaban las palabras liberadas (la declaración `modulo`, las cláusulas `donde`, `es`,
   el manejo de errores con `intentar`/`atrapar`/`finalmente`/`lanzar`, `asincrono`/`esperar`, macros y
   `mixin`) no forman parte de la implementación.
+
+## 46. Ampliación de la v1.29 — NORMATIVO
+
+### 46.1 Identificadores que son palabras clave de C
+
+- `union` deja de estar reservada: es un identificador normal en cualquier posición (campo, variable,
+  parámetro, variante, método, ligadura, parámetro de lambda o variable de bucle).
+- En el C generado, una variable, un parámetro, un campo o una variante cuyo nombre es palabra clave de C
+  se emite con el prefijo `nooki_id_` (`union` → `nooki_id_union`). Así valen como nombres `int`, `long`,
+  `union`, `for`…, que antes rompían el C generado con `NOK6002`.
+- Las funciones y los tipos ya llevan prefijo (`nooki_`, `nooki_<modulo>_`). El nombre de una
+  `externo estructura` que sea palabra clave de C se prefija igual (`union` → `struct nooki_id_union`).
+- La tabla virtual de clases y rasgos y el despacho por tabla de rasgo usan el mismo escape.
+- Total de palabras reservadas: 73 (52 palabras clave y 21 tipos).

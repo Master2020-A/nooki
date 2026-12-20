@@ -66,10 +66,10 @@ bool es_continuacion(char32_t c) noexcept {
 }
 
 // ---------------------------------------------------------------------------
-// Palabras reservadas (74: 53 palabras clave + 21 tipos; especificación §2.3)
+// Palabras reservadas (73: 52 palabras clave + 21 tipos; especificación §2.3)
 // ---------------------------------------------------------------------------
 
-constexpr std::array<std::string_view, 74> PALABRAS_RESERVADAS{{
+constexpr std::array<std::string_view, 73> PALABRAS_RESERVADAS{{
     "Este",           "abstracta",  "asm",        "booleano",  "bucle",       "byte",
     "caracter",       "caso",       "clase",      "coincide",  "como",        "constante",
     "constructor",    "continuar",  "destructor", "en",        "entero",      "entero128",
@@ -81,8 +81,8 @@ constexpr std::array<std::string_view, 74> PALABRAS_RESERVADAS{{
     "natural8",       "nuevo",      "nulo",       "obtener",   "para",        "paso",
     "privado",        "propiedad",  "protegido",  "publico",   "rasgo",       "retornar",
     "romper",         "si",         "sino",       "sinosi",    "super",       "tamano",
-    "tamano_signado", "texto",      "tipo",       "union",     "usar",        "vacio",
-    "variable",       "verdadero",
+    "tamano_signado", "texto",      "tipo",       "usar",      "vacio",       "variable",
+    "verdadero",
 }};
 
 static_assert(std::is_sorted(PALABRAS_RESERVADAS.begin(), PALABRAS_RESERVADAS.end()),

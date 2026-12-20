@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-El compilador reconoce **74 palabras reservadas**. Ninguna puede usarse como
+El compilador reconoce **73 palabras reservadas**. Ninguna puede usarse como
 nombre de variable, función, campo o tipo.
 
 | Grupo | Palabras |
@@ -13,4 +13,3 @@ nombre de variable, función, campo o tipo.
 | Literales (3) | `falso`, `nulo`, `verdadero` |
 | Conversión (1) | `como` |
 | Bajo nivel (2) | `asm`, `inseguro` |
-| Reservadas sin sintaxis (1) | `union` |

@@ -278,10 +278,36 @@ std::string tipo_estructura(std::string_view nombre) {
 }
 
 /// Nombre de C de una estructura, con el módulo por delante cuando lo tiene.
+/// Nombre de C de una variable, un parámetro, un campo o una variante: si
+/// coincide con una palabra clave de C se antepone «nooki_id_». Las funciones y
+/// los tipos ya llevan prefijo y no lo necesitan.
+std::string id_c(std::string_view nombre) {
+    static constexpr std::string_view RESERVADAS[] = {
+        "auto",       "break",     "case",           "char",
+        "const",      "continue",  "default",        "do",
+        "double",     "else",      "enum",           "extern",
+        "float",      "for",       "goto",           "if",
+        "inline",     "int",       "long",           "register",
+        "restrict",   "return",    "short",          "signed",
+        "sizeof",     "static",    "struct",         "switch",
+        "typedef",    "union",     "unsigned",       "void",
+        "volatile",   "while",     "_Alignas",       "_Alignof",
+        "_Atomic",    "_Bool",     "_Complex",       "_Generic",
+        "_Imaginary", "_Noreturn", "_Static_assert", "_Thread_local",
+    };
+    for (const std::string_view reservada : RESERVADAS) {
+        if (nombre == reservada) {
+            return "nooki_id_" + std::string(nombre);
+        }
+    }
+    return std::string(nombre);
+}
+
 std::string tipo_estructura(const sintactico::DefinicionTipo& definicion) {
     if (definicion.es_externa) {
-        // Conserva el nombre de C: `externo estructura tm` es `struct tm`.
-        return "struct " + std::string(definicion.nombre);
+        // Conserva el nombre de C: `externo estructura tm` es `struct tm`. Si el
+        // nombre es palabra clave de C se prefija, porque `struct union` no existe.
+        return "struct " + id_c(definicion.nombre);
     }
     std::string salida = "nooki_";
     if (!definicion.modulo.empty()) {
@@ -3053,7 +3079,7 @@ public:
                         salida_ << ", ";
                     }
                     primero = false;
-                    salida_ << tipo_de_parametro_c(parametro.tipo) << ' ' << parametro.nombre;
+                    salida_ << tipo_de_parametro_c(parametro.tipo) << ' ' << id_c(parametro.nombre);
                 }
                 salida_ << ");\n";
                 sustitucion_.clear();
@@ -3142,7 +3168,7 @@ public:
                     salida_ << ", ";
                 }
                 primero_parametro = false;
-                salida_ << tipo_parametro << ' ' << lambda.nombres_lambda[i];
+                salida_ << tipo_parametro << ' ' << id_c(lambda.nombres_lambda[i]);
                 declarar(lambda.nombres_lambda[i], tipo_parametro);
             }
             salida_ << ") {\n";
@@ -3188,7 +3214,7 @@ public:
             } else if (vuelta == "void") {
                 salida_ << indentacion() << cuerpo_lambda << ";\n";
                 for (const auto& [nombre_parametro, soltar] : soltar_parametros) {
-                    salida_ << indentacion() << soltar << "(&" << nombre_parametro << ");\n";
+                    salida_ << indentacion() << soltar << "(&" << id_c(nombre_parametro) << ");\n";
                 }
                 salida_ << indentacion() << "return;\n";
             } else {
@@ -3197,7 +3223,7 @@ public:
                 salida_ << indentacion() << vuelta << " " << temporal << " = " << cuerpo_lambda
                         << ";\n";
                 for (const auto& [nombre_parametro, soltar] : soltar_parametros) {
-                    salida_ << indentacion() << soltar << "(&" << nombre_parametro << ");\n";
+                    salida_ << indentacion() << soltar << "(&" << id_c(nombre_parametro) << ");\n";
                 }
                 salida_ << indentacion() << "return " << temporal << ";\n";
             }
@@ -3212,7 +3238,7 @@ public:
                         << "_envoltorio(void* entorno__";
                 for (std::size_t i = 0; i < lambda.nombres_lambda.size(); ++i) {
                     salida_ << ", " << tipo_de_parametro_c(lambda.tipos_lambda[i]) << ' '
-                            << lambda.nombres_lambda[i];
+                            << id_c(lambda.nombres_lambda[i]);
                 }
                 salida_ << ") {\n";
                 salida_ << "    (void)entorno__;\n";
@@ -3221,7 +3247,7 @@ public:
                     if (i > 0) {
                         salida_ << ", ";
                     }
-                    salida_ << lambda.nombres_lambda[i];
+                    salida_ << id_c(lambda.nombres_lambda[i]);
                 }
                 salida_ << ");\n}\n\n";
             }
@@ -3318,7 +3344,7 @@ public:
                 }
                 salida += tipo_declarado_c(funcion.parametros[i].tipo);
                 salida += ' ';
-                salida += funcion.parametros[i].nombre;
+                salida += id_c(funcion.parametros[i].nombre);
             }
         }
         salida += ')';
@@ -3755,10 +3781,10 @@ private:
                 // unión se pisaban entre sí si una variante tenía más de uno.
                 salida_ << "        struct {\n";
                 for (const sintactico::Campo& campo : variante.campos) {
-                    salida_ << "            " << tipo_declarado_c(campo.tipo) << ' ' << campo.nombre
-                            << ";\n";
+                    salida_ << "            " << tipo_declarado_c(campo.tipo) << ' '
+                            << id_c(campo.nombre) << ";\n";
                 }
-                salida_ << "        } " << variante.nombre << ";\n";
+                salida_ << "        } " << id_c(variante.nombre) << ";\n";
             }
             salida_ << "    } datos;\n";
             salida_ << "};\n\n";
@@ -3798,7 +3824,7 @@ private:
                     for (const sintactico::Campo& campo : variante.campos) {
                         if (campo.tipo == "texto") {
                             salida_ << "        nooki_texto_soltar(&valor->datos."
-                                    << variante.nombre << "." << campo.nombre << ");\n";
+                                    << id_c(variante.nombre) << "." << id_c(campo.nombre) << ");\n";
                         }
                     }
                     salida_ << "    }\n";
@@ -3833,14 +3859,14 @@ private:
             ContextoModulo contexto_modulo_14(modulo_actual_, definicion.modulo);
             if (definicion.es_externa) {
                 // Estructura de C: se define con su nombre de C y sus campos tal cual.
-                salida_ << "struct " << definicion.nombre << " {\n";
+                salida_ << "struct " << id_c(definicion.nombre) << " {\n";
                 for (const sintactico::Campo& campo : definicion.campos) {
-                    salida_ << "    " << tipo_declarado_c(campo.tipo) << " " << campo.nombre
+                    salida_ << "    " << tipo_declarado_c(campo.tipo) << " " << id_c(campo.nombre)
                             << ";\n";
                 }
                 salida_ << "};\n\n";
                 // Su opcional: `intervalo?`.
-                salida_ << "typedef struct {\n    int hay;\n    struct " << definicion.nombre
+                salida_ << "typedef struct {\n    int hay;\n    struct " << id_c(definicion.nombre)
                         << " valor;\n} nooki_opcional_" << definicion.nombre << ";\n\n";
                 continue;
             }
@@ -3852,7 +3878,7 @@ private:
                 salida_ << "    const " << raiz_c(nombre_c) << "_vtabla* vtabla;\n";
             }
             for (const auto& [campo, tipo_campo] : campos_planos_[nombre_c]) {
-                salida_ << "    " << tipo_campo << ' ' << campo << ";\n";
+                salida_ << "    " << tipo_campo << ' ' << id_c(campo) << ";\n";
             }
             salida_ << "} " << nombre_c << ";\n\n";
 
@@ -3926,7 +3952,7 @@ private:
                         if (tipo_campo == "nooki_texto" || tipo_campo == "nooki_caja" ||
                             tipo_campo.rfind("nooki_vector_", 0) == 0 ||
                             tipo_campo.rfind("nooki_mapa_", 0) == 0) {
-                            salida_ << "    " << tipo_campo << "_soltar(&valor->" << campo
+                            salida_ << "    " << tipo_campo << "_soltar(&valor->" << id_c(campo)
                                     << ");\n";
                         }
                     }
@@ -3946,8 +3972,8 @@ private:
                         if (tipo_campo == "nooki_texto" || tipo_campo == "nooki_caja" ||
                             tipo_campo.rfind("nooki_vector_", 0) == 0 ||
                             tipo_campo.rfind("nooki_mapa_", 0) == 0) {
-                            salida_ << "    valor." << campo << " = " << tipo_campo
-                                    << "_copiar(valor." << campo << ");\n";
+                            salida_ << "    valor." << id_c(campo) << " = " << tipo_campo
+                                    << "_copiar(valor." << id_c(campo) << ");\n";
                         }
                     }
                     salida_ << "    return valor;\n}\n\n";
@@ -3999,7 +4025,7 @@ private:
                 salida_ << "static " << tipo << " " << tipo << "_vista(" << tipo << " valor) {\n";
                 for (const auto& [campo, tipo_campo] : campos) {
                     if (tipo_campo == "nooki_texto") {
-                        salida_ << "    valor." << campo << ".propio = 0;\n";
+                        salida_ << "    valor." << id_c(campo) << ".propio = 0;\n";
                     }
                 }
                 salida_ << "    return valor;\n}\n\n";
@@ -4008,7 +4034,8 @@ private:
                 for (const auto& [campo, tipo_campo] : campos) {
                     if (tipo_campo == "nooki_texto" || tipo_campo.rfind("nooki_vector_", 0) == 0 ||
                         tipo_campo.rfind("nooki_mapa_", 0) == 0 || tipo_campo == "nooki_caja") {
-                        salida_ << "    " << tipo_campo << "_soltar(&valor->" << campo << ");\n";
+                        salida_ << "    " << tipo_campo << "_soltar(&valor->" << id_c(campo)
+                                << ");\n";
                     }
                 }
                 salida_ << "}\n\n";
@@ -4191,7 +4218,7 @@ private:
                 salida_ << "typedef struct nooki_" << rasgo.nombre << "_vtabla {\n";
                 for (const sintactico::Funcion& metodo : rasgo.metodos) {
                     salida_ << "    " << tipo_declarado_c(metodo.tipo_retorno) << " (*"
-                            << metodo.nombre << ")(void*";
+                            << id_c(metodo.nombre) << ")(void*";
                     for (const sintactico::Parametro& parametro : metodo.parametros) {
                         salida_ << ", " << tipo_de_parametro_c(parametro.tipo);
                     }
@@ -4249,7 +4276,8 @@ private:
                     }
                 }
                 campos_[nombre_c][std::string(campo.nombre)] = tipo_declarado_c(tipo_campo);
-                salida_ << "    " << tipo_declarado_c(tipo_campo) << ' ' << campo.nombre << ";\n";
+                salida_ << "    " << tipo_declarado_c(tipo_campo) << ' ' << id_c(campo.nombre)
+                        << ";\n";
             }
             salida_ << "} " << nombre_c << ";\n\n";
 
@@ -4260,14 +4288,15 @@ private:
                 const std::string tipo_campo =
                     tipo_declarado_c(sustituir_tipo(campo.tipo, *generico->second, argumentos));
                 if (tipo_campo == "nooki_texto") {
-                    salida_ << "    nooki_texto_soltar(&valor->" << campo.nombre << ");\n";
+                    salida_ << "    nooki_texto_soltar(&valor->" << id_c(campo.nombre) << ");\n";
                     con_dueno = true;
                 } else if (tipo_campo == "nooki_caja") {
-                    salida_ << "    nooki_caja_soltar(&valor->" << campo.nombre << ");\n";
+                    salida_ << "    nooki_caja_soltar(&valor->" << id_c(campo.nombre) << ");\n";
                     con_dueno = true;
                 } else if (tipo_campo.rfind("nooki_vector_", 0) == 0 ||
                            tipo_campo.rfind("nooki_mapa_", 0) == 0) {
-                    salida_ << "    " << tipo_campo << "_soltar(&valor->" << campo.nombre << ");\n";
+                    salida_ << "    " << tipo_campo << "_soltar(&valor->" << id_c(campo.nombre)
+                            << ");\n";
                     con_dueno = true;
                 }
             }
@@ -4308,7 +4337,7 @@ private:
                 if (metodo == nullptr) {
                     continue;
                 }
-                salida_ << "    " << tipo_declarado_c(metodo->tipo_retorno) << " (*" << nombre
+                salida_ << "    " << tipo_declarado_c(metodo->tipo_retorno) << " (*" << id_c(nombre)
                         << ")(void*";
                 for (const sintactico::Parametro& parametro : metodo->parametros) {
                     salida_ << ", " << tipo_de_parametro_c(parametro.tipo);
@@ -4522,13 +4551,13 @@ private:
                             << "_" << exigido.nombre << "(void* objeto";
                     for (const sintactico::Parametro& parametro : exigido.parametros) {
                         salida_ << ", " << tipo_de_parametro_c(parametro.tipo) << ' '
-                                << parametro.nombre;
+                                << id_c(parametro.nombre);
                     }
                     salida_ << ") {\n";
                     salida_ << "    return " << tipo_c << "_" << exigido.nombre << "((" << tipo_c
                             << "*)objeto";
                     for (const sintactico::Parametro& parametro : exigido.parametros) {
-                        salida_ << ", " << parametro.nombre;
+                        salida_ << ", " << id_c(parametro.nombre);
                     }
                     salida_ << ");\n}\n\n";
                 }
@@ -4583,7 +4612,7 @@ private:
                     if (i != 0) {
                         salida_ << ", ";
                     }
-                    salida_ << campos[i].second << ' ' << campos[i].first;
+                    salida_ << campos[i].second << ' ' << id_c(campos[i].first);
                 }
             }
             salida_ << ") {\n";
@@ -4591,7 +4620,7 @@ private:
                     << nombre_c << "));\n";
             salida_ << "    if (objeto == NULL) {\n        return NULL;\n    }\n";
             for (const auto& [campo, tipo_campo] : campos) {
-                salida_ << "    objeto->" << campo << " = " << campo << ";\n";
+                salida_ << "    objeto->" << id_c(campo) << " = " << id_c(campo) << ";\n";
             }
             // El constructor corre tras rellenar los campos: inicializa lo que no
             // venga en la construcción.
@@ -4633,7 +4662,7 @@ private:
                                 salida_ << ", ";
                             }
                             salida_ << tipo_de_parametro_c(ctor->parametros[i].tipo) << ' '
-                                    << ctor->parametros[i].nombre;
+                                    << id_c(ctor->parametros[i].nombre);
                         }
                         salida_ << ") {\n";
                         salida_ << "    " << nombre_c << "* objeto = (" << nombre_c
@@ -4643,7 +4672,7 @@ private:
                                 << (dueno_ctor == nombre_c ? std::string("objeto")
                                                            : "(" + dueno_ctor + "*)objeto");
                         for (const auto& parametro : ctor->parametros) {
-                            salida_ << ", " << parametro.nombre;
+                            salida_ << ", " << id_c(parametro.nombre);
                         }
                         salida_ << ");\n";
                         salida_ << "    return objeto;\n}\n\n";
@@ -4680,14 +4709,14 @@ private:
             }
             for (const auto& [campo, tipo_campo] : campos) {
                 if (tipo_campo == "nooki_texto") {
-                    salida_ << "    nooki_texto_soltar(&objeto->" << campo << ");\n";
+                    salida_ << "    nooki_texto_soltar(&objeto->" << id_c(campo) << ");\n";
                 } else if (tipo_campo == "nooki_caja") {
-                    salida_ << "    nooki_caja_soltar(&objeto->" << campo << ");\n";
+                    salida_ << "    nooki_caja_soltar(&objeto->" << id_c(campo) << ");\n";
                 } else if (tipo_campo.rfind("nooki_vector_", 0) == 0 ||
                            tipo_campo.rfind("nooki_mapa_", 0) == 0 ||
                            tipo_campo.rfind("nooki_compartido", 0) == 0 ||
                            tipo_campo.rfind("nooki_cierre", 0) == 0) {
-                    salida_ << "    " << tipo_campo << "_soltar(&objeto->" << campo << ");\n";
+                    salida_ << "    " << tipo_campo << "_soltar(&objeto->" << id_c(campo) << ");\n";
                 }
             }
             salida_ << "    free(objeto);\n}\n\n";
@@ -4814,7 +4843,7 @@ private:
                 continue;  // ya se soltó en esta misma salida
             }
             salida_ << indentacion() << it->funcion << "(" << (it->por_puntero ? "" : "&")
-                    << it->nombre << ");\n";
+                    << id_c(it->nombre) << ");\n";
         }
         // No se vacía: cada camino de salida emite sus propias liberaciones. Si se
         // vaciara, un `retornar` dentro de un `si` se llevaría por delante la lista
@@ -5709,7 +5738,7 @@ private:
         // Una estructura de C conserva su nombre: `intervalo` es `struct intervalo`.
         if (const sintactico::DefinicionTipo* definicion = tipo_ptr_buscado(escrito);
             definicion != nullptr && definicion->es_externa) {
-            return "struct " + std::string(definicion->nombre);
+            return "struct " + id_c(definicion->nombre);
         }
         return {};
     }
@@ -5757,12 +5786,12 @@ private:
                 if (parametro.tipo.rfind("funcion(", 0) == 0) {
                     const std::size_t posicion = tipo_parametro.find("(*)");
                     salida += tipo_parametro.substr(0, posicion + 2);
-                    salida += std::string(parametro.nombre);
+                    salida += id_c(parametro.nombre);
                     salida += tipo_parametro.substr(posicion + 2);
                 } else {
                     salida += tipo_parametro;
                     salida += ' ';
-                    salida += parametro.nombre;
+                    salida += id_c(parametro.nombre);
                 }
             }
         }
@@ -5801,7 +5830,7 @@ private:
             primero = false;
             salida += tipo_de_parametro_c(parametro.tipo);
             salida += ' ';
-            salida += parametro.nombre;
+            salida += id_c(parametro.nombre);
         }
 
         salida += ')';
@@ -5878,7 +5907,7 @@ private:
                 salida_ << ", ";
             }
             primero = false;
-            salida_ << tipo_de_parametro_c(parametro.tipo) << ' ' << parametro.nombre;
+            salida_ << tipo_de_parametro_c(parametro.tipo) << ' ' << id_c(parametro.nombre);
         }
         salida_ << ") {\n";
 
@@ -6241,8 +6270,9 @@ private:
             salida_ << indentacion() << "if (" << temporal << ".etiqueta != 0) {\n";
             salida_ << indentacion() << "    return " << temporal << ";\n";
             salida_ << indentacion() << "}\n";
-            salida_ << indentacion() << campo_exito << " " << sentencia.nombre << " = " << temporal
-                    << ".datos." << exito.nombre << "." << exito.campos[0].nombre << ";\n";
+            salida_ << indentacion() << campo_exito << " " << id_c(sentencia.nombre) << " = "
+                    << temporal << ".datos." << id_c(exito.nombre) << "."
+                    << id_c(exito.campos[0].nombre) << ";\n";
             declarar(sentencia.nombre, campo_exito);
             return;
         }
@@ -6279,7 +6309,7 @@ private:
             const std::string puntero = tipo_de_parametro_c(sentencia.tipo_declarado);
             const std::size_t posicion = puntero.find("(*)");
             const std::string valor_inicial = expresion(*sentencia.expresion);
-            salida_ << indentacion() << puntero.substr(0, posicion + 2) << sentencia.nombre
+            salida_ << indentacion() << puntero.substr(0, posicion + 2) << id_c(sentencia.nombre)
                     << puntero.substr(posicion + 2) << " = " << valor_inicial << ";\n";
             declarar(sentencia.nombre, puntero);
             return;
@@ -6321,7 +6351,7 @@ private:
         // Un puntero a función, venga de donde venga: el nombre va dentro.
         if (const std::size_t puntero = tipo.find(" (*)("); puntero != std::string::npos) {
             const std::string valor_inicial = expresion(*sentencia.expresion);
-            salida_ << indentacion() << tipo.substr(0, puntero + 3) << sentencia.nombre
+            salida_ << indentacion() << tipo.substr(0, puntero + 3) << id_c(sentencia.nombre)
                     << tipo.substr(puntero + 3) << " = " << valor_inicial << ";\n";
             declarar(sentencia.nombre, tipo);
             return;
@@ -6386,7 +6416,7 @@ private:
         if (es_vista_de_otro(*sentencia.expresion) && tipo_con_dueno(tipo)) {
             valor_inicial = tipo + "_copiar(" + valor + ")";
         }
-        salida_ << tipo << ' ' << sentencia.nombre << " = " << valor_inicial << ";\n";
+        salida_ << tipo << ' ' << id_c(sentencia.nombre) << " = " << valor_inicial << ";\n";
 
         // Una construcción con variables con dueño se queda con ellas.
         if (sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion) {
@@ -6560,10 +6590,10 @@ private:
         const bool inclusivo = rango->lexema == "..=";
         const std::string paso = sentencia.paso ? expresion(*sentencia.paso) : "1";
 
-        salida_ << indentacion() << "for (long long " << sentencia.nombre << " = "
-                << expresion(*rango->izquierda) << "; " << sentencia.nombre
+        salida_ << indentacion() << "for (long long " << id_c(sentencia.nombre) << " = "
+                << expresion(*rango->izquierda) << "; " << id_c(sentencia.nombre)
                 << (inclusivo ? " <= " : " < ") << expresion(*rango->derecha) << "; "
-                << sentencia.nombre << " += " << paso << ") {\n";
+                << id_c(sentencia.nombre) << " += " << paso << ") {\n";
 
         abrir_ambito();
         declarar(sentencia.nombre, "long long");
@@ -6602,10 +6632,10 @@ private:
 
         // Si el bucle pide el índice, se declara con ese nombre.
         if (!sentencia.indice.empty()) {
-            salida_ << indentacion() << "long long " << sentencia.indice << " = " << indice
+            salida_ << indentacion() << "long long " << id_c(sentencia.indice) << " = " << indice
                     << ";\n";
         }
-        salida_ << indentacion() << elemento << " " << nombre << " = " << tipo_base
+        salida_ << indentacion() << elemento << " " << id_c(nombre) << " = " << tipo_base
                 << "_obtener(__nooki_col, " << indice << ");\n";
 
         abrir_ambito();
@@ -7418,7 +7448,7 @@ private:
             if (!declarada_aqui(nombre) && retornos_.count(nombre) != 0) {
                 return nombre_c(nombre);
             }
-            return nombre;
+            return id_c(nombre);
         }
         case TipoExpresion::Lambda: {
             // La lambda se emite aparte. Si captura, esta expresión construye el
@@ -7557,7 +7587,7 @@ private:
             const std::string nombre_campo =
                 i < nodo.nombres_campo.size() ? std::string(nodo.nombres_campo[i]) : "?";
             salida += '.';
-            salida += nombre_campo;
+            salida += id_c(nombre_campo);
             salida += " = ";
             std::string valor = nodo.lista[i] ? expresion(*nodo.lista[i]) : "0";
             // Un campo con dueño que recibe una vista necesita su propia copia.
@@ -7620,14 +7650,15 @@ private:
                      i < variante->campos.size() && i < rama.patron.ligaduras.size(); ++i) {
                     const std::string campo_c = tipo_declarado_c(variante->campos[i].tipo);
                     const bool texto_ligado = campo_c == "nooki_texto";
-                    salida_ << indentacion() << campo_c << " " << rama.patron.ligaduras[i] << " = ";
+                    salida_ << indentacion() << campo_c << " " << id_c(rama.patron.ligaduras[i])
+                            << " = ";
                     if (texto_ligado) {
                         // Copia propia: el valor examinado se libera al terminar el
                         // `coincide`, y una vista dejaría el texto colgando.
                         salida_ << "nooki_texto_copiar(";
                     }
-                    salida_ << temporal << ".datos." << variante->nombre << "."
-                            << variante->campos[i].nombre;
+                    salida_ << temporal << ".datos." << id_c(variante->nombre) << "."
+                            << id_c(variante->campos[i].nombre);
                     if (texto_ligado) {
                         salida_ << ")";
                     }
@@ -7821,7 +7852,7 @@ private:
                             tipo_ptr_.count(base) != 0 && tipo_ptr_.at(base)->es_clase;
                         const std::string acceso = base_clase ? ".valor->" : ".valor.";
                         return "(" + objeto + ".hay ? (" + opcional + "){ 1, " + objeto + acceso +
-                               std::string(nodo.anotacion) + " } : (" + opcional + "){ 0 })";
+                               id_c(nodo.anotacion) + " } : (" + opcional + "){ 0 })";
                     }
                 }
             }
@@ -7857,7 +7888,7 @@ private:
             }
         }
         if (nodo.izquierda->tipo == sintactico::TipoExpresion::Este) {
-            return "este->" + nodo.anotacion;
+            return "este->" + id_c(nodo.anotacion);
         }
         const std::string objeto = tipo_de(*nodo.izquierda);
         if (objeto.rfind("nooki_opcional_", 0) == 0) {
@@ -7865,9 +7896,9 @@ private:
             return "0";
         }
         if (!objeto.empty() && objeto.back() == '*') {
-            return expresion(*nodo.izquierda) + "->" + nodo.anotacion;
+            return expresion(*nodo.izquierda) + "->" + id_c(nodo.anotacion);
         }
-        return expresion(*nodo.izquierda) + "." + nodo.anotacion;
+        return expresion(*nodo.izquierda) + "." + id_c(nodo.anotacion);
     }
 
     std::string unaria(const sintactico::Expresion& nodo) {
@@ -8450,11 +8481,11 @@ private:
             if (!datos.campos.empty()) {
                 std::string salida = "(" + tipo_estructura(enumeracion) +
                                      "){ .etiqueta = " + std::to_string(indice) + ", .datos = { .";
-                salida += datos.nombre;
+                salida += id_c(datos.nombre);
                 salida += " = {";
                 for (std::size_t i = 0; i < datos.campos.size() && i < nodo.lista.size(); ++i) {
                     salida += " .";
-                    salida += datos.campos[i].nombre;
+                    salida += id_c(datos.campos[i].nombre);
                     salida += " = ";
                     salida += nodo.lista[i] ? expresion(*nodo.lista[i]) : "0";
                     salida += ",";
@@ -9041,21 +9072,22 @@ private:
     /// Vacía una variable con dueño: su valor pasa a otro sitio.
     void anular_variable(const std::string& nombre) {
         const std::string tipo = buscar(nombre);
+        const std::string en_c = id_c(nombre);
         if (tipo == "nooki_caja") {
-            salida_ << indentacion() << nombre << ".datos = NULL;\n";
+            salida_ << indentacion() << en_c << ".datos = NULL;\n";
         } else if (tipo == "nooki_texto") {
-            salida_ << indentacion() << nombre << ".datos = NULL;\n";
-            salida_ << indentacion() << nombre << ".largo = 0;\n";
-            salida_ << indentacion() << nombre << ".propio = 0;\n";
+            salida_ << indentacion() << en_c << ".datos = NULL;\n";
+            salida_ << indentacion() << en_c << ".largo = 0;\n";
+            salida_ << indentacion() << en_c << ".propio = 0;\n";
         } else if (tipo.rfind("nooki_vector_", 0) == 0) {
-            salida_ << indentacion() << nombre << ".datos = NULL;\n";
-            salida_ << indentacion() << nombre << ".largo = 0;\n";
-            salida_ << indentacion() << nombre << ".capacidad = 0;\n";
+            salida_ << indentacion() << en_c << ".datos = NULL;\n";
+            salida_ << indentacion() << en_c << ".largo = 0;\n";
+            salida_ << indentacion() << en_c << ".capacidad = 0;\n";
         } else if (tipo.rfind("nooki_mapa_", 0) == 0) {
             // Un mapa guarda sus cubetas, no un `datos`.
-            salida_ << indentacion() << nombre << ".cubetas = NULL;\n";
-            salida_ << indentacion() << nombre << ".largo = 0;\n";
-            salida_ << indentacion() << nombre << ".capacidad = 0;\n";
+            salida_ << indentacion() << en_c << ".cubetas = NULL;\n";
+            salida_ << indentacion() << en_c << ".largo = 0;\n";
+            salida_ << indentacion() << en_c << ".capacidad = 0;\n";
         }
     }
 
@@ -9163,8 +9195,8 @@ private:
         // `&Rasgo`: la referencia lleva el objeto y su tabla.
         if (tipo_de(*acceso.izquierda).rfind("nooki_ref_", 0) == 0) {
             std::string salida = expresion(*acceso.izquierda) + ".tabla->" +
-                                 std::string(acceso.anotacion) + "(" +
-                                 expresion(*acceso.izquierda) + ".objeto";
+                                 id_c(acceso.anotacion) + "(" + expresion(*acceso.izquierda) +
+                                 ".objeto";
             for (const sintactico::ExpresionPtr& argumento : nodo.lista) {
                 if (!argumento) {
                     continue;
@@ -9279,7 +9311,7 @@ private:
         std::string salida;
         if (virtual_aqui) {
             salida = "((const " + raiz_c(tipo_objeto) + "_vtabla*)" + objeto_ptr + "->vtabla)->" +
-                     std::string(acceso.anotacion) + "((void*)" + objeto_ptr;
+                     id_c(acceso.anotacion) + "((void*)" + objeto_ptr;
         } else {
             salida = tipo_objeto + "_" + std::string(acceso.anotacion) + "(" + objeto_ptr;
         }
