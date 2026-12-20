@@ -1742,7 +1742,7 @@ Ya tienes lo necesario para escribir programas de consola, datos y escritorio. P
    operadores, biblioteca y diagnósticos.
 4. **La especificación:** [`spec/especificacion-v0.1.md`](../../spec/especificacion-v0.1.md),
    el documento normativo (incluye cosas que la implementación todavía no tiene).
-5. **Los ejemplos:** [`ejemplos/`](../../ejemplos/), ocho programas ejecutables.
+5. **Los ejemplos:** [`ejemplos/`](../../ejemplos/), veinte programas ejecutables.
 6. **La interfaz:** [`docs/INTERFAZ.md`](../INTERFAZ.md).
 7. **Los proyectos y dependencias:** [`docs/PROYECTO.md`](../PROYECTO.md).
 8. **La guía del administrador:** [instalación, equipos y CI](GUIA_DEL_ADMINISTRADOR.md).

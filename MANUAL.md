@@ -3185,6 +3185,37 @@ funcion principal() -> entero {
 La segunda vez que se ejecuta, la red ya viene entrenada del archivo. Con los pesos viajan también los
 ejemplos, así que se puede **seguir entrenando** donde se dejó.
 
+### Un ejemplo completo: recomendador médico
+
+[`ejemplos/20-recomendador`](ejemplos/20-recomendador/principal.oki) junta todo el recorrido: lee un
+CSV con datos sintéticos, normaliza, separa entrenamiento y prueba, entrena una red de dos capas ocultas,
+mide con datos que no vio, guarda el modelo y recomienda un nivel de seguimiento con un formulario
+gráfico, por línea de órdenes o en modo de prueba. Sirve de base para una aplicación real, pero el modelo
+de juguete no es un dispositivo médico.
+
+```nooki
+usar redes
+
+funcion principal() -> entero {
+    variable red = redes.nueva_profunda(5, 12, 3)
+    variable x = Vector<flotante>.nuevo()
+    x.agregar(0.1)
+    x.agregar(0.6)
+    x.agregar(0.4)
+    x.agregar(0.3)
+    x.agregar(0.8)
+    redes.ejemplo_profunda(red, &x, 2)
+    redes.entrenar_profunda_lote(red, 200, 0.3, 8, 0.9)
+    imprimir(redes.predecir_profunda(red, &x))
+    redes.liberar_profunda(red)
+    retornar 0
+}
+```
+
+Lo importante no está en la red, sino en lo que la rodea: escoger los rangos de normalización, no
+entrenar con el mismo conjunto con el que se mide, guardar el modelo sin dar por bueno que acierte
+fuera, y presentar la salida como una sugerencia y no como un diagnóstico.
+
 ---
 
 ## 24. Las herramientas

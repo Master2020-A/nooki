@@ -1,0 +1,32 @@
+// Asignar una vista de texto (campo, elemento o *prestamo) copia: el dueno
+// conserva el suyo y se puede reasignar sin liberar dos veces.
+usar textos
+
+clase ficha {
+    publico nombre: texto
+    publico marcador: texto
+}
+
+funcion copiar_en(destino: &mutable texto, fuente: &texto) -> vacio {
+    *destino = *fuente
+}
+
+funcion principal() -> entero {
+    variable f = nuevo ficha { nombre: "hola" + "", marcador: "vacio" + "" }
+    variable copia = f.nombre
+    imprimir(copia)
+    copia = f.marcador
+    imprimir(copia)
+    imprimir(f.marcador)
+    f.nombre = f.marcador
+    imprimir(f.nombre)
+    f.marcador = "otro" + ""
+    imprimir(f.marcador)
+    imprimir(f.nombre)
+    variable a = "alfa" + ""
+    variable b = "beta" + ""
+    copiar_en(&mutable a, &b)
+    imprimir(a)
+    imprimir(b)
+    retornar 0
+}

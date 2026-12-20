@@ -3,7 +3,32 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.34.0] — 2026-12-20
+
+### Sprint 279 — Recomendador médico de juguete (2026-12-20)
+
+- Nuevo ejemplo ejecutable `ejemplos/20-recomendador/`: lee `datos.csv` (120 filas sintéticas: edad,
+  presión, glucosa, colesterol, IMC → nivel 0/1/2), normaliza, parte 3/4 entrenamiento y 1/4 prueba,
+  entrena una red de dos capas ocultas con lotes y momento, evalúa con datos que no vio, guarda
+  `modelo.red` y recomienda un nivel de seguimiento.
+- Modos: prueba automática sin argumentos (con `esperado.txt`), `entrenar`, `ventana` (formulario con
+  cinco campos) y `recomendar edad presion glucosa colesterol imc`.
+- **Arreglo del generador**: asignar a una variable o campo de tipo `texto` una vista (un campo, un
+  elemento o `*prestamo`) ahora **copia** el texto. Antes se adueñaba del búfer de la vista: el campo
+  quedaba colgando y al reasignarlo o al repintar un `campo` de la interfaz se liberaba dos veces (lo
+  destapó ASan con el formulario del ejemplo; el mismo patrón estaba en `controles`).
+- **Arreglo del generador al construir**: solo se mueve lo que se pasa directo a un campo o parámetro
+  con dueño. Antes se vaciaban todos los identificadores que aparecían en la construcción, aunque
+  fueran prestados (`nuevo X(&variable)`) o usados en una concatenación (`ficha { campo: "a" + nombre }`),
+  y la variable quedaba vacía y su búfer se fugaba.
+- Casos válidos `0183-vista-texto-copia` y `0184-construccion-prestamo`.
+- Documentación: `ejemplos/LEEME.md`, MANUAL §23 (un ejemplo completo), LEEME, guía y spec §51
+  (nueva). `.gitignore` deja de ignorar `ejemplos/20-recomendador/datos.csv` (entrada).
+- La suite de ejemplos ejecuta el nuevo programa (7 ejemplos con salida esperada).
+- **Batería: 183 casos medidos en memoria, 0 bytes.**
+
 ## [1.33.0] — 2026-12-19
+
 
 ### Sprint 278 — TLS de servidor en `http` (2026-12-19)
 

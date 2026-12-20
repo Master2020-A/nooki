@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.33
+# Especificación del lenguaje NOOKI v1.34
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49) y la v1.33 (§50) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50) y la v1.34 (§51) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2690,3 +2690,24 @@ variable servidor = http.escuchar_seguro(8443, &certificado, &clave)
   `clave` su contraseña. Se habla TLS 1.2 o superior con la librería del sistema (OpenSSL / SChannel).
 - El programa que usa `http` en Windows se enlaza también con `crypt32` (`-lcrypt32`); en Unix sigue
   necesitando `-lssl -lcrypto`.
+
+## 51. Ampliación de la v1.34 — NORMATIVO
+
+### 51.1 Recomendador de juguete — INFORMATIVO
+
+- Esta versión no cambia el lenguaje. Añade el ejemplo ejecutable `ejemplos/20-recomendador/`: lee un
+  CSV sintético, normaliza, aparta una parte para prueba, entrena una red de dos capas ocultas, la
+  evalúa, guarda el modelo y lo usa para recomendar un nivel de seguimiento (MANUAL §23).
+- La aplicación tiene cuatro modos: prueba automática (sin argumentos), `entrenar`, `ventana` y
+  `recomendar`.
+
+### 51.2 Asignar una vista de texto copia — NORMATIVO
+
+- Asignar a una variable o a un campo de tipo `texto` un valor que es una **vista** de otro (un campo, un
+  elemento o `*prestamo`) copia el texto: el dueño conserva el suyo.
+- Antes el C generado se adueñaba del búfer de la vista y el original quedaba colgando; al reasignar el
+  campo o al repintar un `campo` de la interfaz se liberaba dos veces.
+- Asignar un `texto` desde una variable lo mueve (`NOK5001` si se usa después); desde una llamada o una
+  construcción fresca se adopta el valor.
+- En una construcción, solo se mueve lo que se pasa **directo** a un campo o parámetro con dueño.
+  Pasar `&variable` o usar la variable dentro de una concatenación no la vacía.

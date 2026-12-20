@@ -1,0 +1,26 @@
+// Construir con un prestamo o con una concatenacion no vacia la variable:
+// solo se mueve lo que se pasa directo a un campo o parametro con dueno.
+usar textos
+
+clase cofre {
+    publico guardado: texto
+
+    constructor(t: &texto) {
+        este.guardado = *t
+    }
+}
+
+estructura pareja {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    variable nombre = "ana" + ""
+    variable c = nuevo cofre(&nombre)
+    imprimir(nombre)
+    imprimir(c.guardado)
+    variable q = pareja { nombre: "hola " + nombre }
+    imprimir(q.nombre)
+    imprimir(nombre)
+    retornar 0
+}

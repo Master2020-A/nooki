@@ -1,6 +1,6 @@
 # Ejemplos de Nooki
 
-Cuatro programas que se compilan y se ejecutan. Todos usan solo lo que el compilador soporta hoy.
+Veinte programas que se compilan y se ejecutan. Todos usan solo lo que el compilador soporta hoy.
 
 ## Preparar el compilador
 
@@ -35,6 +35,7 @@ Para dejarlo fijo, añade esa carpeta al `PATH` de tu sistema.
 | `17-servidor` | aplicación completa: API de tareas con HTTP, JSON y persistencia |
 | `18-gastos` | aplicación completa: CLI de gastos con JSON y persistencia |
 | `19-sitio` | aplicación completa: servidor con páginas HTML escritas a mano |
+| **`20-recomendador`** | **aplicación completa: recomendador médico con red neuronal, CSV y formulario** |
 
 ### 17 — Servidor de tareas
 
@@ -78,6 +79,23 @@ $ curl http://127.0.0.1:8080/
 
 Sin argumentos hace una prueba de extremo a extremo: servidor en un hilo, un GET, un POST del formulario, la
 página otra vez y el JSON. Usa `http`, `hilos`, `json`, `archivo`, `argumentos` y `textos`.
+
+### 20 — Recomendador médico
+
+Un recomendador de seguimiento escrito entero en Nooki: lee `datos.csv` (sintético), normaliza, entrena
+una red de dos capas ocultas, mide con datos que no entrenó, guarda `modelo.red` y recomienda un nivel.
+Tiene cuatro modos:
+
+```bash
+$ nooki ejecutar ejemplos/20-recomendador/principal.oki                # prueba automática
+$ nooki ejecutar ejemplos/20-recomendador/principal.oki entrenar       # entrena y guarda
+$ nooki ejecutar ejemplos/20-recomendador/principal.oki ventana        # formulario
+$ nooki ejecutar ejemplos/20-recomendador/principal.oki recomendar 72 165 180 280 34
+```
+
+Sin argumentos imprime la evaluación y dos recomendaciones; es determinista. El aviso va en el código y
+en el formulario: **datos sintéticos, no es una herramienta clínica**. Usa `redes`, `csv`, `archivo`,
+`textos`, `argumentos`, `ventana`, `controles` y `accesibilidad`.
 
 ### 01 — Hola
 

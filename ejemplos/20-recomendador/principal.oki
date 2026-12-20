@@ -1,0 +1,432 @@
+// Recomendador medico de juguete: lee un CSV, entrena una red de dos capas
+// ocultas, la evalua, la guarda y recomienda un nivel de seguimiento.
+//
+// Los datos y las etiquetas son SINTETICOS: esto es una demo, no un
+// dispositivo medico ni una herramienta de diagnostico real.
+//
+// Uso, desde la raiz del repositorio:
+//   nooki ejecutar ejemplos/20-recomendador/principal.oki              prueba automatica
+//   nooki ejecutar ejemplos/20-recomendador/principal.oki entrenar     entrena y guarda
+//   nooki ejecutar ejemplos/20-recomendador/principal.oki ventana      formulario grafico
+//   nooki ejecutar ejemplos/20-recomendador/principal.oki recomendar 72 165 180 280 34
+//
+// Usa: redes, csv, archivo, textos, argumentos, ventana, controles y accesibilidad.
+usar redes
+usar csv
+usar archivo
+usar textos
+usar argumentos
+usar ventana
+usar controles
+usar accesibilidad
+
+constante RUTA_DATOS = "ejemplos/20-recomendador/datos.csv"
+constante RUTA_MODELO = "ejemplos/20-recomendador/modelo.red"
+
+// --- Preparacion de los datos ---
+
+// Pasa una fila del CSV (5 variables) a un vector 0..1 con rangos fijos.
+funcion vector_de(fila: &texto) -> Vector<flotante> {
+    variable separador = ";" + ""
+    variable campos = csv.campos_con(fila, &separador)
+    variable v = Vector<flotante>.nuevo()
+    v.agregar((csv.a_numero(&campos.obtener(0)) - 30.0) / 50.0)
+    v.agregar((csv.a_numero(&campos.obtener(1)) - 95.0) / 85.0)
+    v.agregar((csv.a_numero(&campos.obtener(2)) - 70.0) / 130.0)
+    v.agregar((csv.a_numero(&campos.obtener(3)) - 150.0) / 160.0)
+    v.agregar((csv.a_numero(&campos.obtener(4)) - 18.0) / 22.0)
+    retornar v
+}
+
+funcion nivel_de(fila: &texto) -> entero {
+    variable separador = ";" + ""
+    variable campos = csv.campos_con(fila, &separador)
+    retornar csv.a_entero(&campos.obtener(5))
+}
+
+// Las mismas cuentas para un paciente nuevo que no viene en el CSV.
+funcion paciente(edad: flotante, presion: flotante, glucosa: flotante,
+                 colesterol: flotante, imc: flotante) -> Vector<flotante> {
+    variable v = Vector<flotante>.nuevo()
+    v.agregar((edad - 30.0) / 50.0)
+    v.agregar((presion - 95.0) / 85.0)
+    v.agregar((glucosa - 70.0) / 130.0)
+    v.agregar((colesterol - 150.0) / 160.0)
+    v.agregar((imc - 18.0) / 22.0)
+    retornar v
+}
+
+funcion recomendacion(nivel: entero) -> texto {
+    si (nivel == 0) {
+        retornar "nivel bajo: habitos saludables y control anual" + ""
+    }
+    si (nivel == 1) {
+        retornar "nivel medio: consulta y estudios en 3 meses" + ""
+    }
+    retornar "nivel alto: deriva a valoracion especializada" + ""
+}
+
+// --- Lectura, particion y entrenamiento ---
+
+funcion filas_de_datos() -> Vector<texto> {
+    variable ruta = RUTA_DATOS
+    retornar csv.filas(&ruta)
+}
+
+funcion datos_totales() -> entero {
+    variable filas = filas_de_datos()
+    si (filas.largo() < 2) {
+        retornar 0
+    }
+    retornar filas.largo() - 1
+}
+
+// Las tres cuartas partes para entrenar; el resto queda para prueba.
+funcion corte_entrenamiento() -> entero {
+    retornar 1 + (datos_totales() * 3) / 4
+}
+
+// Lee el CSV y entrena. Devuelve la red, o 0 si no pudo.
+funcion entrenar_nueva() -> entero {
+    variable filas = filas_de_datos()
+    si (filas.largo() < 2) {
+        retornar 0
+    }
+    variable red = redes.nueva_profunda(5, 12, 3)
+    si (red == 0) {
+        retornar 0
+    }
+    variable i = 1
+    variable corte = corte_entrenamiento()
+    mientras (i < corte) {
+        variable fila = filas.obtener(i)
+        variable muestra = vector_de(&fila)
+        variable nivel = nivel_de(&fila)
+        si (!redes.ejemplo_profunda(red, &muestra, nivel)) {
+            redes.liberar_profunda(red)
+            retornar 0
+        }
+        i = i + 1
+    }
+    redes.entrenar_profunda_lote(red, 6000, 0.35, 8, 0.9)
+    retornar red
+}
+
+funcion aciertos_de_prueba(red: entero) -> entero {
+    variable filas = filas_de_datos()
+    variable i = corte_entrenamiento()
+    variable bien = 0
+    mientras (i < filas.largo()) {
+        variable fila = filas.obtener(i)
+        variable muestra = vector_de(&fila)
+        variable nivel = nivel_de(&fila)
+        si (redes.evaluar_profunda(red, &muestra, nivel)) {
+            bien = bien + 1
+        }
+        i = i + 1
+    }
+    retornar bien
+}
+
+funcion total_de_prueba() -> entero {
+    variable filas = filas_de_datos()
+    retornar filas.largo() - corte_entrenamiento()
+}
+
+funcion guardar_modelo(red: entero) -> booleano {
+    variable ruta = RUTA_MODELO
+    retornar redes.guardar_profunda(red, &ruta)
+}
+
+funcion cargar_modelo() -> entero {
+    variable ruta = RUTA_MODELO
+    retornar redes.cargar_profunda(&ruta)
+}
+
+// Si hay modelo guardado se usa; si no, se entrena y se guarda.
+funcion asegurar_modelo() -> entero {
+    variable red = cargar_modelo()
+    si (red != 0) {
+        retornar red
+    }
+    red = entrenar_nueva()
+    si (red != 0) {
+        variable guardado = guardar_modelo(red)
+    }
+    retornar red
+}
+
+// --- Modos de ejecucion ---
+
+// Prueba automatica (sin argumentos): entrena, evalua y recomienda dos casos.
+funcion autoprueba() -> entero {
+    variable red = entrenar_nueva()
+    si (red == 0) {
+        imprimir("no se pudo entrenar el modelo")
+        retornar 1
+    }
+    imprimir("filas: " + textos.de_entero(datos_totales()))
+    imprimir("entrenamiento: " + textos.de_entero(redes.total_profunda(red)))
+    imprimir("aciertos en entrenamiento: " + textos.de_entero(redes.aciertos_profunda(red)) + "/" + textos.de_entero(redes.total_profunda(red)))
+    imprimir("prueba: " + textos.de_entero(aciertos_de_prueba(red)) + "/" + textos.de_entero(total_de_prueba()))
+    si (guardar_modelo(red)) {
+        imprimir("modelo guardado")
+    } sino {
+        imprimir("no se pudo guardar el modelo")
+    }
+    variable p1 = paciente(34.0, 110.0, 85.0, 170.0, 21.0)
+    variable c1 = redes.predecir_profunda(red, &p1)
+    imprimir("paciente 1: " + recomendacion(c1))
+    variable p2 = paciente(72.0, 165.0, 180.0, 280.0, 34.0)
+    variable c2 = redes.predecir_profunda(red, &p2)
+    imprimir("paciente 2: " + recomendacion(c2))
+    redes.liberar_profunda(red)
+    retornar 0
+}
+
+funcion recomendar_por_linea() -> entero {
+    si (argumentos.cantidad() < 7) {
+        imprimir("uso: recomendar edad presion glucosa colesterol imc")
+        retornar 64
+    }
+    variable a1 = argumentos.de(2)
+    variable a2 = argumentos.de(3)
+    variable a3 = argumentos.de(4)
+    variable a4 = argumentos.de(5)
+    variable a5 = argumentos.de(6)
+    variable red = asegurar_modelo()
+    si (red == 0) {
+        imprimir("no se pudo preparar el modelo")
+        retornar 1
+    }
+    variable muestra = paciente(csv.a_numero(&a1), csv.a_numero(&a2), csv.a_numero(&a3),
+                                csv.a_numero(&a4), csv.a_numero(&a5))
+    variable nivel = redes.predecir_profunda(red, &muestra)
+    imprimir(recomendacion(nivel))
+    imprimir("confianza: " + textos.de_flotante(redes.confianza_profunda(red, &muestra)))
+    redes.liberar_profunda(red)
+    retornar 0
+}
+
+// --- Formulario grafico ---
+
+funcion es_numero(valor: &texto) -> booleano {
+    variable recortado = valor.recortar()
+    si (recortado.largo() == 0) {
+        retornar falso
+    }
+    variable i = 0
+    variable separadores = 0
+    mientras (i < recortado.largo()) {
+        variable c = recortado.caracter(i)
+        si (c >= 48 && c <= 57) {
+            i = i + 1
+            continuar
+        }
+        si (c == 46 || c == 44) {
+            separadores = separadores + 1
+            si (separadores > 1) {
+                retornar falso
+            }
+            i = i + 1
+            continuar
+        }
+        retornar falso
+    }
+    retornar verdadero
+}
+
+funcion numero_de(valor: &texto) -> flotante {
+    variable coma = "," + ""
+    variable punto = "." + ""
+    variable limpio = textos.reemplazar(valor, &coma, &punto)
+    retornar csv.a_numero(&limpio)
+}
+
+funcion abrir_formulario(red: entero) -> entero {
+    variable titulo = "Nooki - Recomendador medico" + ""
+    variable v = ventana.abrir(&titulo, 600, 560)
+    si (v == 0) {
+        imprimir("sin entorno grafico")
+        retornar 0
+    }
+
+    variable f_edad = nuevo campo { x: 200, y: 70, ancho: 320, alto: 36,
+        contenido: "" + "", fondo: 0x313244, color: 0xF5E0DC, marcador: "30 a 80" + "" }
+    variable f_presion = nuevo campo { x: 200, y: 120, ancho: 320, alto: 36,
+        contenido: "" + "", fondo: 0x313244, color: 0xF5E0DC, marcador: "95 a 180" + "" }
+    variable f_glucosa = nuevo campo { x: 200, y: 170, ancho: 320, alto: 36,
+        contenido: "" + "", fondo: 0x313244, color: 0xF5E0DC, marcador: "70 a 200" + "" }
+    variable f_colesterol = nuevo campo { x: 200, y: 220, ancho: 320, alto: 36,
+        contenido: "" + "", fondo: 0x313244, color: 0xF5E0DC, marcador: "150 a 310" + "" }
+    variable f_imc = nuevo campo { x: 200, y: 270, ancho: 320, alto: 36,
+        contenido: "" + "", fondo: 0x313244, color: 0xF5E0DC, marcador: "18 a 40" + "" }
+    variable calcular = nuevo boton { x: 200, y: 320, ancho: 180, alto: 44,
+        contenido: "Recomendar" + "", fondo: 0x89B4FA, color: 0x11111B }
+    variable resultado = nuevo etiqueta { x: 40, y: 390, ancho: 520, alto: 56,
+        contenido: "" + "", color: 0xA6E3A1 }
+    variable foco_actual = nuevo foco { indice: 0, total: 6 }
+
+    variable rotulo_edad = "Edad" + ""
+    variable rotulo_presion = "Presion" + ""
+    variable rotulo_glucosa = "Glucosa" + ""
+    variable rotulo_colesterol = "Colesterol" + ""
+    variable rotulo_imc = "IMC" + ""
+
+    variable dibujar = verdadero
+    variable pedir = falso
+
+    mientras (ventana.viva(v)) {
+        si (dibujar || ventana.repintar(v)) {
+            ventana.limpiar(v, 0x1E1E2E)
+            variable cabecera = "Recomendador medico (datos sinteticos)" + ""
+            ventana.escribir_texto(v, 40, 34, &cabecera, 0xF5E0DC)
+
+            ventana.escribir_texto(v, 40, 93, &rotulo_edad, 0xBAC2DE)
+            ventana.escribir_texto(v, 40, 143, &rotulo_presion, 0xBAC2DE)
+            ventana.escribir_texto(v, 40, 193, &rotulo_glucosa, 0xBAC2DE)
+            ventana.escribir_texto(v, 40, 243, &rotulo_colesterol, 0xBAC2DE)
+            ventana.escribir_texto(v, 40, 293, &rotulo_imc, 0xBAC2DE)
+
+            f_edad.dibujar(v)
+            f_presion.dibujar(v)
+            f_glucosa.dibujar(v)
+            f_colesterol.dibujar(v)
+            f_imc.dibujar(v)
+            calcular.dibujar(v)
+            resultado.dibujar(v)
+
+            variable color_foco = 0xF9E2AF
+            si (foco_actual.es_actual(0)) {
+                ventana.rectangulo(v, 198, 68, 324, 2, color_foco)
+            } sino si (foco_actual.es_actual(1)) {
+                ventana.rectangulo(v, 198, 118, 324, 2, color_foco)
+            } sino si (foco_actual.es_actual(2)) {
+                ventana.rectangulo(v, 198, 168, 324, 2, color_foco)
+            } sino si (foco_actual.es_actual(3)) {
+                ventana.rectangulo(v, 198, 218, 324, 2, color_foco)
+            } sino si (foco_actual.es_actual(4)) {
+                ventana.rectangulo(v, 198, 268, 324, 2, color_foco)
+            } sino {
+                ventana.rectangulo(v, 198, 318, 184, 2, color_foco)
+            }
+
+            variable aviso = "Demo con datos sinteticos: no sirve para decidir nada real." + ""
+            ventana.escribir_texto(v, 40, 480, &aviso, 0xF38BA8)
+            variable pie = "Tab: siguiente   Intro: recomendar   Esc: salir" + ""
+            ventana.escribir_texto(v, 40, 518, &pie, 0x6C7086)
+
+            ventana.presentar(v)
+            dibujar = falso
+        }
+
+        variable cual_evento = ventana.evento(v)
+        mientras (cual_evento != 0) {
+            si (ventana.es_cerrar(cual_evento)) {
+                ventana.cerrar(v)
+                retornar 0
+            }
+            si (ventana.es_letra(cual_evento)) {
+                variable codigo = ventana.evento_letra(v)
+                si (foco_actual.es_actual(0)) {
+                    f_edad.escribir(codigo)
+                } sino si (foco_actual.es_actual(1)) {
+                    f_presion.escribir(codigo)
+                } sino si (foco_actual.es_actual(2)) {
+                    f_glucosa.escribir(codigo)
+                } sino si (foco_actual.es_actual(3)) {
+                    f_colesterol.escribir(codigo)
+                } sino si (foco_actual.es_actual(4)) {
+                    f_imc.escribir(codigo)
+                }
+                dibujar = verdadero
+            }
+            si (ventana.es_tecla(cual_evento)) {
+                variable tecla = ventana.evento_tecla(v)
+                si (tecla == 8) {
+                    si (foco_actual.es_actual(0)) {
+                        f_edad.borrar()
+                    } sino si (foco_actual.es_actual(1)) {
+                        f_presion.borrar()
+                    } sino si (foco_actual.es_actual(2)) {
+                        f_glucosa.borrar()
+                    } sino si (foco_actual.es_actual(3)) {
+                        f_colesterol.borrar()
+                    } sino si (foco_actual.es_actual(4)) {
+                        f_imc.borrar()
+                    }
+                }
+                si (tecla == 9) {
+                    foco_actual.siguiente()
+                }
+                si (tecla == 13) {
+                    pedir = verdadero
+                }
+                dibujar = verdadero
+            }
+            si (ventana.es_pulsacion(cual_evento)) {
+                si (calcular.pulsado(ventana.evento_x(v), ventana.evento_y(v))) {
+                    pedir = verdadero
+                }
+                dibujar = verdadero
+            }
+            cual_evento = ventana.evento(v)
+        }
+
+        si (pedir) {
+            si (!es_numero(&f_edad.contenido) || !es_numero(&f_presion.contenido) ||
+                !es_numero(&f_glucosa.contenido) || !es_numero(&f_colesterol.contenido) ||
+                !es_numero(&f_imc.contenido)) {
+                resultado.contenido = "Escribe numeros validos (punto o coma decimal)" + ""
+            } sino {
+                variable muestra_paciente = paciente(numero_de(&f_edad.contenido),
+                                                    numero_de(&f_presion.contenido),
+                                                    numero_de(&f_glucosa.contenido),
+                                                    numero_de(&f_colesterol.contenido),
+                                                    numero_de(&f_imc.contenido))
+                variable nivel = redes.predecir_profunda(red, &muestra_paciente)
+                variable probabilidad = redes.confianza_profunda(red, &muestra_paciente)
+                resultado.contenido = recomendacion(nivel) + " (confianza " + textos.de_flotante(probabilidad) + ")"
+            }
+            pedir = falso
+            dibujar = verdadero
+        }
+        ventana.pausa(16)
+    }
+    ventana.cerrar(v)
+    retornar 0
+}
+
+funcion principal() -> entero {
+    si (argumentos.cantidad() > 1 && argumentos.de(1) == "entrenar") {
+        variable red = entrenar_nueva()
+        si (red == 0) {
+            imprimir("no se pudo entrenar el modelo")
+            retornar 1
+        }
+        si (guardar_modelo(red)) {
+            imprimir("modelo guardado")
+        } sino {
+            imprimir("no se pudo guardar el modelo")
+        }
+        imprimir("entrenamiento: " + textos.de_entero(redes.total_profunda(red)))
+        imprimir("aciertos en entrenamiento: " + textos.de_entero(redes.aciertos_profunda(red)) + "/" + textos.de_entero(redes.total_profunda(red)))
+        imprimir("prueba: " + textos.de_entero(aciertos_de_prueba(red)) + "/" + textos.de_entero(total_de_prueba()))
+        redes.liberar_profunda(red)
+        retornar 0
+    }
+    si (argumentos.cantidad() > 1 && argumentos.de(1) == "ventana") {
+        variable red = asegurar_modelo()
+        si (red == 0) {
+            imprimir("no se pudo preparar el modelo")
+            retornar 1
+        }
+        variable codigo = abrir_formulario(red)
+        redes.liberar_profunda(red)
+        retornar codigo
+    }
+    si (argumentos.cantidad() > 1 && argumentos.de(1) == "recomendar") {
+        retornar recomendar_por_linea()
+    }
+    retornar autoprueba()
+}

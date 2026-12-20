@@ -1,0 +1,7 @@
+filas: 120
+entrenamiento: 90
+aciertos en entrenamiento: 90/90
+prueba: 25/30
+modelo guardado
+paciente 1: nivel bajo: habitos saludables y control anual
+paciente 2: nivel alto: deriva a valoracion especializada

@@ -27,6 +27,9 @@ compile_commands.json
 panico/
 rutas/
 
+# Binarios de los ejemplos compilados en Unix (en Windows llevan .exe)
+ejemplos/*/principal
+
 # Redes guardadas por los ejemplos
 *.red
 
@@ -38,6 +41,8 @@ Thumbs.db
 ejemplos/*/*.csv
 # El del informe es un dato de entrada, no una salida.
 !ejemplos/15-informe/ventas.csv
+# El del recomendador es un dato sintetico de entrada.
+!ejemplos/20-recomendador/datos.csv
 
 
 # Consultas y datos que generan los ejemplos

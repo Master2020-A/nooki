@@ -6453,15 +6453,6 @@ private:
         }
         salida_ << tipo << ' ' << id_c(sentencia.nombre) << " = " << valor_inicial << ";\n";
 
-        // Una construcción con variables con dueño se queda con ellas.
-        if (sentencia.expresion->tipo == sintactico::TipoExpresion::Construccion) {
-            std::set<std::string> nombres;
-            recoger_identificadores(*sentencia.expresion, nombres);
-            for (const std::string& nombre : nombres) {
-                anular_variable(nombre);
-            }
-        }
-
         emitir_movimientos_de_llamada(*sentencia.expresion);
         emitir_movimientos_de_compuesto(*sentencia.expresion);
 
@@ -8226,7 +8217,12 @@ private:
         if (nodo.lexema == "=" && tipo_de(*nodo.izquierda) == "nooki_texto*") {
             // Un préstamo mutable de texto (`&mutable texto`): se cambia el texto
             // apuntado; el búfer viejo lo suelta quien prestó la variable.
-            std::string salida = "nooki_texto_asignar(" + destino + ", " + origen + ")";
+            std::string fuente = origen;
+            if (es_vista_de_otro(*nodo.derecha)) {
+                // La vista sigue siendo de su dueño: se copia, no se roba el búfer.
+                fuente = "nooki_texto_copiar(" + origen + ")";
+            }
+            std::string salida = "nooki_texto_asignar(" + destino + ", " + fuente + ")";
             if (nodo.derecha->tipo == sintactico::TipoExpresion::Identificador) {
                 salida = "(" + salida + ", nooki_texto_vaciar(&(" + origen + ")))";
             }
@@ -8238,7 +8234,13 @@ private:
                 nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador &&
                 nodo.izquierda->lexema == nodo.derecha->lexema;
             if (!a_si_mismo) {
-                std::string salida = "nooki_texto_asignar(&(" + destino + "), " + origen + ")";
+                std::string fuente = origen;
+                if (es_vista_de_otro(*nodo.derecha)) {
+                    // Un campo, un elemento o `*prestamo` es una vista: su dueño
+                    // conserva el texto, así que se copia en vez de adueñarse.
+                    fuente = "nooki_texto_copiar(" + origen + ")";
+                }
+                std::string salida = "nooki_texto_asignar(&(" + destino + "), " + fuente + ")";
                 // Asignar un texto lo mueve: el origen se vacía en el sitio, sin
                 // liberar, para que su limpieza posterior no suelte lo mismo.
                 if (nodo.derecha->tipo == sintactico::TipoExpresion::Identificador) {
@@ -9092,8 +9094,14 @@ private:
                 }
                 return;
             }
-            const sintactico::DefinicionTipo* definicion = tipo_ptr_buscado(expresion.anotacion);
-            if (definicion != nullptr) {
+            // El tipo construido puede ser una instanciación genérica (`par<texto>`):
+            // `campos_` tiene los campos concretos, con los tipos ya sustituidos,
+            // igual que para una estructura normal.
+            const std::string* conocido = tipo_c_buscado(expresion.anotacion);
+            const std::string tipo =
+                conocido != nullptr ? *conocido : tipo_estructura(expresion.anotacion);
+            const auto campos = campos_.find(tipo);
+            if (campos != campos_.end()) {
                 for (std::size_t i = 0; i < expresion.lista.size(); ++i) {
                     const std::string_view nombre_campo =
                         i < expresion.nombres_campo.size() ? expresion.nombres_campo[i] : "";
@@ -9101,17 +9109,15 @@ private:
                     if (!valor || valor->tipo != sintactico::TipoExpresion::Identificador) {
                         continue;
                     }
-                    for (const sintactico::Campo& campo : definicion->campos) {
-                        if (campo.nombre != nombre_campo) {
-                            continue;
-                        }
-                        const std::string_view tipo_campo = campo.tipo;
-                        if (tipo_campo == "texto" || tipo_campo.rfind("Vector<", 0) == 0 ||
-                            tipo_campo.rfind("Mapa<", 0) == 0 ||
-                            tipo_campo.rfind("Caja<", 0) == 0) {
-                            anular_variable(std::string(valor->lexema));
-                        }
-                        break;
+                    const auto campo = campos->second.find(std::string(nombre_campo));
+                    if (campo == campos->second.end()) {
+                        continue;
+                    }
+                    const std::string& tipo_campo = campo->second;
+                    if (tipo_campo == "nooki_texto" || tipo_campo == "nooki_caja" ||
+                        tipo_campo.rfind("nooki_vector_", 0) == 0 ||
+                        tipo_campo.rfind("nooki_mapa_", 0) == 0) {
+                        anular_variable(std::string(valor->lexema));
                     }
                 }
             }
