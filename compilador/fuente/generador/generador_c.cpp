@@ -8226,6 +8226,31 @@ private:
                        ", " + vaciar_coleccion(origen) + ")";
             }
         }
+        // Reasignar una variable de clase suelta el objeto que tenía (si no, se
+        // fuga) y, si el valor viene de otra variable de clase, la mueve (`= NULL`).
+        if (nodo.lexema == "=" &&
+            nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador) {
+            const std::string tipo = tipo_de(*nodo.izquierda);
+            if (!tipo.empty() && tipo.back() == '*') {
+                const std::string base = tipo.substr(0, tipo.size() - 1);
+                const auto definicion = por_c_.find(base);
+                if (definicion != por_c_.end() && definicion->second->es_clase) {
+                    const std::string liberar =
+                        base + (necesita_tabla(base) ? "_soltar_virtual" : "_soltar");
+                    if (nodo.derecha->tipo == sintactico::TipoExpresion::Identificador &&
+                        nodo.derecha->lexema == nodo.izquierda->lexema) {
+                        return destino + " = " + origen;
+                    }
+                    std::string salida =
+                        "(" + liberar + "(" + destino + "), " + destino + " = " + origen;
+                    if (nodo.derecha->tipo == sintactico::TipoExpresion::Identificador) {
+                        salida += ", " + origen + " = NULL";
+                    }
+                    salida += ")";
+                    return salida;
+                }
+            }
+        }
         return destino + " " + std::string(nodo.lexema) + " " + origen;
     }
 

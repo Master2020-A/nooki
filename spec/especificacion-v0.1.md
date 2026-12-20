@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.30
+# Especificación del lenguaje NOOKI v1.31
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46) y la v1.30 (§47) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47) y la v1.31 (§48) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2360,7 +2360,6 @@ como pendiente y ya se implementa:
 | Hueco | Estado |
 |---|---|
 | Volver a macOS | no se valida; está aparcado |
-| Reasignar una variable de clase dueña de un objeto (`p = nuevo X`) | no libera el objeto anterior (fuga); mover con `variable q = p` sí es limpio |
 
 Siguen reservadas, sin sintaxis en la implementación, `abstracta` (clases abstractas), `Este` (tipo propio) y `flotante32` (flotante de 32 bits), de la especificación. Las demás palabras que la especificación reservaba para formas no implementadas ya no se reservan (§45, §46).
 
@@ -2652,3 +2651,11 @@ externo "m" funcion sqrt(x: flotante) -> flotante
   tipo: `b` se puede prestar (`&b`) y pasar por valor (`f(b)`) igual que `a`.
 - Antes solo la construcción y el retorno de una llamada recordaban el tipo, así que pasar `b` por
   valor daba `NOK4002` («otro tipo»).
+
+## 48. Ampliación de la v1.31 — NORMATIVO
+
+### 48.1 Reasignar una variable de clase
+
+- `p = nuevo X { … }` (o `p = llamada()`) suelta el objeto que `p` tenía antes de asignar el nuevo.
+- `p = q`, con `q` otra variable de clase dueña, es un **movimiento**: `q` queda vacía y usarla como
+  valor después es `NOK5001`. `p = p` no hace nada.

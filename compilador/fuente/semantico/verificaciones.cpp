@@ -2157,6 +2157,12 @@ private:
             es_caja(expresion.derecha->lexema)) {
             marcar_movida(expresion.derecha->lexema, expresion.span);
         }
+        // `b = a` con dos variables de clase es mover el objeto de `a` a `b`: `a`
+        // deja de tener dueño, como al declarar `variable b = a`.
+        if (expresion.derecha && expresion.derecha->tipo == TipoExpresion::Identificador &&
+            es_referencia(expresion.derecha->lexema)) {
+            marcar_movida(expresion.derecha->lexema, expresion.span);
+        }
         exigir(destino, valor, expresion.span);
         return destino;
     }

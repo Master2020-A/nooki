@@ -3,7 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.31.0] — 2026-12-19
+
+### Sprint 276 — Reasignar una variable de clase (2026-12-19)
+
+- `p = nuevo X { … }` (o `p = llamada()`) suelta el objeto que `p` tenía antes: antes se filtraba.
+- `p = q`, con `q` otra variable de clase dueña, es un movimiento: se suelta el objeto viejo de `p`,
+  se asigna el de `q` y `q` queda vacía (`NOK5001` si se usa como valor después). Antes `p = q` dejaba
+  dos dueños del mismo objeto y doble liberación (use-after-free visto con ASan). `p = p` no hace nada.
+- La asignación de clase se resuelve en el generador (soltar y mover); el verificador marca movida la
+  variable origen.
+- Caso válido `0180-clase-reasignar` e inválido `0060-clase-movida` (`NOK5001`).
+- Documentación: spec nueva §48 y fila de §34.2 retirada; versión y LEEME.
+- **Batería: 179 casos medidos en memoria, 0 bytes.**
+
 ## [1.30.0] — 2026-12-19
+
 
 ### Sprint 275 — Copiar una estructura conserva su tipo (2026-12-19)
 

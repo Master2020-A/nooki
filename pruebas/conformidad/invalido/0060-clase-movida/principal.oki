@@ -1,0 +1,13 @@
+// Tras mover la variable de clase, no se puede volver a usar como valor.
+clase persona {
+    publico nombre: texto
+}
+
+funcion principal() -> entero {
+    variable a = nuevo persona { nombre: "A" + "" }
+    variable b = nuevo persona { nombre: "B" + "" }
+    b = a
+    variable c = a
+    imprimir(c.nombre)
+    retornar 0
+}
