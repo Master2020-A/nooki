@@ -1530,6 +1530,10 @@ private:
                 const std::string_view devuelto = retorno_de_llamada(*sentencia.expresion);
                 if (!devuelto.empty() && tipo_por_nombre(devuelto) != nullptr) {
                     estructura = devuelto;
+                } else {
+                    // Copiar una estructura (o un campo suyo) conserva su tipo:
+                    // `variable b = a` tiene que poder pasarse por valor como `a`.
+                    estructura = estructura_de(*sentencia.expresion);
                 }
             }
             if (sentencia.tipo_declarado.empty()) {

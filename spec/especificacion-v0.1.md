@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.29
+# Especificación del lenguaje NOOKI v1.30
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45) y la v1.29 (§46) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46) y la v1.30 (§47) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2643,3 +2643,12 @@ externo "m" funcion sqrt(x: flotante) -> flotante
   `externo estructura` que sea palabra clave de C se prefija igual (`union` → `struct nooki_id_union`).
 - La tabla virtual de clases y rasgos y el despacho por tabla de rasgo usan el mismo escape.
 - Total de palabras reservadas: 73 (52 palabras clave y 21 tipos).
+
+## 47. Ampliación de la v1.30 — NORMATIVO
+
+### 47.1 Copiar una estructura conserva su tipo
+
+- `variable b = a`, con `a` una estructura o un campo suyo (también `externo estructura`), recuerda el
+  tipo: `b` se puede prestar (`&b`) y pasar por valor (`f(b)`) igual que `a`.
+- Antes solo la construcción y el retorno de una llamada recordaban el tipo, así que pasar `b` por
+  valor daba `NOK4002` («otro tipo»).

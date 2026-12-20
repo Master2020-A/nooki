@@ -3,7 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.30.0] — 2026-12-19
+
+### Sprint 275 — Copiar una estructura conserva su tipo (2026-12-19)
+
+- `variable b = a` (con `a` una estructura, un `externo estructura` o un campo suyo) recuerda el tipo:
+  `b` se puede prestar y pasar por valor igual que `a`. Antes solo la construcción y el retorno de una
+  llamada lo recordaban, y pasar `b` por valor daba `NOK4002` («otro tipo»).
+- La verificación semántica usa `estructura_de` también para la copia; el generador ya emitía el tipo
+  correcto, así que el cambio es solo del verificador.
+- Caso válido `0179-copia-estructura` (copia de estructura, de `externo estructura`, préstamo y paso por
+  valor; con una modificación posterior de la copia).
+- Documentación: spec nueva §47; versión y LEEME.
+- **Batería: 178 casos medidos en memoria, 0 bytes.**
+
 ## [1.29.0] — 2026-12-19
+
 
 ### Sprint 274 — Identificadores que son palabras clave de C (2026-12-19)
 

@@ -1,0 +1,36 @@
+// Copiar una estructura conserva su tipo: se presta y se pasa por valor.
+estructura punto {
+    publico x: entero
+    publico y: entero
+}
+
+externo estructura par {
+    publico a: entero
+    publico b: entero
+}
+
+funcion sumar(p: punto, q: punto) -> entero {
+    retornar p.x + q.x + p.y + q.y
+}
+
+funcion suma_ref(p: &punto) -> entero {
+    retornar p.x + p.y
+}
+
+funcion suma_par(v: par) -> entero {
+    retornar v.a + v.b
+}
+
+funcion principal() -> entero {
+    variable a = punto { x: 1, y: 2 }
+    variable b = a
+    imprimir(sumar(a, b))
+    variable c = b
+    b.x = 5
+    imprimir(sumar(b, c))
+    imprimir(suma_ref(&b))
+    variable p = par { a: 1, b: 2 }
+    variable q = p
+    imprimir(suma_par(q))
+    retornar 0
+}
