@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import pathlib
 import plistlib
+import re
 import sys
 import uuid
 
@@ -25,23 +26,53 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 # Un identificador puede llevar tildes y eñes.
 ID = r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ_][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_]*"
 
-DECLARACIONES = [
-    "funcion", "variable", "constante", "clase", "estructura", "rasgo", "interfaz",
-    "enumeracion", "tipo", "modulo", "importar", "exportar", "implementar", "externo",
-]
-CONTROL = [
-    "si", "sino", "mientras", "para", "en", "hacer", "romper", "continuar", "retornar",
-    "coincide", "caso", "defecto",
-]
-OBJETO = ["nuevo", "este", "Este", "super", "hereda", "implementa"]
-VISIBILIDAD = ["publico", "privado", "protegido", "interna"]
-META = ["inseguro", "asm", "usar"]
-LITERALES = ["verdadero", "falso", "nulo"]
-TIPOS = [
-    "entero", "flotante", "booleano", "texto", "caracter", "vacio", "lista",
-    "tamano", "esperar",
-]
+
+def palabras_reservadas() -> list[str]:
+    """Las palabras reservadas del compilador (lexer.cpp): la única fuente."""
+    fuente = (RAIZ / "compilador" / "fuente" / "lexico" / "lexer.cpp").read_text(encoding="utf-8")
+    bloque = re.search(r"PALABRAS_RESERVADAS\{\{(.*?)\}\}", fuente, re.S)
+    if not bloque:
+        raise SystemExit("no se encontró PALABRAS_RESERVADAS en lexer.cpp")
+    return re.findall(r'"([^"]+)"', bloque.group(1))
+
+
+RESERVADAS = palabras_reservadas()
+
+
+def grupo(*candidatas: str) -> list[str]:
+    """Las de este grupo que el compilador reserva de verdad."""
+    return [palabra for palabra in candidatas if palabra in RESERVADAS]
+
+
+DECLARACIONES = grupo(
+    "variable", "constante", "funcion", "clase", "estructura", "rasgo", "interfaz",
+    "enumeracion", "tipo", "importar", "exportar", "implementar", "externo",
+)
+CONTROL = grupo(
+    "si", "sinosi", "sino", "mientras", "para", "en", "paso", "hacer", "bucle",
+    "romper", "continuar", "retornar", "coincide", "caso", "como",
+)
+OBJETO = grupo(
+    "nuevo", "este", "Este", "super", "hereda", "implementa", "constructor",
+    "destructor", "propiedad", "obtener", "establecer",
+)
+VISIBILIDAD = grupo("publico", "privado", "protegido", "interna", "mutable", "estatico", "abstracta")
+META = grupo("inseguro", "asm", "usar")
+LITERALES = grupo("verdadero", "falso", "nulo")
+TIPOS = grupo(
+    "entero", "entero8", "entero16", "entero32", "entero64", "entero128",
+    "natural", "natural8", "natural16", "natural32", "natural64", "natural128",
+    "flotante", "flotante32", "booleano", "texto", "caracter", "vacio", "byte",
+    "tamano", "tamano_signado",
+)
 GENERICOS = ["Vector", "Mapa", "Caja", "resultado"]
+
+# Si el léxico gana o pierde palabras, esto falla y obliga a clasificarlas.
+_clasificadas = DECLARACIONES + CONTROL + OBJETO + VISIBILIDAD + META + LITERALES + TIPOS
+_sobran = sorted(set(_clasificadas) - set(RESERVADAS))
+_faltan = sorted(set(RESERVADAS) - set(_clasificadas))
+if _sobran or _faltan:
+    raise SystemExit(f"palabras reservadas sin clasificar: faltan={_faltan} sobran={_sobran}")
 
 
 def alternativas(palabras: list[str]) -> str:

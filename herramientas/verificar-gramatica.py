@@ -99,6 +99,12 @@ def main() -> int:
         ("numeros", "variable n = 1_000", "1_000"),
         ("numeros", "variable d = 3.5", "3.5"),
         ("textos", 'variable t = "hola"', '"hola"'),
+        ("control", "para (i en 0..10) {", "en"),
+        ("control", "si (a) {", "si"),
+        ("control", "caso _ =>", "caso"),
+        ("declaraciones", "tipo Apodo = entero", "tipo"),
+        ("tipos", "variable f: flotante32 = 1", "flotante32"),
+        ("objeto", "publico funcion obtener() -> entero {", "obtener"),
     ]
     for regla, linea, buscado in casos:
         acierta = False
@@ -110,12 +116,33 @@ def main() -> int:
             print(f"FALLO: «{buscado}» no cae en la regla «{regla}»")
             problemas += 1
 
-    # Las palabras del plan viejo no deben aparecer: confundirían al editor.
-    prohibidas = ["sinosi", "intentar", "atrapar", "asincrono", "mixin", "macro"]
-    texto = PLIST.read_text(encoding="utf-8")
-    for prohibida in prohibidas:
-        if re.search(rf"\b{prohibida}\b", texto):
-            print(f"FALLO: «{prohibida}» sigue en la gramática y no es del lenguaje")
+    # 5. Las palabras de la gramática y las del compilador coinciden: toda
+    # reservada se resalta como palabra clave y ninguna liberada lo hace.
+    fuente = (RAIZ / "compilador" / "fuente" / "lexico" / "lexer.cpp").read_text(encoding="utf-8")
+    bloque = re.search(r"PALABRAS_RESERVADAS\{\{(.*?)\}\}", fuente, re.S)
+    if not bloque:
+        print("FALLO: no se encontró PALABRAS_RESERVADAS en lexer.cpp")
+        return 1
+    reservadas = re.findall(r'"([^"]+)"', bloque.group(1))
+    reglas_clave = ("declaraciones", "control", "tipos", "literales", "modulos", "objeto")
+
+    def es_palabra_clave(palabra: str) -> bool:
+        for regla in reglas_clave:
+            for patron in de_jb.get(regla, []):
+                if re.search(patron, palabra):
+                    return True
+        return False
+
+    for palabra in reservadas:
+        if not es_palabra_clave(palabra):
+            print(f"FALLO: la palabra reservada «{palabra}» no se resalta como palabra clave")
+            problemas += 1
+    # Las que el lenguaje dejó de reservar ya no pueden salir como palabras clave.
+    liberadas = ["modulo", "donde", "es", "intentar", "atrapar", "finalmente", "lanzar",
+                 "asincrono", "esperar", "macro", "union", "mixin"]
+    for palabra in liberadas:
+        if es_palabra_clave(palabra):
+            print(f"FALLO: «{palabra}» está liberada y la gramática aún la resalta como palabra clave")
             problemas += 1
 
     if problemas:

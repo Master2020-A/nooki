@@ -97,7 +97,10 @@ public:
             for (const sintactico::Campo& campo : definicion.campos) {
                 const bool escalar = campo.tipo == "entero" || campo.tipo == "flotante" ||
                                      campo.tipo == "booleano" || campo.tipo == "caracter";
-                if (!escalar) {
+                // Tambien vale otra estructura de C: se lleva dentro tal cual.
+                const sintactico::DefinicionTipo* dentro = tipo_por_nombre(campo.tipo);
+                const bool otra_externa = dentro != nullptr && dentro->es_externa;
+                if (!escalar && !otra_externa) {
                     error(diagnostico::codigos::CAMPO_NO_ESCALAR, campo.span)
                         .parametro("campo", std::string(campo.nombre))
                         .parametro("tipo", std::string(definicion.nombre))

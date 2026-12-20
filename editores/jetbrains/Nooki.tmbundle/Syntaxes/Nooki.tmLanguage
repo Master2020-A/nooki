@@ -91,7 +91,7 @@
 			<array>
 				<dict>
 					<key>match</key>
-					<string>\b(si|sino|mientras|para|en|hacer|romper|continuar|retornar|coincide|caso|defecto)\b</string>
+					<string>\b(si|sinosi|sino|mientras|para|en|paso|hacer|bucle|romper|continuar|retornar|coincide|caso|como)\b</string>
 					<key>name</key>
 					<string>keyword.control.nooki</string>
 				</dict>
@@ -137,13 +137,13 @@
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>\b(funcion|variable|constante|clase|estructura|rasgo|interfaz|enumeracion|tipo|modulo|importar|exportar|implementar|externo)\b</string>
+					<string>\b(variable|constante|funcion|clase|estructura|rasgo|interfaz|enumeracion|tipo|importar|exportar|implementar|externo)\b</string>
 					<key>name</key>
 					<string>keyword.declaration.nooki</string>
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>\b(publico|privado|protegido|interna)\b</string>
+					<string>\b(publico|privado|protegido|interna|mutable|estatico|abstracta)\b</string>
 					<key>name</key>
 					<string>storage.modifier.nooki</string>
 				</dict>
@@ -243,7 +243,7 @@
 			<array>
 				<dict>
 					<key>match</key>
-					<string>\b(nuevo|este|Este|super|hereda|implementa)\b</string>
+					<string>\b(nuevo|este|Este|super|hereda|implementa|constructor|destructor|propiedad|obtener|establecer)\b</string>
 					<key>name</key>
 					<string>variable.language.nooki</string>
 				</dict>
@@ -334,7 +334,7 @@
 			<array>
 				<dict>
 					<key>match</key>
-					<string>\b(entero|flotante|booleano|texto|caracter|vacio|lista|tamano|esperar)\b</string>
+					<string>\b(entero|entero8|entero16|entero32|entero64|entero128|natural|natural8|natural16|natural32|natural64|natural128|flotante|flotante32|booleano|texto|caracter|vacio|byte|tamano|tamano_signado)\b</string>
 					<key>name</key>
 					<string>storage.type.primitivo.nooki</string>
 				</dict>

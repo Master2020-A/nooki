@@ -3,7 +3,25 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.32.0] — 2026-12-19
+
+### Sprint 277 — Gramáticas de editores y estructuras de C anidadas (2026-12-19)
+
+- Las gramáticas de VS Code y JetBrains salen ahora del léxico: `generar-gramaticas.py` lee las palabras
+  reservadas de `lexer.cpp`, las agrupa y falla si alguna queda sin clasificar. Aparecen las que faltaban
+  (`constructor`, `destructor`, `propiedad`, `obtener`, `establecer`, `mutable`, `estatico`, `abstracta`,
+  `sinosi`, `paso`, `bucle`, `como`, los 21 tipos y los 21 de enumeraciones con sus variantes) y
+  desaparecen `modulo`, `defecto`, `lista` y `esperar`. `verificar-gramatica.py` comprueba que todas las
+  reservadas del compilador se resaltan como palabra clave y que ninguna liberada lo hace.
+- Un campo de una `externo estructura` puede ser otra `externo estructura` (además de escalares). El
+  generador emite las estructuras de C en orden de dependencia, así que el orden de declaración no
+  importa; una que se contiene a sí misma da `NOK6003`. `NOK3017` actualiza su texto.
+- Caso válido `0181-externo-anidado`.
+- Documentación: spec §44.1 y nueva §49; manual §19; guía (NOK3017); `docs/referencia` regenerada.
+- **Batería: 180 casos medidos en memoria, 0 bytes.**
+
 ## [1.31.0] — 2026-12-19
+
 
 ### Sprint 276 — Reasignar una variable de clase (2026-12-19)
 

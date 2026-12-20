@@ -2135,8 +2135,9 @@ funcion principal() -> entero {
 ### Estructuras de C
 
 `externo estructura` describe un `struct` de C para usarlo desde Nooki: el nombre de C es el mismo
-(`intervalo` es `struct intervalo`) y los campos van en el mismo orden. Solo pueden ser escalares
-(`entero`, `flotante`, `booleano`, `caracter`); otro tipo es el error `NOK3017`.
+(`intervalo` es `struct intervalo`) y los campos van en el mismo orden. Los campos pueden ser escalares
+(`entero`, `flotante`, `booleano`, `caracter`) u otra `externo estructura` (el generador las ordena por
+dependencia); otro tipo es el error `NOK3017`.
 
 ```nooki
 externo estructura intervalo {

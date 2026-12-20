@@ -1,0 +1,25 @@
+// Estructuras de C dentro de otras: el generador las ordena por dependencia.
+externo estructura rect {
+    publico origen: par
+    publico medida: par
+}
+
+externo estructura par {
+    publico a: entero
+    publico b: entero
+}
+
+externo funcion area(r: &rect) -> entero
+
+funcion suma_par(p: par) -> entero {
+    retornar p.a + p.b
+}
+
+funcion principal() -> entero {
+    variable r = rect { origen: par { a: 1, b: 2 }, medida: par { a: 3, b: 4 } }
+    imprimir(suma_par(r.origen))
+    imprimir(r.medida.a + r.medida.b)
+    variable c = r
+    imprimir(c.origen.a + c.medida.b)
+    retornar 0
+}

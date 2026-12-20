@@ -108,8 +108,10 @@ constexpr std::array<EntradaMensaje, 52> MENSAJES{{
      "the type “{nombre}” is defined by several modules: qualify it"},
 
     {codigos::CAMPO_NO_ESCALAR,
-     "el campo «{campo}» de «{tipo}» es «{encontrado}»: una estructura de C solo lleva escalares",
-     "field “{campo}” of “{tipo}” is “{encontrado}”: a C struct only carries scalars"},
+     "el campo «{campo}» de «{tipo}» es «{encontrado}»: una estructura de C solo lleva escalares u "
+     "otras estructuras de C",
+     "field “{campo}” of “{tipo}” is “{encontrado}”: a C struct only carries scalars or other C "
+     "structs"},
 
     {codigos::METODO_DE_RASGO_FALTANTE,
      "a «{tipo}» le falta «{metodo}», que exige el rasgo «{rasgo}»",

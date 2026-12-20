@@ -125,11 +125,11 @@
           }
         },
         {
-          "match": "\\b(funcion|variable|constante|clase|estructura|rasgo|interfaz|enumeracion|tipo|modulo|importar|exportar|implementar|externo)\\b",
+          "match": "\\b(variable|constante|funcion|clase|estructura|rasgo|interfaz|enumeracion|tipo|importar|exportar|implementar|externo)\\b",
           "name": "keyword.declaration.nooki"
         },
         {
-          "match": "\\b(publico|privado|protegido|interna)\\b",
+          "match": "\\b(publico|privado|protegido|interna|mutable|estatico|abstracta)\\b",
           "name": "storage.modifier.nooki"
         },
         {
@@ -141,7 +141,7 @@
     "control": {
       "patterns": [
         {
-          "match": "\\b(si|sino|mientras|para|en|hacer|romper|continuar|retornar|coincide|caso|defecto)\\b",
+          "match": "\\b(si|sinosi|sino|mientras|para|en|paso|hacer|bucle|romper|continuar|retornar|coincide|caso|como)\\b",
           "name": "keyword.control.nooki"
         }
       ]
@@ -149,7 +149,7 @@
     "tipos": {
       "patterns": [
         {
-          "match": "\\b(entero|flotante|booleano|texto|caracter|vacio|lista|tamano|esperar)\\b",
+          "match": "\\b(entero|entero8|entero16|entero32|entero64|entero128|natural|natural8|natural16|natural32|natural64|natural128|flotante|flotante32|booleano|texto|caracter|vacio|byte|tamano|tamano_signado)\\b",
           "name": "storage.type.primitivo.nooki"
         },
         {
@@ -177,7 +177,7 @@
     "objeto": {
       "patterns": [
         {
-          "match": "\\b(nuevo|este|Este|super|hereda|implementa)\\b",
+          "match": "\\b(nuevo|este|Este|super|hereda|implementa|constructor|destructor|propiedad|obtener|establecer)\\b",
           "name": "variable.language.nooki"
         }
       ]

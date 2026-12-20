@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.31
+# Especificación del lenguaje NOOKI v1.32
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47) y la v1.31 (§48) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48) y la v1.32 (§49) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2593,8 +2593,8 @@ externo funcion consumir(p: &intervalo) -> entero
 
 - `externo estructura N { campos }` declara la forma de un `struct` de C: conserva el nombre de C (`N` es
   `struct N`) y los campos van en el mismo orden que en C.
-- Los campos solo pueden ser escalares: `entero` (`long long`), `flotante` (`double`), `booleano` (`int`)
-  o `caracter` (`char`). Otro tipo es `NOK3017`.
+- Los campos pueden ser escalares: `entero` (`long long`), `flotante` (`double`), `booleano` (`int`),
+  `caracter` (`char`), u otra `externo estructura` (§49.1). Otro tipo es `NOK3017`.
 - La estructura es un tipo normal de Nooki: se construye con `N { campo: valor }`, se copia por valor y
   se presta con `&`. En las firmas `externo` viaja como `struct N`; un préstamo `&N` como
   `const struct N*`.
@@ -2659,3 +2659,13 @@ externo "m" funcion sqrt(x: flotante) -> flotante
 - `p = nuevo X { … }` (o `p = llamada()`) suelta el objeto que `p` tenía antes de asignar el nuevo.
 - `p = q`, con `q` otra variable de clase dueña, es un **movimiento**: `q` queda vacía y usarla como
   valor después es `NOK5001`. `p = p` no hace nada.
+
+## 49. Ampliación de la v1.32 — NORMATIVO
+
+### 49.1 Estructuras de C dentro de otras
+
+- Un campo de una `externo estructura` puede ser otra `externo estructura`, además de un escalar.
+- El orden de declaración no importa: el generador emite las estructuras de C en orden de dependencia.
+  Una que se contiene a sí misma, directa o indirectamente, no se traduce (`NOK6003`).
+- `NOK3017` es el error de un campo que no es escalar ni otra `externo estructura`.
+- Se accede igual que a los escalares (`r.origen.a`) y se copia por valor con el resto de la estructura.

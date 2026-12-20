@@ -3855,20 +3855,55 @@ private:
         }
         salida_ << '\n';
 
+        // Las estructuras de C van primero y en orden de dependencia: una puede
+        // llevar otra dentro como campo, y C necesita la de dentro completa.
+        {
+            const std::size_t total_externas = static_cast<std::size_t>(
+                std::count_if(programa.tipos.begin(), programa.tipos.end(),
+                              [](const sintactico::DefinicionTipo& d) { return d.es_externa; }));
+            std::set<const sintactico::DefinicionTipo*> hechas;
+            while (hechas.size() < total_externas) {
+                bool avance = false;
+                for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
+                    ContextoModulo contexto_modulo_ext(modulo_actual_, definicion.modulo);
+                    if (!definicion.es_externa || hechas.count(&definicion) != 0) {
+                        continue;
+                    }
+                    bool listo = true;
+                    for (const sintactico::Campo& campo : definicion.campos) {
+                        const sintactico::DefinicionTipo* dentro = tipo_ptr_buscado(campo.tipo);
+                        if (dentro != nullptr && dentro->es_externa && hechas.count(dentro) == 0) {
+                            listo = false;
+                            break;
+                        }
+                    }
+                    if (!listo) {
+                        continue;
+                    }
+                    salida_ << "struct " << id_c(definicion.nombre) << " {\n";
+                    for (const sintactico::Campo& campo : definicion.campos) {
+                        salida_ << "    " << tipo_declarado_c(campo.tipo) << " "
+                                << id_c(campo.nombre) << ";\n";
+                    }
+                    salida_ << "};\n\n";
+                    // Su opcional: `intervalo?`.
+                    salida_ << "typedef struct {\n    int hay;\n    struct "
+                            << id_c(definicion.nombre) << " valor;\n} nooki_opcional_"
+                            << definicion.nombre << ";\n\n";
+                    hechas.insert(&definicion);
+                    avance = true;
+                }
+                if (!avance) {
+                    no_soportado("una estructura de C que se contiene a sí misma");
+                    break;
+                }
+            }
+        }
+
         for (const sintactico::DefinicionTipo& definicion : programa.tipos) {
             ContextoModulo contexto_modulo_14(modulo_actual_, definicion.modulo);
             if (definicion.es_externa) {
-                // Estructura de C: se define con su nombre de C y sus campos tal cual.
-                salida_ << "struct " << id_c(definicion.nombre) << " {\n";
-                for (const sintactico::Campo& campo : definicion.campos) {
-                    salida_ << "    " << tipo_declarado_c(campo.tipo) << " " << id_c(campo.nombre)
-                            << ";\n";
-                }
-                salida_ << "};\n\n";
-                // Su opcional: `intervalo?`.
-                salida_ << "typedef struct {\n    int hay;\n    struct " << id_c(definicion.nombre)
-                        << " valor;\n} nooki_opcional_" << definicion.nombre << ";\n\n";
-                continue;
+                continue;  // ya emitida arriba, en orden de dependencia
             }
             const std::string nombre_c = tipo_estructura(definicion);
             salida_ << "typedef struct " << nombre_c << " {\n";
