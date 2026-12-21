@@ -900,6 +900,7 @@ usar redes
 | `accesibilidad` | contraste y foco |
 | `imagenes` | BMP |
 | `tensor` | matrices y estadística |
+| `tensorf` | tensor flotante: formas, broadcasting, matmul, reducciones |
 | `tabla` | columnas con nombre, filtros, orden |
 | `autograd` | gradientes |
 | `redes` | red neuronal |

@@ -1555,7 +1555,7 @@ Las cinco trampas de la interfaz —repintar, `presentar`, `abrir` devuelve 0,
 
 ## 19. Inteligencia artificial
 
-La biblioteca incluye tensores, tablas, autograd y redes neuronales. Los números con
+La biblioteca incluye tensores (enteros y flotantes), tablas, autograd y redes neuronales. Los números con
 decimales se representan a veces como enteros **por mil** (2500 significa 2,5).
 
 ### Una red que aprende XOR
@@ -1628,6 +1628,14 @@ normalización con parámetros aprendidos (`ajustar_minmax`, `ajustar_z`, `aplic
 sensibilidad, especificidad, precisión, F1, AUC, Brier, MAE, RMSE y R². `csv.a_linea` y
 `csv.escribir` escriben CSV, y `ml.conjunto_de_tabla` pasa una consulta de `datos` (DuckDB) a un
 conjunto. Se documenta en el manual (§23) y en la especificación (§53).
+
+### Tensores flotantes
+
+El módulo `tensorf` (v1.37) añade un tensor de coma flotante en 32 o 64 bits con forma de hasta 16
+dimensiones, broadcasting, producto matricial para vectores y lotes, reducciones globales y por eje,
+y activaciones estables (`relu`, `sigmoide`, `tanh`, `softmax`). El tensor entero (`tensor`) y el
+autograd escalar (`autograd`) siguen como estaban. El manual (§23) y la especificación (§54) tienen
+los detalles.
 
 ---
 

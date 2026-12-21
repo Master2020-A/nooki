@@ -1,0 +1,79 @@
+// Tensor flotante: constructores, forma, indices, reformar, transpuesta,
+// rango 0 y precision float32/float64.
+usar tensorf
+usar textos
+
+funcion forma2(a: entero, b: entero) -> Vector<entero> {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(a)
+    f.agregar(b)
+    retornar f
+}
+
+funcion principal() -> entero {
+    variable f23 = forma2(2, 3)
+    variable a = tensorf.lleno(&f23, 1.5, 64)
+    variable f: Vector<entero> = tensorf.forma(a)
+    imprimir("rango " + textos.de_entero(tensorf.rango(a)) + " total " + textos.de_entero(tensorf.total(a)) + " precision " + textos.de_entero(tensorf.precision(a)) + " forma " + textos.de_entero(f.obtener(0)) + " " + textos.de_entero(f.obtener(1)))
+    variable idx = Vector<entero>.nuevo()
+    idx.agregar(1)
+    idx.agregar(2)
+    tensorf.poner(a, &idx, 7.5)
+    imprimir("indice " + textos.de_flotante(tensorf.leer(a, &idx)) + " plano " + textos.de_flotante(tensorf.leer_plano(a, 5)))
+
+    variable datos = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        datos.agregar(i como flotante)
+        i = i + 1
+    }
+    variable m = tensorf.desde(&datos, &f23, 64)
+    variable mv: Vector<flotante> = tensorf.a_vector(m)
+    imprimir("vector " + textos.de_flotante(mv.obtener(0)) + " " + textos.de_flotante(mv.obtener(2)) + " " + textos.de_flotante(mv.obtener(5)))
+
+    variable tr = tensorf.transpuesta(m)
+    variable ft: Vector<entero> = tensorf.forma(tr)
+    imprimir("transpuesta " + textos.de_entero(ft.obtener(0)) + " " + textos.de_entero(ft.obtener(1)) + " " + textos.de_flotante(tensorf.leer_plano(tr, 0)) + " " + textos.de_flotante(tensorf.leer_plano(tr, 1)))
+
+    variable f32 = forma2(3, 2)
+    variable r = tensorf.reformar(m, &f32)
+    variable fr: Vector<entero> = tensorf.forma(r)
+    imprimir("reformar " + textos.de_entero(fr.obtener(0)) + " " + textos.de_entero(fr.obtener(1)) + " " + textos.de_flotante(tensorf.leer_plano(r, 3)))
+
+    variable g64 = Vector<flotante>.nuevo()
+    g64.agregar(16777217.0)
+    variable uno = Vector<entero>.nuevo()
+    uno.agregar(1)
+    variable t64 = tensorf.desde(&g64, &uno, 64)
+    variable t32 = tensorf.desde(&g64, &uno, 32)
+    variable m32 = tensorf.a_precision(m, 32)
+    imprimir("float32 " + textos.de_entero(tensorf.precision(m32)) + " " + textos.de_entero(tensorf.a_escalar(t64) como entero) + " " + textos.de_entero(tensorf.a_escalar(t32) como entero))
+
+    variable ident = tensorf.identidad(3, 64)
+    imprimir("identidad " + textos.de_entero(tensorf.total(ident)) + " " + textos.de_flotante(tensorf.leer_plano(ident, 0)) + " " + textos.de_flotante(tensorf.leer_plano(ident, 5)) + " " + textos.de_flotante(tensorf.leer_plano(ident, 8)))
+
+    variable vacia = Vector<entero>.nuevo()
+    variable esc = tensorf.lleno(&vacia, 7.0, 64)
+    variable vacios = Vector<entero>.nuevo()
+    imprimir("escalar " + textos.de_entero(tensorf.rango(esc)) + " " + textos.de_entero(tensorf.total(esc)) + " " + textos.de_flotante(tensorf.leer(esc, &vacios)) + " " + textos.de_flotante(tensorf.a_escalar(esc)))
+
+    variable f0 = Vector<entero>.nuevo()
+    f0.agregar(0)
+    f0.agregar(2)
+    variable malo = tensorf.ceros(&f0, 64)
+    variable f42 = forma2(4, 2)
+    variable malor = tensorf.reformar(m, &f42)
+    variable malop = tensorf.a_precision(m, 16)
+    imprimir("invalidos " + textos.de_entero(malo) + " " + textos.de_entero(malor) + " " + textos.de_entero(malop))
+
+    tensorf.liberar(esc)
+    tensorf.liberar(ident)
+    tensorf.liberar(m32)
+    tensorf.liberar(t32)
+    tensorf.liberar(t64)
+    tensorf.liberar(r)
+    tensorf.liberar(tr)
+    tensorf.liberar(m)
+    tensorf.liberar(a)
+    retornar 0
+}

@@ -4627,6 +4627,849 @@ long long nooki_ia_gen_tipo_perdida(long long manejador) {
     }
     return (long long)red->perdida;
 }
+)nooki"
+           R"nooki(/* === TENSOR FLOTANTE (v1.37) === */
+#define NOOKI_TF_MAX_RANGO 16
+#define NOOKI_TF_MAX_TOTAL 100000000LL
+
+typedef struct {
+    int precision;
+    int rango;
+    long long* forma;
+    long long total;
+    void* datos;
+} nooki_tf;
+
+static nooki_tf* nooki_tf_de(long long manejador) {
+    if (manejador <= 0) {
+        return NULL;
+    }
+    return (nooki_tf*)(intptr_t)manejador;
+}
+
+static int nooki_tf_precision_valida(long long precision) {
+    return precision == 32 || precision == 64;
+}
+
+static int nooki_tf_calcular_total(const long long* forma, int rango, long long* total) {
+    if (rango < 0 || rango > NOOKI_TF_MAX_RANGO) {
+        return 0;
+    }
+    long long t = 1;
+    for (int i = 0; i < rango; ++i) {
+        const long long d = forma[i];
+        if (d <= 0 || d > NOOKI_TF_MAX_TOTAL) {
+            return 0;
+        }
+        if (t > NOOKI_TF_MAX_TOTAL / d) {
+            return 0;
+        }
+        t *= d;
+    }
+    *total = t;
+    return 1;
+}
+
+static long long nooki_tf_crear(const long long* forma, int rango, long long precision,
+                                double inicial) {
+    if (!nooki_tf_precision_valida(precision)) {
+        return 0;
+    }
+    long long total = 0;
+    if (!nooki_tf_calcular_total(forma, rango, &total)) {
+        return 0;
+    }
+    nooki_tf* t = (nooki_tf*)malloc(sizeof(nooki_tf));
+    if (t == NULL) {
+        return 0;
+    }
+    t->precision = (int)precision;
+    t->rango = rango;
+    t->total = total;
+    t->forma = NULL;
+    if (rango > 0) {
+        t->forma = (long long*)malloc((size_t)rango * sizeof(long long));
+        if (t->forma == NULL) {
+            free(t);
+            return 0;
+        }
+        for (int i = 0; i < rango; ++i) {
+            t->forma[i] = forma[i];
+        }
+    }
+    const size_t bytes =
+        (size_t)total * (precision == 32 ? sizeof(float) : sizeof(double));
+    t->datos = malloc(bytes);
+    if (t->datos == NULL) {
+        free(t->forma);
+        free(t);
+        return 0;
+    }
+    if (precision == 32) {
+        float* p = (float*)t->datos;
+        for (long long i = 0; i < total; ++i) {
+            p[i] = (float)inicial;
+        }
+    } else {
+        double* p = (double*)t->datos;
+        for (long long i = 0; i < total; ++i) {
+            p[i] = inicial;
+        }
+    }
+    return (long long)(intptr_t)t;
+}
+
+static double nooki_tf_leer(const nooki_tf* t, long long indice) {
+    if (t->precision == 32) {
+        return (double)((const float*)t->datos)[indice];
+    }
+    return ((const double*)t->datos)[indice];
+}
+
+static void nooki_tf_escribir(nooki_tf* t, long long indice, double valor) {
+    if (t->precision == 32) {
+        ((float*)t->datos)[indice] = (float)valor;
+    } else {
+        ((double*)t->datos)[indice] = valor;
+    }
+}
+
+long long nooki_ia_tf_ceros(const nooki_vector_entero* forma, long long precision) {
+    if (forma == NULL) {
+        return 0;
+    }
+    return nooki_tf_crear(forma->datos, (int)forma->largo, precision, 0.0);
+}
+
+long long nooki_ia_tf_lleno(const nooki_vector_entero* forma, double valor,
+                            long long precision) {
+    if (forma == NULL) {
+        return 0;
+    }
+    return nooki_tf_crear(forma->datos, (int)forma->largo, precision, valor);
+}
+
+long long nooki_ia_tf_identidad(long long lado, long long precision) {
+    if (lado <= 0) {
+        return 0;
+    }
+    const long long forma[2] = {lado, lado};
+    const long long h = nooki_tf_crear(forma, 2, precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* t = nooki_tf_de(h);
+    for (long long i = 0; i < lado; ++i) {
+        nooki_tf_escribir(t, i * lado + i, 1.0);
+    }
+    return h;
+}
+
+long long nooki_ia_tf_desde(const nooki_vector_flotante* datos,
+                            const nooki_vector_entero* forma, long long precision) {
+    if (datos == NULL || forma == NULL) {
+        return 0;
+    }
+    long long total = 0;
+    if (!nooki_tf_calcular_total(forma->datos, (int)forma->largo, &total) ||
+        total != datos->largo) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(forma->datos, (int)forma->largo, precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* t = nooki_tf_de(h);
+    for (long long i = 0; i < total; ++i) {
+        nooki_tf_escribir(t, i, datos->datos[i]);
+    }
+    return h;
+}
+
+void nooki_ia_tf_liberar(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL) {
+        return;
+    }
+    free(t->forma);
+    free(t->datos);
+    free(t);
+}
+
+long long nooki_ia_tf_rango(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    return t == NULL ? 0 : t->rango;
+}
+
+long long nooki_ia_tf_total(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    return t == NULL ? 0 : t->total;
+}
+
+long long nooki_ia_tf_precision(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    return t == NULL ? 0 : t->precision;
+}
+
+long long nooki_ia_tf_dim(long long manejador, long long indice) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || indice < 0 || indice >= t->rango) {
+        return 0;
+    }
+    return t->forma[indice];
+}
+
+double nooki_ia_tf_leer_plano(long long manejador, long long indice) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || indice < 0 || indice >= t->total) {
+        return 0.0;
+    }
+    return nooki_tf_leer(t, indice);
+}
+
+void nooki_ia_tf_poner_plano(long long manejador, long long indice, double valor) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || indice < 0 || indice >= t->total) {
+        return;
+    }
+    nooki_tf_escribir(t, indice, valor);
+}
+
+static long long nooki_tf_indice_de(const nooki_tf* t, const nooki_vector_entero* indices) {
+    if (t == NULL || indices == NULL || indices->largo != t->rango) {
+        return -1;
+    }
+    long long indice = 0;
+    for (int i = 0; i < t->rango; ++i) {
+        const long long c = indices->datos[i];
+        if (c < 0 || c >= t->forma[i]) {
+            return -1;
+        }
+        indice = indice * t->forma[i] + c;
+    }
+    return indice;
+}
+
+double nooki_ia_tf_leer(long long manejador, const nooki_vector_entero* indices) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    const long long indice = nooki_tf_indice_de(t, indices);
+    if (indice < 0) {
+        return 0.0;
+    }
+    return nooki_tf_leer(t, indice);
+}
+
+void nooki_ia_tf_poner(long long manejador, const nooki_vector_entero* indices,
+                       double valor) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    const long long indice = nooki_tf_indice_de(t, indices);
+    if (indice < 0) {
+        return;
+    }
+    nooki_tf_escribir(t, indice, valor);
+}
+
+double nooki_ia_tf_a_escalar(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || t->total != 1) {
+        return 0.0;
+    }
+    return nooki_tf_leer(t, 0);
+}
+
+long long nooki_ia_tf_reformar(long long manejador, const nooki_vector_entero* forma) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || forma == NULL) {
+        return 0;
+    }
+    long long total = 0;
+    if (!nooki_tf_calcular_total(forma->datos, (int)forma->largo, &total) ||
+        total != t->total) {
+        return 0;
+    }
+    const long long h =
+        nooki_tf_crear(forma->datos, (int)forma->largo, t->precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    for (long long i = 0; i < t->total; ++i) {
+        nooki_tf_escribir(r, i, nooki_tf_leer(t, i));
+    }
+    return h;
+}
+
+long long nooki_ia_tf_transpuesta(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL) {
+        return 0;
+    }
+    long long forma[NOOKI_TF_MAX_RANGO];
+    for (int i = 0; i < t->rango; ++i) {
+        forma[i] = t->forma[t->rango - 1 - i];
+    }
+    const long long h = nooki_tf_crear(forma, t->rango, t->precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    long long coords[NOOKI_TF_MAX_RANGO];
+    for (long long idx = 0; idx < t->total; ++idx) {
+        long long resto = idx;
+        for (int d = t->rango - 1; d >= 0; --d) {
+            coords[d] = resto % t->forma[d];
+            resto /= t->forma[d];
+        }
+        long long nuevo = 0;
+        for (int k = 0; k < t->rango; ++k) {
+            nuevo = nuevo * r->forma[k] + coords[t->rango - 1 - k];
+        }
+        nooki_tf_escribir(r, nuevo, nooki_tf_leer(t, idx));
+    }
+    return h;
+}
+
+long long nooki_ia_tf_a_precision(long long manejador, long long precision) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || !nooki_tf_precision_valida(precision)) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(t->forma, t->rango, precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    for (long long i = 0; i < t->total; ++i) {
+        nooki_tf_escribir(r, i, nooki_tf_leer(t, i));
+    }
+    return h;
+}
+static int nooki_tf_forma_broadcast(const nooki_tf* a, const nooki_tf* b,
+                                    long long* forma, int* rango) {
+    const int r = a->rango > b->rango ? a->rango : b->rango;
+    if (r > NOOKI_TF_MAX_RANGO) {
+        return 0;
+    }
+    for (int k = 0; k < r; ++k) {
+        const int ia = a->rango - r + k;
+        const int ib = b->rango - r + k;
+        const long long da = ia >= 0 ? a->forma[ia] : 1;
+        const long long db = ib >= 0 ? b->forma[ib] : 1;
+        if (da == db) {
+            forma[k] = da;
+        } else if (da == 1) {
+            forma[k] = db;
+        } else if (db == 1) {
+            forma[k] = da;
+        } else {
+            return 0;
+        }
+    }
+    *rango = r;
+    return 1;
+}
+
+static long long nooki_tf_indice_broadcast(const nooki_tf* t, const long long* forma_salida,
+                                           int rango_salida, long long indice) {
+    if (t->rango == 0) {
+        return 0;
+    }
+    long long coords[NOOKI_TF_MAX_RANGO];
+    long long resto = indice;
+    for (int k = rango_salida - 1; k >= 0; --k) {
+        coords[k] = resto % forma_salida[k];
+        resto /= forma_salida[k];
+    }
+    long long dentro = 0;
+    const int desplazamiento = rango_salida - t->rango;
+    for (int k = 0; k < t->rango; ++k) {
+        const long long c = (t->forma[k] == 1) ? 0 : coords[desplazamiento + k];
+        dentro = dentro * t->forma[k] + c;
+    }
+    return dentro;
+}
+
+static long long nooki_tf_binaria(long long ha, long long hb, int operacion) {
+    nooki_tf* a = nooki_tf_de(ha);
+    nooki_tf* b = nooki_tf_de(hb);
+    if (a == NULL || b == NULL) {
+        return 0;
+    }
+    long long forma[NOOKI_TF_MAX_RANGO];
+    int rango = 0;
+    if (!nooki_tf_forma_broadcast(a, b, forma, &rango)) {
+        return 0;
+    }
+    long long total = 0;
+    if (!nooki_tf_calcular_total(forma, rango, &total)) {
+        return 0;
+    }
+    const long long precision = (a->precision == 64 || b->precision == 64) ? 64 : 32;
+    const long long h = nooki_tf_crear(forma, rango, precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    for (long long i = 0; i < total; ++i) {
+        const double x =
+            nooki_tf_leer(a, nooki_tf_indice_broadcast(a, forma, rango, i));
+        const double y =
+            nooki_tf_leer(b, nooki_tf_indice_broadcast(b, forma, rango, i));
+        double z;
+        if (operacion == 0) {
+            z = x + y;
+        } else if (operacion == 1) {
+            z = x - y;
+        } else if (operacion == 2) {
+            z = x * y;
+        } else {
+            z = x / y;
+        }
+        nooki_tf_escribir(r, i, z);
+    }
+    return h;
+}
+
+long long nooki_ia_tf_suma(long long ha, long long hb) {
+    return nooki_tf_binaria(ha, hb, 0);
+}
+
+long long nooki_ia_tf_resta(long long ha, long long hb) {
+    return nooki_tf_binaria(ha, hb, 1);
+}
+
+long long nooki_ia_tf_multiplicacion(long long ha, long long hb) {
+    return nooki_tf_binaria(ha, hb, 2);
+}
+
+long long nooki_ia_tf_division(long long ha, long long hb) {
+    return nooki_tf_binaria(ha, hb, 3);
+}
+
+)nooki"
+           R"nooki(long long nooki_ia_tf_escalar(long long manejador, double factor) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(t->forma, t->rango, t->precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    for (long long i = 0; i < t->total; ++i) {
+        nooki_tf_escribir(r, i, nooki_tf_leer(t, i) * factor);
+    }
+    return h;
+}
+
+long long nooki_ia_tf_sumar_escalar(long long manejador, double valor) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(t->forma, t->rango, t->precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    for (long long i = 0; i < t->total; ++i) {
+        nooki_tf_escribir(r, i, nooki_tf_leer(t, i) + valor);
+    }
+    return h;
+}
+
+long long nooki_ia_tf_relu(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(t->forma, t->rango, t->precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    for (long long i = 0; i < t->total; ++i) {
+        const double x = nooki_tf_leer(t, i);
+        nooki_tf_escribir(r, i, x > 0.0 ? x : (x == x ? 0.0 : x));
+    }
+    return h;
+}
+
+long long nooki_ia_tf_sigmoide(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(t->forma, t->rango, t->precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    for (long long i = 0; i < t->total; ++i) {
+        const double x = nooki_tf_leer(t, i);
+        nooki_tf_escribir(r, i, x == x ? 0.5 * (1.0 + nooki_gen_tanh(0.5 * x)) : x);
+    }
+    return h;
+}
+
+long long nooki_ia_tf_tanh(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(t->forma, t->rango, t->precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    for (long long i = 0; i < t->total; ++i) {
+        const double x = nooki_tf_leer(t, i);
+        nooki_tf_escribir(r, i, x == x ? nooki_gen_tanh(x) : x);
+    }
+    return h;
+}
+
+long long nooki_ia_tf_softmax(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || t->rango == 0) {
+        return 0;
+    }
+    const long long n = t->forma[t->rango - 1];
+    const long long trozos = t->total / n;
+    const long long h = nooki_tf_crear(t->forma, t->rango, t->precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    for (long long s = 0; s < trozos; ++s) {
+        const long long base = s * n;
+        double maximo = nooki_tf_leer(t, base);
+        for (long long j = 1; j < n; ++j) {
+            const double v = nooki_tf_leer(t, base + j);
+            if (v > maximo) {
+                maximo = v;
+            }
+        }
+        double suma = 0.0;
+        for (long long j = 0; j < n; ++j) {
+            const double e = nooki_tensor_exp(nooki_tf_leer(t, base + j) - maximo);
+            nooki_tf_escribir(r, base + j, e);
+            suma += e;
+        }
+        if (suma > 0.0) {
+            for (long long j = 0; j < n; ++j) {
+                nooki_tf_escribir(r, base + j, nooki_tf_leer(r, base + j) / suma);
+            }
+        }
+    }
+    return h;
+}
+
+double nooki_ia_tf_suma_total(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL) {
+        return 0.0;
+    }
+    double suma = 0.0;
+    for (long long i = 0; i < t->total; ++i) {
+        suma += nooki_tf_leer(t, i);
+    }
+    return suma;
+}
+
+double nooki_ia_tf_media(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || t->total == 0) {
+        return 0.0;
+    }
+    return nooki_ia_tf_suma_total(manejador) / (double)t->total;
+}
+
+double nooki_ia_tf_minimo(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || t->total == 0) {
+        return 0.0;
+    }
+    double minimo = nooki_tf_leer(t, 0);
+    for (long long i = 1; i < t->total; ++i) {
+        const double v = nooki_tf_leer(t, i);
+        if (v < minimo) {
+            minimo = v;
+        }
+    }
+    return minimo;
+}
+
+double nooki_ia_tf_maximo(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || t->total == 0) {
+        return 0.0;
+    }
+    double maximo = nooki_tf_leer(t, 0);
+    for (long long i = 1; i < t->total; ++i) {
+        const double v = nooki_tf_leer(t, i);
+        if (v > maximo) {
+            maximo = v;
+        }
+    }
+    return maximo;
+}
+
+double nooki_ia_tf_varianza(long long manejador) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || t->total == 0) {
+        return 0.0;
+    }
+    const double media = nooki_ia_tf_media(manejador);
+    double suma = 0.0;
+    for (long long i = 0; i < t->total; ++i) {
+        const double d = nooki_tf_leer(t, i) - media;
+        suma += d * d;
+    }
+    return suma / (double)t->total;
+}
+
+double nooki_ia_tf_desviacion(long long manejador) {
+    return nooki_gen_raiz(nooki_ia_tf_varianza(manejador));
+}
+
+static long long nooki_tf_reducir_eje(long long manejador, long long eje, int operacion) {
+    nooki_tf* t = nooki_tf_de(manejador);
+    if (t == NULL || t->rango == 0) {
+        return 0;
+    }
+    long long axis = eje;
+    if (axis < 0) {
+        axis += t->rango;
+    }
+    if (axis < 0 || axis >= t->rango) {
+        return 0;
+    }
+    const int rango = t->rango;
+    long long forma[NOOKI_TF_MAX_RANGO];
+    int fuera_rango = 0;
+    for (int i = 0; i < rango; ++i) {
+        if (i != (int)axis) {
+            forma[fuera_rango++] = t->forma[i];
+        }
+    }
+    const long long dim = t->forma[axis];
+    const long long total = t->total / dim;
+    const long long h = nooki_tf_crear(forma, fuera_rango, t->precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    long long stride = 1;
+    for (int i = (int)axis + 1; i < rango; ++i) {
+        stride *= t->forma[i];
+    }
+    long long coords[NOOKI_TF_MAX_RANGO];
+    for (long long out = 0; out < total; ++out) {
+        long long resto = out;
+        for (int k = fuera_rango - 1; k >= 0; --k) {
+            coords[k] = resto % forma[k];
+            resto /= forma[k];
+        }
+        long long base = 0;
+        int oi = 0;
+        for (int d = 0; d < rango; ++d) {
+            base *= t->forma[d];
+            if (d != (int)axis) {
+                base += coords[oi++];
+            }
+        }
+        double resultado;
+        if (operacion == 2 || operacion == 3) {
+            resultado = nooki_tf_leer(t, base);
+            for (long long k = 1; k < dim; ++k) {
+                const double v = nooki_tf_leer(t, base + k * stride);
+                if (operacion == 2) {
+                    if (v > resultado) {
+                        resultado = v;
+                    }
+                } else if (v < resultado) {
+                    resultado = v;
+                }
+            }
+        } else {
+            double suma = 0.0;
+            for (long long k = 0; k < dim; ++k) {
+                suma += nooki_tf_leer(t, base + k * stride);
+            }
+            resultado = operacion == 1 ? suma / (double)dim : suma;
+        }
+        nooki_tf_escribir(r, out, resultado);
+    }
+    return h;
+}
+
+long long nooki_ia_tf_suma_eje(long long manejador, long long eje) {
+    return nooki_tf_reducir_eje(manejador, eje, 0);
+}
+
+long long nooki_ia_tf_media_eje(long long manejador, long long eje) {
+    return nooki_tf_reducir_eje(manejador, eje, 1);
+}
+
+long long nooki_ia_tf_maximo_eje(long long manejador, long long eje) {
+    return nooki_tf_reducir_eje(manejador, eje, 2);
+}
+
+long long nooki_ia_tf_minimo_eje(long long manejador, long long eje) {
+    return nooki_tf_reducir_eje(manejador, eje, 3);
+}
+/* Producto matricial con las convenciones de NumPy: vectores, lotes y
+ * broadcasting de las dimensiones de lote. */
+long long nooki_ia_tf_producto(long long ha, long long hb) {
+    nooki_tf* a = nooki_tf_de(ha);
+    nooki_tf* b = nooki_tf_de(hb);
+    if (a == NULL || b == NULL || a->rango == 0 || b->rango == 0) {
+        return 0;
+    }
+    long long ea[NOOKI_TF_MAX_RANGO];
+    long long eb[NOOKI_TF_MAX_RANGO];
+    const int ra = a->rango;
+    const int rb = b->rango;
+    const int a_uno = (ra == 1);
+    const int b_uno = (rb == 1);
+    int rae;
+    int rbe;
+    long long m;
+    long long k;
+    long long n;
+    if (a_uno) {
+        ea[0] = 1;
+        ea[1] = a->forma[0];
+        rae = 2;
+        m = 1;
+        k = a->forma[0];
+    } else {
+        if (ra > NOOKI_TF_MAX_RANGO) {
+            return 0;
+        }
+        for (int i = 0; i < ra; ++i) {
+            ea[i] = a->forma[i];
+        }
+        rae = ra;
+        m = ea[rae - 2];
+        k = ea[rae - 1];
+    }
+    if (b_uno) {
+        if (b->forma[0] != k) {
+            return 0;
+        }
+        eb[0] = b->forma[0];
+        eb[1] = 1;
+        rbe = 2;
+        n = 1;
+    } else {
+        if (rb > NOOKI_TF_MAX_RANGO) {
+            return 0;
+        }
+        for (int i = 0; i < rb; ++i) {
+            eb[i] = b->forma[i];
+        }
+        rbe = rb;
+        if (eb[rbe - 2] != k) {
+            return 0;
+        }
+        n = eb[rbe - 1];
+    }
+    const int ba = rae - 2;
+    const int bb = rbe - 2;
+    const int ob = ba > bb ? ba : bb;
+    if (ob > NOOKI_TF_MAX_RANGO) {
+        return 0;
+    }
+    long long lote[NOOKI_TF_MAX_RANGO];
+    for (int d = 0; d < ob; ++d) {
+        const int ia = d - (ob - ba);
+        const int ib = d - (ob - bb);
+        const long long da = ia >= 0 ? ea[ia] : 1;
+        const long long db = ib >= 0 ? eb[ib] : 1;
+        if (da == db) {
+            lote[d] = da;
+        } else if (da == 1) {
+            lote[d] = db;
+        } else if (db == 1) {
+            lote[d] = da;
+        } else {
+            return 0;
+        }
+    }
+    long long total_lote = 1;
+    for (int d = 0; d < ob; ++d) {
+        if (lote[d] > NOOKI_TF_MAX_TOTAL / total_lote) {
+            return 0;
+        }
+        total_lote *= lote[d];
+    }
+    long long forma[NOOKI_TF_MAX_RANGO];
+    int rango = 0;
+    for (int d = 0; d < ob; ++d) {
+        forma[rango++] = lote[d];
+    }
+    if (!a_uno) {
+        forma[rango++] = m;
+    }
+    if (!b_uno) {
+        forma[rango++] = n;
+    }
+    if (rango > NOOKI_TF_MAX_RANGO) {
+        return 0;
+    }
+    const long long precision = (a->precision == 64 || b->precision == 64) ? 64 : 32;
+    const long long h = nooki_tf_crear(forma, rango, precision, 0.0);
+    if (h == 0) {
+        return 0;
+    }
+    nooki_tf* r = nooki_tf_de(h);
+    const long long por_lote = (a_uno ? 1 : m) * (b_uno ? 1 : n);
+    long long coords[NOOKI_TF_MAX_RANGO];
+    for (long long bi = 0; bi < total_lote; ++bi) {
+        long long resto = bi;
+        for (int kk = ob - 1; kk >= 0; --kk) {
+            coords[kk] = resto % lote[kk];
+            resto /= lote[kk];
+        }
+        long long lote_a = 0;
+        for (int d = 0; d < ba; ++d) {
+            const long long c = (ea[d] == 1) ? 0 : coords[ob - ba + d];
+            lote_a = lote_a * ea[d] + c;
+        }
+        long long lote_b = 0;
+        for (int d = 0; d < bb; ++d) {
+            const long long c = (eb[d] == 1) ? 0 : coords[ob - bb + d];
+            lote_b = lote_b * eb[d] + c;
+        }
+        const long long base_a = lote_a * (m * k);
+        const long long base_b = lote_b * (k * n);
+        for (long long i = 0; i < m; ++i) {
+            for (long long j = 0; j < n; ++j) {
+                double suma = 0.0;
+                for (long long p = 0; p < k; ++p) {
+                    suma += nooki_tf_leer(a, base_a + i * k + p) *
+                            nooki_tf_leer(b, base_b + p * n + j);
+                }
+                long long local;
+                if (a_uno && b_uno) {
+                    local = 0;
+)nooki"
+           R"nooki(                } else if (a_uno) {
+                    local = j;
+                } else if (b_uno) {
+                    local = i;
+                } else {
+                    local = i * n + j;
+                }
+                nooki_tf_escribir(r, bi * por_lote + local, suma);
+            }
+        }
+    }
+    return h;
+}
 )nooki";
 }
 

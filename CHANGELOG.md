@@ -3,7 +3,28 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.37.0] — 2026-12-20
+
+### Sprint 282 — Tensores flotantes (2026-12-20)
+
+- Nuevo módulo `tensorf`: tensor de coma flotante float32/float64 con rango dinámico (hasta 16),
+  forma, total y datos en orden de fila mayor; `ceros`, `lleno`, `identidad` y `desde`; acceso por
+  índice o plano, `leer`/`poner`, `reformar`, `transpuesta`, `a_precision` y `liberar`.
+- Broadcasting elemento a elemento (`suma`, `resta`, `multiplicacion`, `division`); escalares y
+  `sumar_escalar`; `producto` matricial con promoción de vectores 1D y broadcasting de lotes.
+- Reducciones globales (`suma_total`, `media`, `minimo`, `maximo`, `varianza`, `desviacion`) y por
+  eje (`suma_eje`, `media_eje`, `maximo_eje`, `minimo_eje`, con eje negativo y sin conservar el eje);
+  activaciones `relu`, `sigmoide`, `tanh` y `softmax` estable sobre la última dimensión.
+- Límites: rango 16, dimensiones positivas y total 100 000 000; los fallos devuelven 0 o 0.0. Cada
+  operación devuelve un tensor nuevo; no hay vistas.
+- El tensor de enteros (`tensor`) y el autograd escalar (`autograd`) se mantienen sin cambios.
+- Casos `0196-tensorf-formas`, `0197-tensorf-broadcast` y `0198-tensorf-reducciones`; 268 casos de
+  conformidad, 197 medidos en memoria.
+- Documentación: spec §54, manual §23 (tensores flotantes), guía, LEEME (27 módulos) y referencia
+  regenerada.
+
 ## [1.36.0] — 2026-12-20
+
 
 ### Sprint 281 — Datos, azar y métricas (2026-12-20)
 

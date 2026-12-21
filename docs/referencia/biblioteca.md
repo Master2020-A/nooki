@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-**26 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
+**27 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
 copiadas de la fuente que va dentro del compilador.
 
 ### `accesibilidad`
@@ -1084,6 +1084,129 @@ publico funcion sigmoides(t: entero) -> entero {
 ```
 ```text
 publico funcion softmax(t: entero) -> entero {
+```
+
+### `tensorf`
+
+```text
+publico funcion ceros(forma: &Vector<entero>, precision: entero) -> entero {
+```
+```text
+publico funcion lleno(forma: &Vector<entero>, valor: flotante, precision: entero) -> entero {
+```
+```text
+publico funcion identidad(lado: entero, precision: entero) -> entero {
+```
+```text
+publico funcion desde(datos: &Vector<flotante>, forma: &Vector<entero>,
+```
+```text
+publico funcion liberar(t: entero) -> vacio {
+```
+```text
+publico funcion rango(t: entero) -> entero {
+```
+```text
+publico funcion total(t: entero) -> entero {
+```
+```text
+publico funcion precision(t: entero) -> entero {
+```
+```text
+publico funcion dim(t: entero, indice: entero) -> entero {
+```
+```text
+publico funcion forma(t: entero) -> Vector<entero> {
+```
+```text
+publico funcion leer_plano(t: entero, indice: entero) -> flotante {
+```
+```text
+publico funcion poner_plano(t: entero, indice: entero, valor: flotante) -> vacio {
+```
+```text
+publico funcion leer(t: entero, indices: &Vector<entero>) -> flotante {
+```
+```text
+publico funcion poner(t: entero, indices: &Vector<entero>, valor: flotante) -> vacio {
+```
+```text
+publico funcion a_escalar(t: entero) -> flotante {
+```
+```text
+publico funcion a_vector(t: entero) -> Vector<flotante> {
+```
+```text
+publico funcion reformar(t: entero, forma: &Vector<entero>) -> entero {
+```
+```text
+publico funcion transpuesta(t: entero) -> entero {
+```
+```text
+publico funcion producto(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion suma(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion resta(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion multiplicacion(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion division(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion escalar(a: entero, factor: flotante) -> entero {
+```
+```text
+publico funcion sumar_escalar(a: entero, valor: flotante) -> entero {
+```
+```text
+publico funcion relu(t: entero) -> entero {
+```
+```text
+publico funcion sigmoide(t: entero) -> entero {
+```
+```text
+publico funcion tanh(t: entero) -> entero {
+```
+```text
+publico funcion softmax(t: entero) -> entero {
+```
+```text
+publico funcion suma_total(t: entero) -> flotante {
+```
+```text
+publico funcion media(t: entero) -> flotante {
+```
+```text
+publico funcion minimo(t: entero) -> flotante {
+```
+```text
+publico funcion maximo(t: entero) -> flotante {
+```
+```text
+publico funcion varianza(t: entero) -> flotante {
+```
+```text
+publico funcion desviacion(t: entero) -> flotante {
+```
+```text
+publico funcion suma_eje(t: entero, eje: entero) -> entero {
+```
+```text
+publico funcion media_eje(t: entero, eje: entero) -> entero {
+```
+```text
+publico funcion maximo_eje(t: entero, eje: entero) -> entero {
+```
+```text
+publico funcion minimo_eje(t: entero, eje: entero) -> entero {
+```
+```text
+publico funcion a_precision(t: entero, precision: entero) -> entero {
 ```
 
 ### `textos`

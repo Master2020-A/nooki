@@ -1,0 +1,145 @@
+// Broadcasting elemento a elemento, escalares de rango 0 y producto
+// matricial con vectores y lotes.
+usar tensorf
+usar textos
+
+funcion forma2(a: entero, b: entero) -> Vector<entero> {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(a)
+    f.agregar(b)
+    retornar f
+}
+
+funcion forma3(a: entero, b: entero, c: entero) -> Vector<entero> {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(a)
+    f.agregar(b)
+    f.agregar(c)
+    retornar f
+}
+
+funcion principal() -> entero {
+    variable d = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        d.agregar(i como flotante)
+        i = i + 1
+    }
+    variable f23 = forma2(2, 3)
+    variable m = tensorf.desde(&d, &f23, 64)
+    variable fila = Vector<flotante>.nuevo()
+    fila.agregar(10.0)
+    fila.agregar(20.0)
+    fila.agregar(30.0)
+    variable uno3 = Vector<entero>.nuevo()
+    uno3.agregar(3)
+    variable fv = tensorf.desde(&fila, &uno3, 64)
+    variable s = tensorf.suma(m, fv)
+    variable sv: Vector<flotante> = tensorf.a_vector(s)
+    imprimir("suma " + textos.de_flotante(sv.obtener(0)) + " " + textos.de_flotante(sv.obtener(1)) + " " + textos.de_flotante(sv.obtener(2)) + " " + textos.de_flotante(sv.obtener(3)) + " " + textos.de_flotante(sv.obtener(4)) + " " + textos.de_flotante(sv.obtener(5)))
+
+    variable f21 = forma2(2, 1)
+    variable col = tensorf.lleno(&f21, 2.0, 64)
+    variable mul = tensorf.multiplicacion(m, col)
+    variable mulv: Vector<flotante> = tensorf.a_vector(mul)
+    imprimir("columna " + textos.de_flotante(mulv.obtener(0)) + " " + textos.de_flotante(mulv.obtener(1)) + " " + textos.de_flotante(mulv.obtener(2)) + " " + textos.de_flotante(mulv.obtener(3)) + " " + textos.de_flotante(mulv.obtener(4)) + " " + textos.de_flotante(mulv.obtener(5)))
+
+    variable vacia = Vector<entero>.nuevo()
+    variable cinco = tensorf.lleno(&vacia, 5.0, 64)
+    variable cinco2 = tensorf.sumar_escalar(m, 5.0)
+    variable cincov: Vector<flotante> = tensorf.a_vector(cinco2)
+    imprimir("escalar " + textos.de_flotante(cincov.obtener(0)) + " " + textos.de_flotante(cincov.obtener(1)) + " " + textos.de_flotante(cincov.obtener(2)))
+
+    variable dos = tensorf.lleno(&vacia, 2.0, 64)
+    variable div = tensorf.division(m, dos)
+    variable divv: Vector<flotante> = tensorf.a_vector(div)
+    imprimir("division " + textos.de_flotante(divv.obtener(0)) + " " + textos.de_flotante(divv.obtener(1)) + " " + textos.de_flotante(divv.obtener(2)))
+
+    variable bd = Vector<flotante>.nuevo()
+    bd.agregar(7.0)
+    bd.agregar(8.0)
+    bd.agregar(9.0)
+    bd.agregar(10.0)
+    bd.agregar(11.0)
+    bd.agregar(12.0)
+    variable f32 = forma2(3, 2)
+    variable b = tensorf.desde(&bd, &f32, 64)
+    variable p = tensorf.producto(m, b)
+    variable pf: Vector<entero> = tensorf.forma(p)
+    variable pv: Vector<flotante> = tensorf.a_vector(p)
+    imprimir("producto " + textos.de_entero(pf.obtener(0)) + " " + textos.de_entero(pf.obtener(1)) + " " + textos.de_flotante(pv.obtener(0)) + " " + textos.de_flotante(pv.obtener(1)) + " " + textos.de_flotante(pv.obtener(2)) + " " + textos.de_flotante(pv.obtener(3)))
+
+    variable vd = Vector<flotante>.nuevo()
+    vd.agregar(1.0)
+    vd.agregar(2.0)
+    vd.agregar(3.0)
+    variable v = tensorf.desde(&vd, &uno3, 64)
+    variable vb = tensorf.producto(v, b)
+    variable vbv: Vector<flotante> = tensorf.a_vector(vb)
+    imprimir("v@b " + textos.de_entero(tensorf.total(vb)) + " " + textos.de_flotante(vbv.obtener(0)) + " " + textos.de_flotante(vbv.obtener(1)))
+
+    variable wd = Vector<flotante>.nuevo()
+    wd.agregar(7.0)
+    wd.agregar(9.0)
+    wd.agregar(11.0)
+    variable w = tensorf.desde(&wd, &uno3, 64)
+    variable mw = tensorf.producto(m, w)
+    variable mwv: Vector<flotante> = tensorf.a_vector(mw)
+    imprimir("m@w " + textos.de_flotante(mwv.obtener(0)) + " " + textos.de_flotante(mwv.obtener(1)))
+
+    variable dot = tensorf.producto(v, w)
+    imprimir("dot " + textos.de_entero(tensorf.rango(dot)) + " " + textos.de_flotante(tensorf.a_escalar(dot)))
+
+    variable da = Vector<flotante>.nuevo()
+    i = 0
+    mientras (i < 6) {
+        si (i < 3) {
+            da.agregar(1.0)
+        } sino {
+            da.agregar(2.0)
+        }
+        i = i + 1
+    }
+    variable f213 = forma3(2, 1, 3)
+    variable fa = tensorf.desde(&da, &f213, 64)
+    variable dd = Vector<flotante>.nuevo()
+    i = 0
+    mientras (i < 6) {
+        dd.agregar(1.0)
+        i = i + 1
+    }
+    variable f132 = forma3(1, 3, 2)
+    variable fb = tensorf.desde(&dd, &f132, 64)
+    variable pl = tensorf.producto(fa, fb)
+    variable plf: Vector<entero> = tensorf.forma(pl)
+    variable plv: Vector<flotante> = tensorf.a_vector(pl)
+    imprimir("lotes " + textos.de_entero(tensorf.total(pl)) + " " + textos.de_entero(plf.obtener(0)) + " " + textos.de_entero(plf.obtener(1)) + " " + textos.de_entero(plf.obtener(2)) + " " + textos.de_flotante(plv.obtener(0)) + " " + textos.de_flotante(plv.obtener(1)) + " " + textos.de_flotante(plv.obtener(2)) + " " + textos.de_flotante(plv.obtener(3)))
+
+    variable f22 = forma2(2, 2)
+    variable invalido = tensorf.lleno(&f22, 1.0, 64)
+    variable mal1 = tensorf.suma(m, invalido)
+    variable mal2 = tensorf.producto(v, m)
+    imprimir("invalidos " + textos.de_entero(mal1) + " " + textos.de_entero(mal2))
+
+    tensorf.liberar(invalido)
+    tensorf.liberar(pl)
+    tensorf.liberar(fb)
+    tensorf.liberar(fa)
+    tensorf.liberar(dot)
+    tensorf.liberar(mw)
+    tensorf.liberar(w)
+    tensorf.liberar(vb)
+    tensorf.liberar(v)
+    tensorf.liberar(p)
+    tensorf.liberar(b)
+    tensorf.liberar(div)
+    tensorf.liberar(dos)
+    tensorf.liberar(cinco2)
+    tensorf.liberar(cinco)
+    tensorf.liberar(mul)
+    tensorf.liberar(col)
+    tensorf.liberar(s)
+    tensorf.liberar(fv)
+    tensorf.liberar(m)
+    retornar 0
+}

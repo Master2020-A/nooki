@@ -1,0 +1,9 @@
+rango 2 total 6 precision 64 forma 2 3
+indice 7,5 plano 7,5
+vector 1 3 6
+transpuesta 3 2 1 4
+reformar 3 2 4
+float32 32 16777217 16777216
+identidad 9 1 0 1
+escalar 0 1 7 7
+invalidos 0 0 0

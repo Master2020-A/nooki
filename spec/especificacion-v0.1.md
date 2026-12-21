@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.36
+# Especificación del lenguaje NOOKI v1.37
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52) y la v1.36 (§53) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53) y la v1.37 (§54) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2851,3 +2851,41 @@ Un parámetro `&Vector<flotante>` (o `Vector<flotante>`) conserva ahora el tipo 
 `obtener` devuelve `flotante`. Antes se trataba como `entero` dentro del cuerpo, lo que
 truncaba los valores en funciones propias. El cambio es obligatorio para implementaciones que
 declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
+
+## 54. Ampliación de la v1.37 — NORMATIVO
+
+### 54.1 Tensor flotante (`tensorf`)
+
+- Un tensor de `tensorf` tiene rango, forma (dimensiones), total de elementos, precisión (32 o 64) y
+  datos en orden de fila mayor. El rango va de 0 a 16; las dimensiones son enteras positivas y su
+  producto no puede pasar de 100 000 000. Un tensor de rango 0 tiene forma vacía y un elemento. Los
+  constructores devuelven 0 si algo no cumple.
+- `ceros(forma, precision)`, `lleno(forma, valor, precision)`, `identidad(lado, precision)` y
+  `desde(datos, forma, precision)` crean tensores nuevos; `desde` exige que `datos.largo()` sea el
+  total. La precisión es 32 o 64 bits y se guarda de verdad en ese ancho.
+- `rango`, `total`, `precision`, `dim(t, i)` y `forma(t)` consultan. `leer_plano`, `poner_plano`,
+  `leer(t, &indices)` y `poner(t, &indices, valor)` acceden; un índice fuera de rango devuelve `0.0`
+  o se ignora, y un tensor de rango 0 se indexa con un vector vacío. `a_escalar(t)` devuelve el
+  elemento si el total es 1 y `0.0` en otro caso; `a_vector(t)` devuelve los datos en orden de fila
+  mayor.
+- `reformar(t, forma)` exige el mismo total y devuelve un tensor nuevo con los mismos datos;
+  `transpuesta(t)` invierte el orden de los ejes. Ninguna operación comparte datos: todas devuelven
+  un tensor nuevo que se libera con `liberar`.
+- `suma`, `resta`, `multiplicacion` y `division` actúan elemento a elemento con broadcasting por la
+  derecha (dimensiones iguales o una de ellas 1; un tensor de rango 0 se difunde a cualquier forma).
+  `escalar` multiplica y `sumar_escalar` suma un flotante.
+- `producto(a, b)` es el producto matricial con las convenciones de NumPy: un vector se promociona a
+  fila o columna, las dimensiones de lote se difunden y el resultado omite las dimensiones añadidas;
+  vector por vector da un tensor de rango 0. Dimensiones incompatibles dan 0.
+- `suma_total`, `media`, `minimo`, `maximo`, `varianza` y `desviacion` reducen todo el tensor
+  (varianza y desviación poblacionales). `suma_eje`, `media_eje`, `maximo_eje` y `minimo_eje`
+  reducen el eje indicado (negativo cuenta desde el final) y quitan ese eje; un eje inválido da 0.
+- `relu`, `sigmoide` y `tanh` se aplican elemento a elemento; `softmax` actúa sobre la última
+  dimensión. `sigmoide` y `tanh` son estables en los extremos y `softmax` resta el máximo antes de
+  exponenciar. `softmax` exige rango al menos 1.
+- Precisión: las operaciones binarias y el producto matricial promocionan a 64 si algún operando es
+  64 y a 32 si ambos son 32; `escalar`, `sumar_escalar`, las activaciones, `reformar`, `transpuesta`
+  y las reducciones por eje conservan la precisión; las reducciones globales devuelven `flotante`
+  (doble). `a_precision(t, p)` copia redondeando a 32 o 64.
+- La división sigue IEEE 754: dividir por cero produce infinito o NaN, sin pánico.
+- El módulo `tensor` (matrices de enteros en milésimas) y el módulo `autograd` (escalar) no cambian.

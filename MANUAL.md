@@ -3086,7 +3086,7 @@ están explicadas en [`docs/INTERFAZ.md`](docs/INTERFAZ.md).
 
 ## 23. Inteligencia artificial
 
-### Tensores
+### Tensores enteros
 
 ```nooki
 usar tensor
@@ -3103,6 +3103,63 @@ funcion principal() -> entero {
     retornar 0
 }
 ```
+
+### Tensores flotantes
+
+El módulo `tensorf` es el tensor de coma flotante: guarda los datos en 32 o 64 bits, tiene forma
+(rango hasta 16), admite broadcasting, producto matricial con lotes y reducciones globales o por eje.
+El módulo `tensor` de enteros en milésimas sigue igual, y el autograd escalar de `autograd` también.
+
+```nooki
+usar tensorf
+usar textos
+
+funcion principal() -> entero {
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(2)
+    forma.agregar(3)
+    variable datos = Vector<flotante>.nuevo()
+    datos.agregar(1.0)
+    datos.agregar(2.0)
+    datos.agregar(3.0)
+    datos.agregar(4.0)
+    datos.agregar(5.0)
+    datos.agregar(6.0)
+    variable a = tensorf.desde(&datos, &forma, 64)
+    variable forma_fila = Vector<entero>.nuevo()
+    forma_fila.agregar(3)
+    variable fila = tensorf.lleno(&forma_fila, 10.0, 64)
+    variable b = tensorf.suma(a, fila)
+    variable identidad = tensorf.identidad(3, 64)
+    variable p = tensorf.producto(b, identidad)
+    variable pr = tensorf.softmax(p)
+    imprimir(textos.de_flotante(tensorf.suma_total(pr)))
+    imprimir(textos.de_entero((tensorf.media(p) * 1000.0) como entero))
+    variable b32 = tensorf.a_precision(b, 32)
+    imprimir(textos.de_entero(tensorf.precision(b32)))
+    variable tr = tensorf.transpuesta(b)
+    imprimir(textos.de_entero(tensorf.total(tr)))
+    variable s = tensorf.suma_eje(b, 0)
+    imprimir(textos.de_flotante(tensorf.leer_plano(s, 0)))
+    tensorf.liberar(s)
+    tensorf.liberar(tr)
+    tensorf.liberar(b32)
+    tensorf.liberar(pr)
+    tensorf.liberar(p)
+    tensorf.liberar(identidad)
+    tensorf.liberar(b)
+    tensorf.liberar(fila)
+    tensorf.liberar(a)
+    retornar 0
+}
+```
+
+Todas las operaciones devuelven un tensor nuevo; no hay vistas: `reformar` y `transpuesta` copian.
+Los constructores y las operaciones devuelven 0 (o 0.0) si la forma, los índices o los manejadores no
+valen. Los límites son rango 16 y 100 000 000 elementos. `producto` sigue las convenciones de NumPy:
+vector por vector es un escalar de rango 0 y las dimensiones de lote se difunden; `softmax` actúa
+sobre la última dimensión. La precisión 32 redondea de verdad a float32 y las operaciones binarias
+promocionan a 64 si alguno de los operandos es 64.
 
 ### Una red que aprende
 

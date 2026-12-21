@@ -1,0 +1,131 @@
+// Reducciones globales y por ejes, activaciones estables y promocion de
+// precision entre float32 y float64.
+usar tensorf
+usar textos
+
+funcion forma2(a: entero, b: entero) -> Vector<entero> {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(a)
+    f.agregar(b)
+    retornar f
+}
+
+funcion forma1(a: entero) -> Vector<entero> {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(a)
+    retornar f
+}
+
+funcion principal() -> entero {
+    variable d = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        d.agregar(i como flotante)
+        i = i + 1
+    }
+    variable f23 = forma2(2, 3)
+    variable t = tensorf.desde(&d, &f23, 64)
+    imprimir("global " + textos.de_entero(tensorf.suma_total(t) como entero) + " " + textos.de_entero((tensorf.media(t) * 1000.0) como entero) + " " + textos.de_entero(tensorf.minimo(t) como entero) + " " + textos.de_entero(tensorf.maximo(t) como entero) + " " + textos.de_entero((tensorf.varianza(t) * 1000.0) como entero) + " " + textos.de_entero((tensorf.desviacion(t) * 1000.0) como entero))
+
+    variable s0 = tensorf.suma_eje(t, 0)
+    variable s0v: Vector<flotante> = tensorf.a_vector(s0)
+    imprimir("suma_eje0 " + textos.de_entero(tensorf.total(s0)) + " " + textos.de_entero(s0v.obtener(0) como entero) + " " + textos.de_entero(s0v.obtener(1) como entero) + " " + textos.de_entero(s0v.obtener(2) como entero))
+
+    variable m1 = tensorf.media_eje(t, 1)
+    variable m1v: Vector<flotante> = tensorf.a_vector(m1)
+    imprimir("media_eje1 " + textos.de_entero(m1v.largo()) + " " + textos.de_flotante(m1v.obtener(0)) + " " + textos.de_flotante(m1v.obtener(1)))
+
+    variable ma0 = tensorf.maximo_eje(t, 0)
+    variable ma0v: Vector<flotante> = tensorf.a_vector(ma0)
+    imprimir("max_eje0 " + textos.de_flotante(ma0v.obtener(0)) + " " + textos.de_flotante(ma0v.obtener(1)) + " " + textos.de_flotante(ma0v.obtener(2)))
+
+    variable mi1 = tensorf.minimo_eje(t, 1)
+    variable mi1v: Vector<flotante> = tensorf.a_vector(mi1)
+    imprimir("min_eje1 " + textos.de_flotante(mi1v.obtener(0)) + " " + textos.de_flotante(mi1v.obtener(1)))
+
+    variable mayor = Vector<flotante>.nuevo()
+    mayor.agregar(1000.0)
+    mayor.agregar(1001.0)
+    mayor.agregar(1002.0)
+    variable f3 = forma1(3)
+    variable l = tensorf.desde(&mayor, &f3, 64)
+    variable pr = tensorf.softmax(l)
+    variable prv: Vector<flotante> = tensorf.a_vector(pr)
+    variable suma = prv.obtener(0) + prv.obtener(1) + prv.obtener(2)
+    variable soft_ok = "no"
+    si (suma > 0.999 && suma < 1.001 && prv.obtener(0) < prv.obtener(1) && prv.obtener(1) < prv.obtener(2)) {
+        soft_ok = "si"
+    }
+    imprimir("softmax " + soft_ok)
+
+    variable extremos = Vector<flotante>.nuevo()
+    extremos.agregar(1000.0)
+    extremos.agregar(0.0 - 1000.0)
+    variable f12 = forma2(1, 2)
+    variable g = tensorf.desde(&extremos, &f12, 64)
+    variable sig = tensorf.sigmoide(g)
+    variable sigv: Vector<flotante> = tensorf.a_vector(sig)
+    variable sig_ok = "no"
+    si (sigv.obtener(0) > 0.999 && sigv.obtener(1) < 0.001) {
+        sig_ok = "si"
+    }
+    imprimir("sigmoide " + sig_ok)
+    variable th = tensorf.tanh(g)
+    variable thv: Vector<flotante> = tensorf.a_vector(th)
+    variable tanh_ok = "no"
+    si (thv.obtener(0) > 0.999 && thv.obtener(1) < 0.0 - 0.999) {
+        tanh_ok = "si"
+    }
+    imprimir("tanh " + tanh_ok)
+
+    variable rel = Vector<flotante>.nuevo()
+    rel.agregar(0.0 - 2.0)
+    rel.agregar(3.0)
+    variable f2 = forma1(2)
+    variable entrada_relu = tensorf.desde(&rel, &f2, 64)
+    variable rr = tensorf.relu(entrada_relu)
+    variable rrv: Vector<flotante> = tensorf.a_vector(rr)
+    imprimir("relu " + textos.de_entero(rrv.obtener(0) como entero) + " " + textos.de_entero(rrv.obtener(1) como entero))
+
+    variable m32 = tensorf.a_precision(t, 32)
+    variable p64 = tensorf.suma(m32, t)
+    variable p32 = tensorf.suma(m32, m32)
+    variable e32 = tensorf.escalar(m32, 2.0)
+    variable c64 = tensorf.a_precision(m32, 64)
+    imprimir("precision " + textos.de_entero(tensorf.precision(p64)) + " " + textos.de_entero(tensorf.precision(p32)) + " " + textos.de_entero(tensorf.precision(e32)) + " " + textos.de_entero(tensorf.precision(c64)))
+
+    variable f6 = forma1(6)
+    variable v1 = tensorf.desde(&d, &f6, 64)
+    variable uno = tensorf.suma_eje(v1, 0)
+    imprimir("eje_rank1 " + textos.de_entero(tensorf.rango(uno)) + " " + textos.de_entero(tensorf.total(uno)) + " " + textos.de_flotante(tensorf.a_escalar(uno)))
+
+    variable malo = tensorf.suma_eje(t, 5)
+    variable vacia = Vector<entero>.nuevo()
+    variable escalar_malo = tensorf.lleno(&vacia, 2.0, 64)
+    variable maloc = tensorf.softmax(escalar_malo)
+    imprimir("invalidos " + textos.de_entero(malo) + " " + textos.de_entero(maloc) + " " + textos.de_flotante(tensorf.media(0)))
+
+    tensorf.liberar(escalar_malo)
+    tensorf.liberar(malo)
+    tensorf.liberar(maloc)
+    tensorf.liberar(uno)
+    tensorf.liberar(v1)
+    tensorf.liberar(c64)
+    tensorf.liberar(e32)
+    tensorf.liberar(p32)
+    tensorf.liberar(p64)
+    tensorf.liberar(m32)
+    tensorf.liberar(entrada_relu)
+    tensorf.liberar(rr)
+    tensorf.liberar(th)
+    tensorf.liberar(sig)
+    tensorf.liberar(g)
+    tensorf.liberar(pr)
+    tensorf.liberar(l)
+    tensorf.liberar(mi1)
+    tensorf.liberar(ma0)
+    tensorf.liberar(m1)
+    tensorf.liberar(s0)
+    tensorf.liberar(t)
+    retornar 0
+}

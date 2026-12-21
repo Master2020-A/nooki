@@ -1,0 +1,10 @@
+suma 11 22 33 14 25 36
+columna 2 4 6 8 10 12
+escalar 6 7 8
+division 0,5 1 1,5
+producto 2 2 58 64 139 154
+v@b 2 58 64
+m@w 58 139
+dot 0 58
+lotes 4 2 1 2 3 3 6 6
+invalidos 0 0

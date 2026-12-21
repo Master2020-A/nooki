@@ -1035,6 +1035,251 @@ publico funcion conjunto_clase_de_tabla(t: datos.Tabla, entradas: &Vector<entero
 }
 )nooki";
     }
+    if (modulo == "tensorf") {
+        return R"nooki(// Biblioteca estándar: tensor de coma flotante (float32 o float64) de
+// cualquier rango, con formas, broadcasting, producto matricial, reducciones
+// y activaciones estables. El módulo `tensor` de enteros en milésimas sigue
+// igual, y el autograd escalar de `autograd` también.
+
+externo funcion nooki_ia_tf_ceros(forma: &Vector<entero>, precision: entero) -> entero
+externo funcion nooki_ia_tf_lleno(forma: &Vector<entero>, valor: flotante,
+                                  precision: entero) -> entero
+externo funcion nooki_ia_tf_identidad(lado: entero, precision: entero) -> entero
+externo funcion nooki_ia_tf_desde(datos: &Vector<flotante>, forma: &Vector<entero>,
+                                  precision: entero) -> entero
+externo funcion nooki_ia_tf_liberar(t: entero) -> vacio
+externo funcion nooki_ia_tf_rango(t: entero) -> entero
+externo funcion nooki_ia_tf_total(t: entero) -> entero
+externo funcion nooki_ia_tf_precision(t: entero) -> entero
+externo funcion nooki_ia_tf_dim(t: entero, indice: entero) -> entero
+externo funcion nooki_ia_tf_leer_plano(t: entero, indice: entero) -> flotante
+externo funcion nooki_ia_tf_poner_plano(t: entero, indice: entero, valor: flotante) -> vacio
+externo funcion nooki_ia_tf_leer(t: entero, indices: &Vector<entero>) -> flotante
+externo funcion nooki_ia_tf_poner(t: entero, indices: &Vector<entero>, valor: flotante) -> vacio
+externo funcion nooki_ia_tf_a_escalar(t: entero) -> flotante
+externo funcion nooki_ia_tf_reformar(t: entero, forma: &Vector<entero>) -> entero
+externo funcion nooki_ia_tf_transpuesta(t: entero) -> entero
+externo funcion nooki_ia_tf_producto(a: entero, b: entero) -> entero
+externo funcion nooki_ia_tf_suma(a: entero, b: entero) -> entero
+externo funcion nooki_ia_tf_resta(a: entero, b: entero) -> entero
+externo funcion nooki_ia_tf_multiplicacion(a: entero, b: entero) -> entero
+externo funcion nooki_ia_tf_division(a: entero, b: entero) -> entero
+externo funcion nooki_ia_tf_escalar(a: entero, factor: flotante) -> entero
+externo funcion nooki_ia_tf_sumar_escalar(a: entero, valor: flotante) -> entero
+externo funcion nooki_ia_tf_relu(t: entero) -> entero
+externo funcion nooki_ia_tf_sigmoide(t: entero) -> entero
+externo funcion nooki_ia_tf_tanh(t: entero) -> entero
+externo funcion nooki_ia_tf_softmax(t: entero) -> entero
+externo funcion nooki_ia_tf_suma_total(t: entero) -> flotante
+externo funcion nooki_ia_tf_media(t: entero) -> flotante
+externo funcion nooki_ia_tf_minimo(t: entero) -> flotante
+externo funcion nooki_ia_tf_maximo(t: entero) -> flotante
+externo funcion nooki_ia_tf_varianza(t: entero) -> flotante
+externo funcion nooki_ia_tf_desviacion(t: entero) -> flotante
+externo funcion nooki_ia_tf_suma_eje(t: entero, eje: entero) -> entero
+externo funcion nooki_ia_tf_media_eje(t: entero, eje: entero) -> entero
+externo funcion nooki_ia_tf_maximo_eje(t: entero, eje: entero) -> entero
+externo funcion nooki_ia_tf_minimo_eje(t: entero, eje: entero) -> entero
+externo funcion nooki_ia_tf_a_precision(t: entero, precision: entero) -> entero
+
+// Crea un tensor de ceros. `precision` es 32 o 64.
+publico funcion ceros(forma: &Vector<entero>, precision: entero) -> entero {
+    retornar nooki_ia_tf_ceros(forma, precision)
+}
+
+// Crea un tensor lleno con el mismo valor.
+publico funcion lleno(forma: &Vector<entero>, valor: flotante, precision: entero) -> entero {
+    retornar nooki_ia_tf_lleno(forma, valor, precision)
+}
+
+// Matriz identidad de lado `lado`.
+publico funcion identidad(lado: entero, precision: entero) -> entero {
+    retornar nooki_ia_tf_identidad(lado, precision)
+}
+
+// Crea un tensor con los datos en orden de fila mayor y la forma indicada.
+publico funcion desde(datos: &Vector<flotante>, forma: &Vector<entero>,
+                      precision: entero) -> entero {
+    retornar nooki_ia_tf_desde(datos, forma, precision)
+}
+
+publico funcion liberar(t: entero) -> vacio {
+    nooki_ia_tf_liberar(t)
+}
+
+publico funcion rango(t: entero) -> entero {
+    retornar nooki_ia_tf_rango(t)
+}
+
+// Numero total de elementos.
+publico funcion total(t: entero) -> entero {
+    retornar nooki_ia_tf_total(t)
+}
+
+// 32 o 64; 0 si el manejador no vale.
+publico funcion precision(t: entero) -> entero {
+    retornar nooki_ia_tf_precision(t)
+}
+
+publico funcion dim(t: entero, indice: entero) -> entero {
+    retornar nooki_ia_tf_dim(t, indice)
+}
+
+// La forma como vector. Un escalar tiene forma vacia (rango 0).
+publico funcion forma(t: entero) -> Vector<entero> {
+    variable r = Vector<entero>.nuevo()
+    variable cuantas = nooki_ia_tf_rango(t)
+    variable i = 0
+    mientras (i < cuantas) {
+        r.agregar(nooki_ia_tf_dim(t, i))
+        i = i + 1
+    }
+    retornar r
+}
+
+// Lee o escribe un elemento por indice plano (orden de fila mayor).
+publico funcion leer_plano(t: entero, indice: entero) -> flotante {
+    retornar nooki_ia_tf_leer_plano(t, indice)
+}
+
+publico funcion poner_plano(t: entero, indice: entero, valor: flotante) -> vacio {
+    nooki_ia_tf_poner_plano(t, indice, valor)
+}
+
+// Lee o escribe un elemento con un indice por dimension.
+publico funcion leer(t: entero, indices: &Vector<entero>) -> flotante {
+    retornar nooki_ia_tf_leer(t, indices)
+}
+
+publico funcion poner(t: entero, indices: &Vector<entero>, valor: flotante) -> vacio {
+    nooki_ia_tf_poner(t, indices, valor)
+}
+
+// Valor de un tensor de un solo elemento; 0.0 si tiene mas.
+publico funcion a_escalar(t: entero) -> flotante {
+    retornar nooki_ia_tf_a_escalar(t)
+}
+
+// Los datos en orden de fila mayor.
+publico funcion a_vector(t: entero) -> Vector<flotante> {
+    variable r = Vector<flotante>.nuevo()
+    variable cuantos = nooki_ia_tf_total(t)
+    variable i = 0
+    mientras (i < cuantos) {
+        r.agregar(nooki_ia_tf_leer_plano(t, i))
+        i = i + 1
+    }
+    retornar r
+}
+
+// Cambia la forma sin cambiar los datos ni el orden; devuelve un tensor nuevo.
+publico funcion reformar(t: entero, forma: &Vector<entero>) -> entero {
+    retornar nooki_ia_tf_reformar(t, forma)
+}
+
+// Invierte el orden de las dimensiones (en 2D, la transpuesta).
+publico funcion transpuesta(t: entero) -> entero {
+    retornar nooki_ia_tf_transpuesta(t)
+}
+
+// Producto matricial con las convenciones de NumPy: vectores, lotes y
+// broadcasting de las dimensiones de lote.
+publico funcion producto(a: entero, b: entero) -> entero {
+    retornar nooki_ia_tf_producto(a, b)
+}
+
+// Operaciones elemento a elemento con broadcasting.
+publico funcion suma(a: entero, b: entero) -> entero {
+    retornar nooki_ia_tf_suma(a, b)
+}
+
+publico funcion resta(a: entero, b: entero) -> entero {
+    retornar nooki_ia_tf_resta(a, b)
+}
+
+publico funcion multiplicacion(a: entero, b: entero) -> entero {
+    retornar nooki_ia_tf_multiplicacion(a, b)
+}
+
+publico funcion division(a: entero, b: entero) -> entero {
+    retornar nooki_ia_tf_division(a, b)
+}
+
+// Multiplica o suma un escalar a todos los elementos.
+publico funcion escalar(a: entero, factor: flotante) -> entero {
+    retornar nooki_ia_tf_escalar(a, factor)
+}
+
+publico funcion sumar_escalar(a: entero, valor: flotante) -> entero {
+    retornar nooki_ia_tf_sumar_escalar(a, valor)
+}
+
+// Activaciones elemento a elemento.
+publico funcion relu(t: entero) -> entero {
+    retornar nooki_ia_tf_relu(t)
+}
+
+publico funcion sigmoide(t: entero) -> entero {
+    retornar nooki_ia_tf_sigmoide(t)
+}
+
+publico funcion tanh(t: entero) -> entero {
+    retornar nooki_ia_tf_tanh(t)
+}
+
+// Softmax estable sobre la ultima dimension (resta el maximo antes de exp).
+publico funcion softmax(t: entero) -> entero {
+    retornar nooki_ia_tf_softmax(t)
+}
+
+// Reducciones de todos los elementos.
+publico funcion suma_total(t: entero) -> flotante {
+    retornar nooki_ia_tf_suma_total(t)
+}
+
+publico funcion media(t: entero) -> flotante {
+    retornar nooki_ia_tf_media(t)
+}
+
+publico funcion minimo(t: entero) -> flotante {
+    retornar nooki_ia_tf_minimo(t)
+}
+
+publico funcion maximo(t: entero) -> flotante {
+    retornar nooki_ia_tf_maximo(t)
+}
+
+publico funcion varianza(t: entero) -> flotante {
+    retornar nooki_ia_tf_varianza(t)
+}
+
+publico funcion desviacion(t: entero) -> flotante {
+    retornar nooki_ia_tf_desviacion(t)
+}
+
+// Reducciones sobre un eje; el eje desaparece del resultado (puede ser negativo).
+publico funcion suma_eje(t: entero, eje: entero) -> entero {
+    retornar nooki_ia_tf_suma_eje(t, eje)
+}
+
+publico funcion media_eje(t: entero, eje: entero) -> entero {
+    retornar nooki_ia_tf_media_eje(t, eje)
+}
+
+publico funcion maximo_eje(t: entero, eje: entero) -> entero {
+    retornar nooki_ia_tf_maximo_eje(t, eje)
+}
+
+publico funcion minimo_eje(t: entero, eje: entero) -> entero {
+    retornar nooki_ia_tf_minimo_eje(t, eje)
+}
+
+// Copia el tensor redondeando a la precision indicada (32 o 64).
+publico funcion a_precision(t: entero, precision: entero) -> entero {
+    retornar nooki_ia_tf_a_precision(t, precision)
+}
+)nooki";
+    }
     if (modulo == "resultado") {
         return R"(// Biblioteca estándar: el resultado de una operación que puede fallar.
 publico enumeracion resultado {
@@ -3840,7 +4085,7 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
         hace_falta_ui = true;
     }
     if (clave == "tensor" || clave == "tabla" || clave == "autograd" || clave == "redes" ||
-        clave == "aleatorio") {
+        clave == "aleatorio" || clave == "tensorf") {
         hace_falta_ia = true;
     }
     // Los hilos necesitan su capa C, que no viaja en el preludio.
