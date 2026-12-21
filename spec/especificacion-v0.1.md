@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.40
+# Especificación del lenguaje NOOKI v1.41
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56) y la v1.40 (§57) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57) y la v1.41 (§58) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2983,3 +2983,37 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
 - Al aplicar una capa densa, si el nodo de entrada no tiene la precisión de sus pesos se inserta una
   conversión de precisión; la salida y los gradientes de la capa quedan en la precisión de los pesos.
   Las activaciones y el dropout conservan la precisión de su entrada.
+
+## 58. Ampliación de la v1.41 — NORMATIVO
+
+### 58.1 Operaciones de forma y reunión en `tensorf`
+
+- `tensorf.rebanar(t, eje, inicio, fin)` conserva el rango y el eje, con longitud `fin - inicio` en
+  ese eje; exige `0 <= inicio < fin <= dimension`. `tensorf.tomar(t, eje, indice)` elige un índice y
+  elimina el eje. Ambos aceptan ejes negativos, devuelven un tensor nuevo y fallan con 0 si el eje o
+  el rango no valen. Conservan la precisión.
+- `tensorf.concatenar(a, b, eje)` exige el mismo rango, dimensiones iguales salvo en el eje, y
+  devuelve la suma de longitudes en ese eje. La precisión de salida es la mayor de las dos entradas.
+- `tensorf.reunir(tabla, indices)` reúne filas de `tabla` según `indices`. `tabla` tiene rango al menos
+  1; `indices` es un tensor flotante con valores enteros en `[0, tabla.forma[0])`; la salida tiene
+  forma `indices.forma + tabla.forma[1..]` y la precisión de `tabla`. Un índice fuera de rango o no
+  entero devuelve 0. Se admiten tablas de rango 1 e índices de rango 0.
+- `tensorf.im2col(t, kh, kw, paso_h, paso_w, relleno_h, relleno_w)` exige una entrada de rango 4 en
+  formato NHWC `(N, H, W, C)`, kernel y pasos positivos y relleno no negativo. Devuelve forma
+  `(N, out_h * out_w, kh * kw * C)` con `out_h = (H + 2*relleno_h - kh)/paso_h + 1` y análogo para
+  `out_w`; las celdas de relleno valen cero. Devuelve 0 si el kernel no cabe o se superan los límites.
+  Conserva la precisión.
+- Todas devuelven tensores nuevos (no vistas) y respetan los límites de rango 16 y 100 000 000
+  elementos.
+
+### 58.2 Autograd de las operaciones nuevas
+
+- `autogradf.rebanar`, `tomar`, `concatenar`, `reunir` e `im2col` tienen la misma forma, valores y
+  errores que sus homónimas de `tensorf`, y añaden nodos al grafo.
+- El gradiente de `rebanar` coloca el gradiente de la rebanada en la región correspondiente y deja
+  ceros fuera; el de `tomar` hace lo mismo en el índice elegido. El de `concatenar` reparte el
+  gradiente entre las dos entradas. El de `reunir` acumula las filas en la tabla (los índices no
+  reciben gradiente); si un índice se repite, sus contribuciones se suman. El de `im2col` deshace la
+  ventana sumando cada posición en la entrada, sin contribuir en las celdas de relleno.
+- Las contribuciones se reducen a la forma y precisión de cada padre como en el resto de
+  `autogradf`; las operaciones se liberan con `liberar` o con `marca`/`soltar_hasta`.

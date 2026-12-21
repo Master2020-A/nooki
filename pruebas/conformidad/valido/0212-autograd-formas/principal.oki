@@ -1,0 +1,183 @@
+// Gradientes de rebanar, tomar, concatenar, reunir e im2col.
+usar tensorf
+usar autogradf
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion gradiente_de(nodo: entero) -> Vector<flotante> {
+    variable g = autogradf.gradiente(nodo)
+    variable v = tensorf.a_vector(g)
+    tensorf.liberar(g)
+    retornar v
+}
+
+funcion principal() -> entero {
+    variable f23 = Vector<entero>.nuevo()
+    f23.agregar(2)
+    f23.agregar(3)
+    variable f22 = Vector<entero>.nuevo()
+    f22.agregar(2)
+    f22.agregar(2)
+    variable f21 = Vector<entero>.nuevo()
+    f21.agregar(2)
+    f21.agregar(1)
+    variable f12 = Vector<entero>.nuevo()
+    f12.agregar(1)
+    f12.agregar(2)
+    variable f32 = Vector<entero>.nuevo()
+    f32.agregar(3)
+    f32.agregar(2)
+    variable f2 = Vector<entero>.nuevo()
+    f2.agregar(2)
+    variable f4 = Vector<entero>.nuevo()
+    f4.agregar(4)
+    variable f114 = Vector<entero>.nuevo()
+    f114.agregar(1)
+    f114.agregar(1)
+    f114.agregar(4)
+    variable f194 = Vector<entero>.nuevo()
+    f194.agregar(1)
+    f194.agregar(9)
+    f194.agregar(4)
+    variable f1221 = Vector<entero>.nuevo()
+    f1221.agregar(1)
+    f1221.agregar(2)
+    f1221.agregar(2)
+    f1221.agregar(1)
+    variable f1331 = Vector<entero>.nuevo()
+    f1331.agregar(1)
+    f1331.agregar(3)
+    f1331.agregar(3)
+    f1331.agregar(1)
+    variable d6 = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        d6.agregar(i como flotante)
+        i = i + 1
+    }
+    variable d4 = Vector<flotante>.nuevo()
+    d4.agregar(1.0)
+    d4.agregar(2.0)
+    d4.agregar(3.0)
+    d4.agregar(4.0)
+    variable d2 = Vector<flotante>.nuevo()
+    d2.agregar(5.0)
+    d2.agregar(6.0)
+    variable d9 = Vector<flotante>.nuevo()
+    i = 1
+    mientras (i <= 9) {
+        d9.agregar(i como flotante)
+        i = i + 1
+    }
+
+    // rebanar con eje negativo y pesos
+    variable x = hoja(&d6, &f23)
+    variable w = hoja(&d4, &f22)
+    variable z = autogradf.rebanar(x, 0 - 1, 1, 3)
+    variable l = autogradf.suma_total(autogradf.multiplicacion(z, w))
+    autogradf.atras(l)
+    variable gx: Vector<flotante> = gradiente_de(x)
+    imprimir("rebanar " + textos.de_flotante(gx.obtener(0)) + " " + textos.de_flotante(gx.obtener(1)) + " " + textos.de_flotante(gx.obtener(2)) + " " + textos.de_flotante(gx.obtener(3)) + " " + textos.de_flotante(gx.obtener(4)) + " " + textos.de_flotante(gx.obtener(5)))
+    autogradf.liberar(l)
+
+    // tomar
+    variable x2 = hoja(&d6, &f23)
+    variable l2 = autogradf.suma_total(autogradf.tomar(x2, 0, 1))
+    autogradf.atras(l2)
+    variable gx2: Vector<flotante> = gradiente_de(x2)
+    imprimir("tomar " + textos.de_flotante(gx2.obtener(0)) + " " + textos.de_flotante(gx2.obtener(3)) + " " + textos.de_flotante(gx2.obtener(5)))
+    autogradf.liberar(l2)
+
+    // concatenar por el ultimo eje
+    variable xc = hoja(&d4, &f22)
+    variable yc = hoja(&d2, &f21)
+    variable wc = hoja(&d6, &f23)
+    variable cc = autogradf.concatenar(xc, yc, 0 - 1)
+    variable lc = autogradf.suma_total(autogradf.multiplicacion(cc, wc))
+    autogradf.atras(lc)
+    variable gxc: Vector<flotante> = gradiente_de(xc)
+    variable gyc: Vector<flotante> = gradiente_de(yc)
+    imprimir("concatenar " + textos.de_flotante(gxc.obtener(0)) + " " + textos.de_flotante(gxc.obtener(1)) + " " + textos.de_flotante(gxc.obtener(2)) + " " + textos.de_flotante(gxc.obtener(3)) + " " + textos.de_flotante(gyc.obtener(0)) + " " + textos.de_flotante(gyc.obtener(1)))
+    autogradf.liberar(lc)
+
+    // concatenar por el primer eje
+    variable xc0 = hoja(&d4, &f22)
+    variable yc0 = hoja(&d2, &f12)
+    variable wc0 = hoja(&d6, &f32)
+    variable cc0 = autogradf.concatenar(xc0, yc0, 0)
+    variable lc0 = autogradf.suma_total(autogradf.multiplicacion(cc0, wc0))
+    autogradf.atras(lc0)
+    variable gxc0: Vector<flotante> = gradiente_de(xc0)
+    variable gyc0: Vector<flotante> = gradiente_de(yc0)
+    imprimir("concat0 " + textos.de_flotante(gxc0.obtener(0)) + " " + textos.de_flotante(gxc0.obtener(1)) + " " + textos.de_flotante(gxc0.obtener(2)) + " " + textos.de_flotante(gxc0.obtener(3)) + " " + textos.de_flotante(gyc0.obtener(0)) + " " + textos.de_flotante(gyc0.obtener(1)))
+    autogradf.liberar(lc0)
+
+    // reunir y gradiente a la tabla (el indice no recibe gradiente)
+    variable tabla = hoja(&d6, &f32)
+    variable di = Vector<flotante>.nuevo()
+    di.agregar(2.0)
+    di.agregar(0.0)
+    variable idx = hoja(&di, &f2)
+    variable rr = autogradf.reunir(tabla, idx)
+    variable lr = autogradf.suma_total(rr)
+    autogradf.atras(lr)
+    variable gt: Vector<flotante> = gradiente_de(tabla)
+    variable gidx = autogradf.gradiente(idx)
+    imprimir("reunir " + textos.de_flotante(gt.obtener(0)) + " " + textos.de_flotante(gt.obtener(1)) + " " + textos.de_flotante(gt.obtener(2)) + " " + textos.de_flotante(gt.obtener(3)) + " " + textos.de_flotante(gt.obtener(4)) + " " + textos.de_flotante(gt.obtener(5)) + " " + textos.de_entero(gidx))
+    autogradf.liberar(lr)
+
+    // indice repetido acumula
+    variable di2 = Vector<flotante>.nuevo()
+    di2.agregar(0.0)
+    di2.agregar(0.0)
+    variable idx2 = hoja(&di2, &f2)
+    variable tabla2 = hoja(&d6, &f32)
+    variable rr2 = autogradf.reunir(tabla2, idx2)
+    variable lr2 = autogradf.suma_total(rr2)
+    autogradf.atras(lr2)
+    variable gt2: Vector<flotante> = gradiente_de(tabla2)
+    imprimir("repetido " + textos.de_flotante(gt2.obtener(0)) + " " + textos.de_flotante(gt2.obtener(1)) + " " + textos.de_flotante(gt2.obtener(2)) + " " + textos.de_flotante(gt2.obtener(3)) + " " + textos.de_flotante(gt2.obtener(4)) + " " + textos.de_flotante(gt2.obtener(5)))
+    autogradf.liberar(lr2)
+
+    // im2col sin padding
+    variable im = hoja(&d4, &f1221)
+    variable wm = hoja(&d4, &f114)
+    variable pp = autogradf.im2col(im, 2, 2, 1, 1, 0, 0)
+    variable lp = autogradf.suma_total(autogradf.multiplicacion(pp, wm))
+    autogradf.atras(lp)
+    variable gim: Vector<flotante> = gradiente_de(im)
+    imprimir("im2col " + textos.de_flotante(gim.obtener(0)) + " " + textos.de_flotante(gim.obtener(1)) + " " + textos.de_flotante(gim.obtener(2)) + " " + textos.de_flotante(gim.obtener(3)))
+    autogradf.liberar(lp)
+
+    // im2col con padding y pesos unitarios
+    variable wm2v = Vector<flotante>.nuevo()
+    variable j = 0
+    mientras (j < 36) {
+        wm2v.agregar(1.0)
+        j = j + 1
+    }
+    variable wm2 = hoja(&wm2v, &f194)
+    variable im2 = hoja(&d4, &f1221)
+    variable pp2 = autogradf.im2col(im2, 2, 2, 1, 1, 1, 1)
+    variable lp2 = autogradf.suma_total(autogradf.multiplicacion(pp2, wm2))
+    autogradf.atras(lp2)
+    variable gim2: Vector<flotante> = gradiente_de(im2)
+    imprimir("im2colpad " + textos.de_flotante(gim2.obtener(0)) + " " + textos.de_flotante(gim2.obtener(1)) + " " + textos.de_flotante(gim2.obtener(2)) + " " + textos.de_flotante(gim2.obtener(3)))
+    autogradf.liberar(lp2)
+
+    // im2col con stride 2
+    variable im3 = hoja(&d9, &f1331)
+    variable pp3 = autogradf.im2col(im3, 2, 2, 2, 2, 0, 0)
+    variable lp3 = autogradf.suma_total(pp3)
+    autogradf.atras(lp3)
+    variable gim3: Vector<flotante> = gradiente_de(im3)
+    imprimir("stride2 " + textos.de_flotante(gim3.obtener(0)) + " " + textos.de_flotante(gim3.obtener(1)) + " " + textos.de_flotante(gim3.obtener(2)) + " " + textos.de_flotante(gim3.obtener(3)) + " " + textos.de_flotante(gim3.obtener(4)) + " " + textos.de_flotante(gim3.obtener(5)) + " " + textos.de_flotante(gim3.obtener(6)) + " " + textos.de_flotante(gim3.obtener(7)) + " " + textos.de_flotante(gim3.obtener(8)))
+    autogradf.liberar(lp3)
+    retornar 0
+}

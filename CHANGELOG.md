@@ -3,7 +3,26 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.41.0] — 2026-12-21
+
+### Sprint 286 — Operaciones de tensor (2026-12-21)
+
+- `tensorf` añade `rebanar(t, eje, inicio, fin)`, `tomar(t, eje, indice)`, `concatenar(a, b, eje)`,
+  `reunir(tabla, indices)` e `im2col(t, kh, kw, paso_h, paso_w, relleno_h, relleno_w)`. Todas
+  devuelven tensores nuevos: rebanar conserva el eje, tomar lo elimina, concatenar promociona la
+  precisión, reunir trabaja con índices enteros en rango (tabla 1D e índices de rango 0 incluidos) e
+  im2col usa NHWC y produce `(N, out_h*out_w, kh*kw*C)`.
+- `autogradf` añade las cinco operaciones con retropropagación: rebanar y tomar recolocan el
+  gradiente, concatenar lo reparte, reunir lo acumula en la tabla (sin gradiente para los índices) e
+  im2col lo suma en cada ventana sin tocar el relleno.
+- Casos `0211-tensorf-formas` (formas, valores, ejes negativos, tabla 1D, stride, padding e
+  inválidas) y `0212-autograd-formas` (gradientes ponderados, concatenación por dos ejes,
+  índices repetidos, im2col con y sin padding y stride); 282 casos de conformidad, 211 medidos en
+  memoria, 133 ejemplos del manual, 29 módulos y 469 firmas.
+- Documentación: spec §58, manual §23, guía, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.40.0] — 2026-12-20
+
 
 ### Sprint 285 — Propiedad, extremos y precisión (2026-12-20)
 

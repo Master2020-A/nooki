@@ -3161,11 +3161,56 @@ vector por vector es un escalar de rango 0 y las dimensiones de lote se difunden
 sobre la última dimensión. La precisión 32 redondea de verdad a float32 y las operaciones binarias
 promocionan a 64 si alguno de los operandos es 64.
 
+### Rebanar, concatenar, reunir e im2col
+
+`rebanar(t, eje, inicio, fin)` recorta un eje sin quitarlo y `tomar(t, eje, indice)` elige un índice
+y quita ese eje. `concatenar(a, b, eje)` une dos tensores del mismo rango por un eje; `reunir(tabla,
+indices)` reúne filas de una tabla usando un tensor de índices enteros; e `im2col` extrae ventanas de
+una entrada NHWC `(N, H, W, C)` y devuelve `(N, out_h * out_w, kh * kw * C)`. Todas devuelven un
+tensor nuevo y tienen su versión diferenciable en `autogradf`.
+
+```nooki
+usar tensorf
+usar textos
+
+funcion principal() -> entero {
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(2)
+    forma.agregar(3)
+    variable datos = Vector<flotante>.nuevo()
+    datos.agregar(1.0)
+    datos.agregar(2.0)
+    datos.agregar(3.0)
+    datos.agregar(4.0)
+    datos.agregar(5.0)
+    datos.agregar(6.0)
+    variable x = tensorf.desde(&datos, &forma, 64)
+    variable r = tensorf.rebanar(x, 1, 1, 3)
+    variable t = tensorf.tomar(x, 0, 1)
+    variable c = tensorf.concatenar(x, r, 1)
+    imprimir(textos.de_entero(tensorf.total(r)))
+    imprimir(textos.de_entero(tensorf.total(t)))
+    imprimir(textos.de_entero(tensorf.total(c)))
+    tensorf.liberar(c)
+    tensorf.liberar(t)
+    tensorf.liberar(r)
+    tensorf.liberar(x)
+    retornar 0
+}
+```
+
+En `autogradf`, el gradiente de `rebanar` y `tomar` vuelve a las posiciones originales, el de
+`concatenar` se reparte entre las entradas y el de `reunir` se acumula en la tabla (los índices no
+reciben gradiente). El de `im2col` suma cada ventana en su posición de la entrada; las celdas de
+relleno no aportan. `reunir` exige índices enteros en rango y `im2col` exige rango 4 y un kernel que
+quepa.
+
 ### Autograd sobre tensores
 
 `autogradf` envuelve tensores de `tensorf` en un grafo de operaciones. `hoja(t)` crea una hoja con una
 copia del tensor; `suma`, `resta`, `multiplicacion`, `division`, `producto`, `relu`, `sigmoide`,
-`tanh`, `softmax`, las reducciones, `reformar`, `transpuesta` y `a_precision` añaden nodos con el
+`tanh`, `softmax`, las reducciones, `rebanar`, `tomar`, `concatenar`, `reunir`, `im2col`,
+`reformar`, `transpuesta` y `a_precision` añaden nodos con el
 mismo valor que en `tensorf`. `atras(nodo)` recorre el grafo, limpia los gradientes anteriores y los
 propaga; `gradiente(nodo)` y `valor(nodo)` devuelven copias de los tensores. `fijar` cambia el tensor
 de una hoja y `marca`/`soltar_hasta` liberan los nodos temporales de cada paso sin tocar las hojas.

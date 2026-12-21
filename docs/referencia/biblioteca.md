@@ -177,6 +177,21 @@ publico funcion softmax(a: entero) -> entero {
 publico funcion transpuesta(a: entero) -> entero {
 ```
 ```text
+publico funcion rebanar(a: entero, eje: entero, inicio: entero, fin: entero) -> entero {
+```
+```text
+publico funcion tomar(a: entero, eje: entero, indice: entero) -> entero {
+```
+```text
+publico funcion concatenar(a: entero, b: entero, eje: entero) -> entero {
+```
+```text
+publico funcion reunir(tabla: entero, indices: entero) -> entero {
+```
+```text
+publico funcion im2col(a: entero, kh: entero, kw: entero, paso_h: entero, paso_w: entero,
+```
+```text
 publico funcion escalar(a: entero, factor: flotante) -> entero {
 ```
 ```text
@@ -1285,6 +1300,21 @@ publico funcion reformar(t: entero, forma: &Vector<entero>) -> entero {
 ```
 ```text
 publico funcion transpuesta(t: entero) -> entero {
+```
+```text
+publico funcion rebanar(t: entero, eje: entero, inicio: entero, fin: entero) -> entero {
+```
+```text
+publico funcion tomar(t: entero, eje: entero, indice: entero) -> entero {
+```
+```text
+publico funcion concatenar(a: entero, b: entero, eje: entero) -> entero {
+```
+```text
+publico funcion reunir(tabla: entero, indices: entero) -> entero {
+```
+```text
+publico funcion im2col(t: entero, kh: entero, kw: entero, paso_h: entero, paso_w: entero,
 ```
 ```text
 publico funcion producto(a: entero, b: entero) -> entero {

@@ -1,0 +1,9 @@
+rebanar 0 1 2 0 3 4
+tomar 0 1 1
+concatenar 1 2 4 5 3 6
+concat0 1 2 3 4 5 6
+reunir 1 1 0 0 1 1 0
+repetido 2 2 0 0 0 0
+im2col 1 2 3 4
+im2colpad 4 4 4 4
+stride2 1 1 0 1 1 0 0 0 0

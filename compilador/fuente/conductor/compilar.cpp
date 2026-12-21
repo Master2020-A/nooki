@@ -1059,6 +1059,11 @@ externo funcion nooki_ia_tf_poner(t: entero, indices: &Vector<entero>, valor: fl
 externo funcion nooki_ia_tf_a_escalar(t: entero) -> flotante
 externo funcion nooki_ia_tf_reformar(t: entero, forma: &Vector<entero>) -> entero
 externo funcion nooki_ia_tf_transpuesta(t: entero) -> entero
+externo funcion nooki_ia_tf_rebanar(t: entero, eje: entero, inicio: entero, fin: entero) -> entero
+externo funcion nooki_ia_tf_tomar(t: entero, eje: entero, indice: entero) -> entero
+externo funcion nooki_ia_tf_concatenar(a: entero, b: entero, eje: entero) -> entero
+externo funcion nooki_ia_tf_reunir(tabla: entero, indices: entero) -> entero
+externo funcion nooki_ia_tf_im2col(t: entero, kh: entero, kw: entero, paso_h: entero, paso_w: entero, relleno_h: entero, relleno_w: entero) -> entero
 externo funcion nooki_ia_tf_producto(a: entero, b: entero) -> entero
 externo funcion nooki_ia_tf_suma(a: entero, b: entero) -> entero
 externo funcion nooki_ia_tf_resta(a: entero, b: entero) -> entero
@@ -1180,6 +1185,32 @@ publico funcion reformar(t: entero, forma: &Vector<entero>) -> entero {
 // Invierte el orden de las dimensiones (en 2D, la transpuesta).
 publico funcion transpuesta(t: entero) -> entero {
     retornar nooki_ia_tf_transpuesta(t)
+}
+
+// Rebana el eje [inicio, fin) sin eliminar el eje; devuelve un tensor nuevo.
+publico funcion rebanar(t: entero, eje: entero, inicio: entero, fin: entero) -> entero {
+    retornar nooki_ia_tf_rebanar(t, eje, inicio, fin)
+}
+
+// Toma un indice del eje y elimina ese eje.
+publico funcion tomar(t: entero, eje: entero, indice: entero) -> entero {
+    retornar nooki_ia_tf_tomar(t, eje, indice)
+}
+
+// Concatena dos tensores del mismo rango por el eje indicado.
+publico funcion concatenar(a: entero, b: entero, eje: entero) -> entero {
+    retornar nooki_ia_tf_concatenar(a, b, eje)
+}
+
+// Reune filas de `tabla` segun `indices` (enteros, en un tensor flotante).
+publico funcion reunir(tabla: entero, indices: entero) -> entero {
+    retornar nooki_ia_tf_reunir(tabla, indices)
+}
+
+// im2col para NHWC: entrada (N, H, W, C), salida (N, out_h*out_w, kh*kw*C).
+publico funcion im2col(t: entero, kh: entero, kw: entero, paso_h: entero, paso_w: entero,
+                       relleno_h: entero, relleno_w: entero) -> entero {
+    retornar nooki_ia_tf_im2col(t, kh, kw, paso_h, paso_w, relleno_h, relleno_w)
 }
 
 // Producto matricial con las convenciones de NumPy: vectores, lotes y
@@ -1306,6 +1337,11 @@ externo funcion nooki_ia_ag_sigmoide(a: entero) -> entero
 externo funcion nooki_ia_ag_tanh(a: entero) -> entero
 externo funcion nooki_ia_ag_softmax(a: entero) -> entero
 externo funcion nooki_ia_ag_transpuesta(a: entero) -> entero
+externo funcion nooki_ia_ag_rebanar(a: entero, eje: entero, inicio: entero, fin: entero) -> entero
+externo funcion nooki_ia_ag_tomar(a: entero, eje: entero, indice: entero) -> entero
+externo funcion nooki_ia_ag_concatenar(a: entero, b: entero, eje: entero) -> entero
+externo funcion nooki_ia_ag_reunir(tabla: entero, indices: entero) -> entero
+externo funcion nooki_ia_ag_im2col(a: entero, kh: entero, kw: entero, paso_h: entero, paso_w: entero, relleno_h: entero, relleno_w: entero) -> entero
 externo funcion nooki_ia_ag_escalar(a: entero, factor: flotante) -> entero
 externo funcion nooki_ia_ag_sumar_escalar(a: entero, factor: flotante) -> entero
 externo funcion nooki_ia_ag_suma_total(a: entero) -> entero
@@ -1402,6 +1438,27 @@ publico funcion softmax(a: entero) -> entero {
 
 publico funcion transpuesta(a: entero) -> entero {
     retornar nooki_ia_ag_transpuesta(a)
+}
+
+publico funcion rebanar(a: entero, eje: entero, inicio: entero, fin: entero) -> entero {
+    retornar nooki_ia_ag_rebanar(a, eje, inicio, fin)
+}
+
+publico funcion tomar(a: entero, eje: entero, indice: entero) -> entero {
+    retornar nooki_ia_ag_tomar(a, eje, indice)
+}
+
+publico funcion concatenar(a: entero, b: entero, eje: entero) -> entero {
+    retornar nooki_ia_ag_concatenar(a, b, eje)
+}
+
+publico funcion reunir(tabla: entero, indices: entero) -> entero {
+    retornar nooki_ia_ag_reunir(tabla, indices)
+}
+
+publico funcion im2col(a: entero, kh: entero, kw: entero, paso_h: entero, paso_w: entero,
+                       relleno_h: entero, relleno_w: entero) -> entero {
+    retornar nooki_ia_ag_im2col(a, kh, kw, paso_h, paso_w, relleno_h, relleno_w)
 }
 
 publico funcion escalar(a: entero, factor: flotante) -> entero {

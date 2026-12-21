@@ -1637,6 +1637,10 @@ y activaciones estables (`relu`, `sigmoide`, `tanh`, `softmax`). El tensor enter
 autograd escalar (`autograd`) siguen como estaban. El manual (§23) y la especificación (§54) tienen
 los detalles.
 
+Desde la v1.41, `tensorf` añade `rebanar`, `tomar`, `concatenar`, `reunir` e `im2col`, y
+`autogradf` los diferencia con las mismas reglas de forma. El manual (§23) y la especificación (§58)
+tienen los detalles.
+
 ### Autograd sobre tensores
 
 `autogradf` (v1.38) envuelve tensores de `tensorf`: `hoja(t)` crea una hoja y `suma`, `resta`,
