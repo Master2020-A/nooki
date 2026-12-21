@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.35
+# Especificación del lenguaje NOOKI v1.36
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51) y la v1.35 (§52) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52) y la v1.36 (§53) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2760,3 +2760,94 @@ redes.entrenar_validando(red, datos, validacion, 1000)
   semilla fija) desaparecen: las capas son dinámicas y solo se comprueban tamaños para no desbordar.
 - `redes.nueva`, `redes.nueva_clases` y `redes.nueva_profunda` siguen existiendo con su comportamiento
   clásico, incluidas las muestras guardadas en el modelo.
+
+## 53. Ampliación de la v1.36 — NORMATIVO
+
+### 53.1 Azar reproducible
+
+El módulo `aleatorio` guarda un generador xorshift de 64 bits:
+
+- `semilla(n) -> vacio` fija el estado. La misma semilla y las mismas llamadas producen la misma
+  secuencia.
+- `numero(desde, hasta) -> entero` es uniforme en el intervalo cerrado `[desde, hasta]`; si
+  `hasta < desde`, se intercambian. `decimal() -> flotante` es uniforme en `[0, 1)`.
+- `normal(media, desviacion) -> flotante` es una normal aproximada (suma de doce uniformes).
+- `barajar(&Vector<flotante>)`, `barajar_enteros(&Vector<entero>)` y
+  `barajar_textos(&Vector<texto>)` barajan en el sitio con Fisher-Yates usando el generador global.
+- Los nombres `numero` y `decimal` se usan porque `entero` y `flotante` son palabras reservadas.
+
+### 53.2 Más funciones de `redes`
+
+- `conjunto_entradas(conjunto)` y `conjunto_salidas(conjunto)` devuelven las dimensiones.
+  `conjunto_entrada(conjunto, fila, indice)` y `conjunto_salida(conjunto, fila, indice)` leen un
+  valor; fuera de rango devuelven `0.0`.
+- `conjunto_clase_de(conjunto, fila)` devuelve `0` o `1` si hay una sola salida, y el índice del
+  valor mayor en otro caso.
+- `subconjunto(conjunto, &indices) -> entero` crea un conjunto nuevo con las filas indicadas, o `0`
+  si un índice no vale.
+- `clasificar_fila(red, conjunto, fila)`, `probabilidad_fila(red, conjunto, fila, clase)` y
+  `prediccion_fila(red, conjunto, fila, salida)` evalúan una fila sin construir un vector.
+- `clonar(red) -> entero` copia en profundidad pesos, sesgos, configuración y estado del optimizador.
+  No copia el conjunto que un modelo guardado pudiera traer dentro.
+- `tipo_perdida(red) -> entero` devuelve `0` para entropía, `1` para binaria y `2` para MSE.
+
+### 53.3 Preparación de datos y métricas (`ml`)
+
+- `partir(conjunto, proporcion, semilla) -> particion` reparte las filas en `entrenamiento` y
+  `prueba` tras barajarlas. El número de filas de entrenamiento es `truncar(n * proporcion)`
+  limitado a `[1, n-1]`. `estratificar` hace lo mismo clase a clase (conjuntos de clasificación);
+  si el reparto deja un lado vacío o hay menos de dos clases, recurre a `partir`.
+- `validacion_cruzada(red, conjunto, pliegues, vueltas, semilla) -> Vector<flotante>` baraja las
+  filas, forma `pliegues` partes y, en cada una, clona `red`, entrena con el resto y anota la
+  exactitud sobre la parte reservada. Devuelve la exactitud de cada pliegue en orden, o `-1.0` si
+  no se pudo preparar. Debe pasarse una red configurada (normalmente sin entrenar). Con regresión
+  la exactitud no aplica y los valores son `-1.0`.
+- Las particiones y la validación cruzada usan un generador local (Park-Miller) y no alteran el
+  estado global de `aleatorio`.
+- `ml` declara `usar datos` para el puente con DuckDB; el motor solo se carga al usarlo.
+
+Normalización y faltantes:
+
+- `ajustar_minmax(conjunto) -> normalizador` y `ajustar_z(conjunto) -> normalizador` aprenden
+  mínimos/máximos o media/desviación por columna. Los faltantes (NaN) se ignoran; una columna sin
+  datos queda con media `0`, desviación `0`, mínimo `0` y máximo `1`.
+- `aplicar(norm, &x) -> Vector<flotante>`, `aplicar_conjunto(norm, conjunto) -> entero`: aplican los
+  parámetros aprendidos. Un faltante se reemplaza por la media de su columna; un rango o una
+  desviación nula producen `0`.
+- `faltante() -> flotante` devuelve un NaN; `es_faltante(v)` lo reconoce.
+  `imputar_medias(conjunto) -> entero` devuelve un conjunto nuevo con cada faltante reemplazado
+  por la media de su columna (calculada sin contar los faltantes).
+- `uno_caliente(clase, clases) -> Vector<flotante>`, `clase_de(&x) -> entero` y
+  `pesos_balanceados(conjunto) -> Vector<flotante>` (peso `n / (clases * frecuencia)`, `0` en
+  clases ausentes).
+
+Métricas:
+
+- `exactitud(red, conjunto)` equivale a `redes.exactitud`.
+  `matriz_confusion(red, conjunto) -> Vector<entero>` es plana, fila = clase real y columna =
+  predicha; queda vacía si la red no es de clasificación.
+- `sensibilidad`, `especificidad`, `precision`, `f1` reciben la clase; `exactitud_balanceada` es la
+  media de las sensibilidades de las clases con ejemplos. `auc` y `brier` son de una clase contra
+  el resto. En `entropia` el número de clases es `salidas`; en `binaria` de una salida se
+  consideran dos clases. Los denominadores nulos devuelven `0.0`; `auc` devuelve `-1.0` si falta
+  una de las dos partes; `brier` devuelve `-1.0` si no es clasificación.
+- `mae`, `rmse` y `r2` exigen pérdida MSE (si no, devuelven `-1.0`). `r2` es global: `1 - SSE/SST`
+  sobre todos los valores; si `SST` es cero, devuelve `0.0`.
+
+### 53.4 CSV y puente con DuckDB
+
+- `csv.a_linea(&campos, &separador) -> texto` une los campos y entrecomilla (doblando las comillas
+  internas) los que contienen el separador, una comilla o un salto de línea.
+- `csv.escribir(&ruta, &filas) -> booleano` escribe una fila por línea con salto final; devuelve
+  `falso` si no puede escribir.
+- `ml.conjunto_de_tabla(tabla: datos.Tabla, &entradas, &salidas) -> entero` crea un conjunto con
+  las columnas indicadas (por índice) de una tabla de DuckDB.
+  `ml.conjunto_clase_de_tabla(tabla, &entradas, columna, clases)` crea un conjunto de clasificación
+  leyendo la clase de esa columna. Ninguna de las dos libera la tabla.
+
+### 53.5 Corrección de tipos en parámetros vectoriales
+
+Un parámetro `&Vector<flotante>` (o `Vector<flotante>`) conserva ahora el tipo de sus elementos:
+`obtener` devuelve `flotante`. Antes se trataba como `entero` dentro del cuerpo, lo que
+truncaba los valores en funciones propias. El cambio es obligatorio para implementaciones que
+declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.

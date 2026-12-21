@@ -1,0 +1,121 @@
+// Azar reproducible: semilla, rangos, normal, barajado de los tres tipos.
+usar aleatorio
+usar textos
+
+funcion principal() -> entero {
+    aleatorio.semilla(2026)
+    variable a = aleatorio.numero(0, 99)
+    variable b = aleatorio.numero(0 - 5, 5)
+    variable c = aleatorio.decimal()
+    aleatorio.semilla(2026)
+    variable a2 = aleatorio.numero(0, 99)
+    variable b2 = aleatorio.numero(0 - 5, 5)
+    variable c2 = aleatorio.decimal()
+    variable reproducible = "no"
+    si (a == a2 && b == b2 && c == c2) {
+        reproducible = "si"
+    }
+    imprimir("reproducible: " + reproducible)
+
+    aleatorio.semilla(1)
+    variable rangos = "si"
+    variable i = 0
+    mientras (i < 500) {
+        variable n = aleatorio.numero(3, 7)
+        si (n < 3 || n > 7) {
+            rangos = "no"
+        }
+        variable f = aleatorio.decimal()
+        si (f < 0.0 || f >= 1.0) {
+            rangos = "no"
+        }
+        i = i + 1
+    }
+    imprimir("rangos: " + rangos)
+
+    variable suma = 0.0
+    i = 0
+    mientras (i < 2000) {
+        suma = suma + aleatorio.decimal()
+        i = i + 1
+    }
+    variable media = suma / 2000.0
+    variable uniforme = "no"
+    si (media > 0.45 && media < 0.55) {
+        uniforme = "si"
+    }
+    imprimir("uniforme: " + uniforme)
+
+    aleatorio.semilla(7)
+    suma = 0.0
+    i = 0
+    mientras (i < 2000) {
+        suma = suma + aleatorio.normal(10.0, 2.0)
+        i = i + 1
+    }
+    media = suma / 2000.0
+    variable normal_ok = "no"
+    si (media > 9.7 && media < 10.3) {
+        normal_ok = "si"
+    }
+    imprimir("normal: " + normal_ok)
+
+    variable v = Vector<flotante>.nuevo()
+    v.agregar(1.5)
+    v.agregar(2.5)
+    v.agregar(3.5)
+    v.agregar(4.5)
+    v.agregar(5.5)
+    aleatorio.semilla(9)
+    aleatorio.barajar(&v)
+    variable suma_v = 0.0
+    i = 0
+    mientras (i < v.largo()) {
+        suma_v = suma_v + v.obtener(i)
+        i = i + 1
+    }
+    variable w = Vector<flotante>.nuevo()
+    w.agregar(1.5)
+    w.agregar(2.5)
+    w.agregar(3.5)
+    w.agregar(4.5)
+    w.agregar(5.5)
+    aleatorio.semilla(9)
+    aleatorio.barajar(&w)
+    variable iguales = "si"
+    i = 0
+    mientras (i < v.largo()) {
+        si (v.obtener(i) != w.obtener(i)) {
+            iguales = "no"
+        }
+        i = i + 1
+    }
+    imprimir("barajar: " + textos.de_entero((suma_v == 17.5) como entero) + " " + iguales)
+
+    variable enteros = Vector<entero>.nuevo()
+    i = 1
+    mientras (i <= 6) {
+        enteros.agregar(i)
+        i = i + 1
+    }
+    aleatorio.semilla(13)
+    aleatorio.barajar_enteros(&enteros)
+    variable suma_e = 0
+    i = 0
+    mientras (i < enteros.largo()) {
+        suma_e = suma_e + enteros.obtener(i)
+        i = i + 1
+    }
+    imprimir("enteros: " + textos.de_entero(suma_e))
+
+    variable palabras = Vector<texto>.nuevo()
+    palabras.agregar("a" + "")
+    palabras.agregar("b" + "")
+    palabras.agregar("c" + "")
+    aleatorio.semilla(21)
+    aleatorio.barajar_textos(&palabras)
+    variable guion = "-" + ""
+    variable junto = textos.unir(&palabras, guion)
+    imprimir("textos: " + junto)
+    retornar 0
+}

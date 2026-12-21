@@ -1,0 +1,48 @@
+// Puente DuckDB (si hay motor) y escritura CSV.
+usar redes
+usar ml
+usar datos
+usar csv
+usar textos
+
+funcion principal() -> entero {
+    variable ok = "si"
+    si (datos.disponible()) {
+        variable t = datos.tabla("SELECT 1.0 AS a, 2.0 AS b, 0 AS clase UNION ALL SELECT 3.0, 4.0, 1")
+        variable entradas = Vector<entero>.nuevo()
+        entradas.agregar(0)
+        entradas.agregar(1)
+        variable salidas = Vector<entero>.nuevo()
+        salidas.agregar(0)
+        salidas.agregar(1)
+        variable dr = ml.conjunto_de_tabla(t, &entradas, &salidas)
+        variable dc = ml.conjunto_clase_de_tabla(t, &entradas, 2, 2)
+        si (redes.conjunto_filas(dr) != 2 || redes.conjunto_entrada(dr, 1, 1) != 4.0 || redes.conjunto_filas(dc) != 2 || redes.conjunto_clase_de(dc, 1) != 1) {
+            ok = "no"
+        }
+        redes.liberar_conjunto(dc)
+        redes.liberar_conjunto(dr)
+        datos.liberar(t)
+    }
+    imprimir("puente: " + ok)
+
+    variable campos = Vector<texto>.nuevo()
+    campos.agregar("a" + "")
+    campos.agregar("b;c" + "")
+    campos.agregar("d\"e" + "")
+    variable linea = csv.a_linea(&campos, ";")
+    imprimir(linea)
+    variable ruta = "red0195.csv" + ""
+    variable filas = Vector<texto>.nuevo()
+    filas.agregar("cabecera" + "")
+    filas.agregar(linea + "")
+    imprimir("escribir: " + textos.de_entero(csv.escribir(&ruta, &filas) como entero))
+    variable leidas = csv.filas(&ruta)
+    imprimir("filas: " + textos.de_entero(leidas.largo()))
+    variable i = 0
+    mientras (i < leidas.largo()) {
+        imprimir(leidas.obtener(i))
+        i = i + 1
+    }
+    retornar 0
+}

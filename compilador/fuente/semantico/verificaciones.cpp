@@ -1099,6 +1099,11 @@ private:
             if (parametro.tipo.find("Vector<texto>") != std::string_view::npos) {
                 declarar_vector_texto(parametro.nombre);
             }
+            // Y uno `&Vector<flotante>`, de flotantes: sin esto `obtener` se
+            // quedaba en entero dentro de la función.
+            if (parametro.tipo.find("Vector<flotante>") != std::string_view::npos) {
+                declarar_vector_flotante(parametro.nombre);
+            }
             // Un parámetro que es una función o un cierre se recuerda para poder
             // llamarlo.
             if (parametro.tipo.rfind("funcion(", 0) == 0 ||

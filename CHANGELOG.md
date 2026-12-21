@@ -3,7 +3,39 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.36.0] — 2026-12-20
+
+### Sprint 281 — Datos, azar y métricas (2026-12-20)
+
+- Módulo `aleatorio` (xorshift de 64 bits): `semilla`, `numero`, `decimal`, `normal` (suma de doce
+  uniformes) y `barajar`/`barajar_enteros`/`barajar_textos`. `numero` y `decimal` esquivan los nombres
+  reservados `entero` y `flotante`. La misma semilla reproduce la misma secuencia.
+- Módulo `ml`: `partir`/`estratificar`, `validacion_cruzada` (clona la red en cada pliegue),
+  `ajustar_minmax`/`ajustar_z`/`aplicar`/`aplicar_conjunto` (normalización con parámetros aprendidos),
+  `faltante`/`es_faltante`/`imputar_medias`, `uno_caliente`/`clase_de`, `pesos_balanceados`, y las
+  métricas `exactitud`, `matriz_confusion`, `sensibilidad`, `especificidad`, `precision`, `f1`,
+  `exactitud_balanceada`, `auc`, `brier`, `mae`, `rmse` y `r2`; puente
+  `conjunto_de_tabla`/`conjunto_clase_de_tabla` con `datos` (DuckDB).
+- `csv.a_linea` y `csv.escribir`, con entrecomillado de separadores, comillas y saltos de línea.
+- `redes`: accesos por fila (`conjunto_entradas`, `conjunto_salidas`, `conjunto_entrada`,
+  `conjunto_salida`, `conjunto_clase_de`), `subconjunto`, `clasificar_fila`, `probabilidad_fila`,
+  `prediccion_fila`, `tipo_perdida` y `clonar` (copia profunda; no copia el conjunto incluido).
+- Semántica: un parámetro `&Vector<flotante>` conserva el tipo de sus elementos y `obtener` devuelve
+  `flotante` dentro de la función; antes se veía como `entero` y truncaba los valores.
+- `ejemplos/20-recomendador` pasa a la API configurable: reparto 70/15/15 estratificado, parada
+  temprana con validación, modelo sin muestras y, en la prueba, exactitud, sensibilidad,
+  especificidad, AUC y Brier por nivel y matriz de confusión; el paciente de ejemplo 1 pasa a nivel
+  medio.
+- Casos válidos `0191-aleatorio`, `0192-ml-particiones`, `0193-ml-preparacion`, `0194-ml-metricas` y
+  `0195-ml-datos` (puente comprobado si DuckDB está disponible; escritura CSV).
+- Documentación: spec §53, manual §23 (azar, particiones, normalización y métricas), guía, LEEME
+  (26 módulos) y referencia regenerada.
+- Herramientas: generar-referencia.py entiende literales de cadena adyacentes, necesario para los
+  módulos troceados.
+- **Batería: 194 casos medidos en memoria, 0 bytes.**
+
 ## [1.35.0] — 2026-12-20
+
 
 ### Sprint 280 — Redes configurables (2026-12-20)
 

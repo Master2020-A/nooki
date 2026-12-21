@@ -1,0 +1,62 @@
+// Particiones, estratificacion y validacion cruzada con datos separables.
+usar redes
+usar ml
+usar textos
+
+funcion contar(grupo: entero, cual: entero) -> entero {
+    variable n = redes.conjunto_filas(grupo)
+    variable c = 0
+    variable i = 0
+    mientras (i < n) {
+        si (redes.conjunto_clase_de(grupo, i) == cual) {
+            c = c + 1
+        }
+        i = i + 1
+    }
+    retornar c
+}
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(2, 2)
+    variable k = 0
+    mientras (k < 10) {
+        variable x0 = Vector<flotante>.nuevo()
+        x0.agregar((k % 5) como flotante / 20.0)
+        x0.agregar((k % 3) como flotante / 20.0)
+        redes.conjunto_clase(d, &x0, 0)
+        variable x1 = Vector<flotante>.nuevo()
+        x1.agregar(1.0 - (k % 5) como flotante / 20.0)
+        x1.agregar(1.0 - (k % 3) como flotante / 20.0)
+        redes.conjunto_clase(d, &x1, 1)
+        k = k + 1
+    }
+    variable p = ml.partir(d, 0.75, 7)
+    imprimir("partir: " + textos.de_entero(redes.conjunto_filas(p.entrenamiento)) + " " + textos.de_entero(redes.conjunto_filas(p.prueba)))
+    variable e = ml.estratificar(d, 0.75, 7)
+    imprimir("estratificar: " + textos.de_entero(redes.conjunto_filas(e.entrenamiento)) + " " + textos.de_entero(redes.conjunto_filas(e.prueba)))
+    imprimir("clase 0: " + textos.de_entero(contar(e.entrenamiento, 0)) + " clase 1: " + textos.de_entero(contar(e.entrenamiento, 1)))
+
+    variable base = redes.clasificador(2, 2, 5)
+    redes.agregar_capa(base, 8, "tanh")
+    redes.optimizador(base, "adam", 0.05)
+    redes.lotes(base, 4)
+    variable cv = ml.validacion_cruzada(base, d, 4, 100, 11)
+    variable buenos = 0
+    variable i = 0
+    mientras (i < cv.largo()) {
+        variable v: flotante = cv.obtener(i)
+        si (v >= 0.9) {
+            buenos = buenos + 1
+        }
+        i = i + 1
+    }
+    imprimir("pliegues: " + textos.de_entero(cv.largo()) + " buenos: " + textos.de_entero(buenos))
+
+    redes.liberar_red(base)
+    redes.liberar_conjunto(e.prueba)
+    redes.liberar_conjunto(e.entrenamiento)
+    redes.liberar_conjunto(p.prueba)
+    redes.liberar_conjunto(p.entrenamiento)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

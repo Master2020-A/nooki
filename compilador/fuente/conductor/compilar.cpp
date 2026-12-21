@@ -70,6 +70,971 @@ constexpr std::string_view CABECERAS_RUNTIME =
     "#include <string.h>\n";
 
 std::string_view fuente_biblioteca(std::string_view modulo) {
+    if (modulo == "aleatorio") {
+        return R"nooki(// Biblioteca estándar: azar reproducible (xorshift de 64 bits).
+externo funcion nooki_ia_aleatorio_semilla(semilla: entero) -> vacio
+externo funcion nooki_ia_aleatorio_entero(desde: entero, hasta: entero) -> entero
+externo funcion nooki_ia_aleatorio_flotante() -> flotante
+externo funcion nooki_ia_aleatorio_normal(media: flotante, desviacion: flotante) -> flotante
+
+// Fija la semilla. El mismo programa con la misma semilla da lo mismo.
+publico funcion semilla(n: entero) -> vacio {
+    nooki_ia_aleatorio_semilla(n)
+}
+
+// Entero uniforme entre los dos extremos, incluidos.
+publico funcion numero(desde: entero, hasta: entero) -> entero {
+    retornar nooki_ia_aleatorio_entero(desde, hasta)
+}
+
+// Flotante uniforme en [0, 1).
+publico funcion decimal() -> flotante {
+    retornar nooki_ia_aleatorio_flotante()
+}
+
+// Normal aproximada (suma de doce uniformes), con media y desviacion.
+publico funcion normal(media: flotante, desviacion: flotante) -> flotante {
+    retornar nooki_ia_aleatorio_normal(media, desviacion)
+}
+
+// Baraja en el sitio un vector de flotantes.
+publico funcion barajar(v: &Vector<flotante>) -> vacio {
+    variable i = v.largo() - 1
+    mientras (i > 0) {
+        variable j = numero(0, i)
+        variable a = v.obtener(i)
+        variable b = v.obtener(j)
+        v.modificar(i, b)
+        v.modificar(j, a)
+        i = i - 1
+    }
+}
+
+// Baraja en el sitio un vector de enteros.
+publico funcion barajar_enteros(v: &Vector<entero>) -> vacio {
+    variable i = v.largo() - 1
+    mientras (i > 0) {
+        variable j = numero(0, i)
+        variable a = v.obtener(i)
+        variable b = v.obtener(j)
+        v.modificar(i, b)
+        v.modificar(j, a)
+        i = i - 1
+    }
+}
+
+// Baraja en el sitio un vector de textos (copia para no perder los duenos).
+publico funcion barajar_textos(v: &Vector<texto>) -> vacio {
+    variable i = v.largo() - 1
+    mientras (i > 0) {
+        variable j = numero(0, i)
+        variable a: texto = v.obtener(i) + ""
+        variable b: texto = v.obtener(j) + ""
+        v.modificar(i, b)
+        variable otra: texto = a + ""
+        v.modificar(j, otra)
+        i = i - 1
+    }
+}
+)nooki";
+    }
+    if (modulo == "ml") {
+        return R"nooki(// Biblioteca estándar: preparacion de datos y metricas de aprendizaje.
+// Los conjuntos son los de `redes`; las particiones usan un azar local para no
+// tocar el generador global de `aleatorio`.
+usar redes
+usar datos
+
+externo funcion nooki_ia_gen_faltante() -> flotante
+
+publico estructura particion {
+    publico entrenamiento: entero
+    publico prueba: entero
+}
+
+// --- Azar local (Park-Miller), para que las particiones no dependan del generador global. ---
+
+funcion mezclar(indices: &Vector<entero>, semilla: entero) -> vacio {
+    variable estado = semilla % 2147483647
+    si (estado < 0) {
+        estado = 0 - estado
+    }
+    si (estado == 0) {
+        estado = 1
+    }
+    variable i = indices.largo() - 1
+    mientras (i > 0) {
+        estado = (estado * 16807) % 2147483647
+        variable j = estado % (i + 1)
+        variable a = indices.obtener(i)
+        variable b = indices.obtener(j)
+        indices.modificar(i, b)
+        indices.modificar(j, a)
+        i = i - 1
+    }
+}
+
+// Raiz cuadrada por Newton (sin depender de la biblioteca matematica).
+funcion raiz(valor: flotante) -> flotante {
+    si (valor <= 0.0) {
+        retornar 0.0
+    }
+    variable y: flotante = valor
+    si (y < 1.0) {
+        y = 1.0
+    }
+    variable i = 0
+    mientras (i < 60) {
+        y = 0.5 * (y + valor / y)
+        i = i + 1
+    }
+    retornar y
+}
+
+// Clases de una red de clasificacion (2 para la binaria de una salida); 0 si no es de clasificacion.
+funcion numero_clases(red: entero) -> entero {
+    variable perdida = redes.tipo_perdida(red)
+    si (perdida == 0) {
+        retornar redes.salidas(red)
+    }
+    si (perdida == 1 && redes.salidas(red) == 1) {
+        retornar 2
+    }
+    retornar 0
+}
+
+// Probabilidad de la clase `cual` (para AUC).
+funcion probabilidad_clase(red: entero, grupo: entero, fila: entero, cual: entero) -> flotante {
+    variable perdida = redes.tipo_perdida(red)
+    si (perdida == 0) {
+        retornar redes.probabilidad_fila(red, grupo, fila, cual)
+    }
+    si (perdida == 1 && redes.salidas(red) == 1) {
+        variable p: flotante = redes.probabilidad_fila(red, grupo, fila, 0)
+        si (cual == 1) {
+            retornar p
+        }
+        retornar 1.0 - p
+    }
+    retornar 0.0
+}
+
+// --- Valores faltantes y codificacion. ---
+
+// Un flotante "no numero" para marcar un dato que falta.
+publico funcion faltante() -> flotante {
+    retornar nooki_ia_gen_faltante()
+}
+
+publico funcion es_faltante(v: flotante) -> booleano {
+    retornar v != v
+}
+
+// Vector one-hot de `clases` posiciones con la clase `cual` a 1.
+publico funcion uno_caliente(cual: entero, clases: entero) -> Vector<flotante> {
+    variable r = Vector<flotante>.nuevo()
+    variable i = 0
+    mientras (i < clases) {
+        si (i == cual) {
+            r.agregar(1.0)
+        } sino {
+            r.agregar(0.0)
+        }
+        i = i + 1
+    }
+    retornar r
+}
+
+// Indice del valor mayor (la clase de una fila ya codificada).
+publico funcion clase_de(x: &Vector<flotante>) -> entero {
+    si (x.largo() == 0) {
+        retornar -1
+    }
+    variable mejor = 0
+    variable i = 1
+    mientras (i < x.largo()) {
+        si (x.obtener(i) > x.obtener(mejor)) {
+            mejor = i
+        }
+        i = i + 1
+    }
+    retornar mejor
+}
+
+// --- Particiones. ---
+
+// Parte el conjunto en entrenamiento y prueba (proporcion para entrenamiento).
+publico funcion partir(grupo: entero, proporcion: flotante, semilla: entero) -> particion {
+    variable n = redes.conjunto_filas(grupo)
+    si (n < 2) {
+        retornar particion { entrenamiento: 0, prueba: 0 }
+    }
+    variable corte = (n * proporcion) como entero
+    si (corte < 1) {
+        corte = 1
+    }
+    si (corte >= n) {
+        corte = n - 1
+    }
+    variable indices = Vector<entero>.nuevo()
+    variable i = 0
+    mientras (i < n) {
+        indices.agregar(i)
+        i = i + 1
+    }
+    mezclar(&indices, semilla)
+    variable entrena = Vector<entero>.nuevo()
+    variable prueba = Vector<entero>.nuevo()
+    i = 0
+    mientras (i < n) {
+        si (i < corte) {
+            entrena.agregar(indices.obtener(i))
+        } sino {
+            prueba.agregar(indices.obtener(i))
+        }
+        i = i + 1
+    }
+    variable p = particion {
+        entrenamiento: redes.subconjunto(grupo, &entrena),
+        prueba: redes.subconjunto(grupo, &prueba)
+    }
+    retornar p
+}
+
+// Como `partir`, repartiendo cada clase por separado (conjuntos de clasificacion).
+publico funcion estratificar(grupo: entero, proporcion: flotante, semilla: entero) -> particion {
+    variable n = redes.conjunto_filas(grupo)
+    variable clases = redes.conjunto_salidas(grupo)
+    si (n < 2 || clases < 2) {
+        retornar partir(grupo, proporcion, semilla)
+    }
+    variable entrena = Vector<entero>.nuevo()
+    variable prueba = Vector<entero>.nuevo()
+    variable c = 0
+    mientras (c < clases) {
+        variable de_clase = Vector<entero>.nuevo()
+        variable fila = 0
+        mientras (fila < n) {
+            si (redes.conjunto_clase_de(grupo, fila) == c) {
+                de_clase.agregar(fila)
+            }
+            fila = fila + 1
+        }
+        variable cuantos = de_clase.largo()
+        si (cuantos > 0) {
+            mezclar(&de_clase, semilla + c)
+            variable toma = (cuantos * proporcion) como entero
+            si (toma < 1) {
+                toma = 1
+            }
+            si (toma > cuantos) {
+                toma = cuantos
+            }
+            si (toma >= cuantos && cuantos > 1) {
+                toma = cuantos - 1
+            }
+            variable i = 0
+            mientras (i < cuantos) {
+                si (i < toma) {
+                    entrena.agregar(de_clase.obtener(i))
+                } sino {
+                    prueba.agregar(de_clase.obtener(i))
+                }
+                i = i + 1
+            }
+        }
+        c = c + 1
+    }
+    si (entrena.largo() == 0 || prueba.largo() == 0) {
+        retornar partir(grupo, proporcion, semilla)
+    }
+    variable p = particion {
+        entrenamiento: redes.subconjunto(grupo, &entrena),
+        prueba: redes.subconjunto(grupo, &prueba)
+    }
+    retornar p
+}
+
+// Una vuelta de validacion cruzada: clona la red y entrena en cada pliegue.
+publico funcion validacion_cruzada(red: entero, grupo: entero, pliegues: entero,
+                                   vueltas: entero, semilla: entero) -> Vector<flotante> {
+    variable resultados = Vector<flotante>.nuevo()
+    variable n = redes.conjunto_filas(grupo)
+    si (pliegues < 2 || pliegues > n) {
+        retornar resultados
+    }
+    variable indices = Vector<entero>.nuevo()
+    variable i = 0
+    mientras (i < n) {
+        indices.agregar(i)
+        i = i + 1
+    }
+    mezclar(&indices, semilla)
+    variable f = 0
+    mientras (f < pliegues) {
+        variable entrena = Vector<entero>.nuevo()
+        variable valida = Vector<entero>.nuevo()
+        i = 0
+        mientras (i < n) {
+            si (i % pliegues == f) {
+                valida.agregar(indices.obtener(i))
+            } sino {
+                entrena.agregar(indices.obtener(i))
+            }
+            i = i + 1
+        }
+        variable dt = redes.subconjunto(grupo, &entrena)
+        variable dv = redes.subconjunto(grupo, &valida)
+        variable copia = redes.clonar(red)
+        variable valor: flotante = -1.0
+        si (dt != 0 && dv != 0 && copia != 0) {
+            redes.entrenar_conjunto(copia, dt, vueltas)
+            valor = redes.exactitud(copia, dv)
+        }
+        resultados.agregar(valor)
+        si (copia != 0) {
+            redes.liberar_red(copia)
+        }
+        si (dt != 0) {
+            redes.liberar_conjunto(dt)
+        }
+        si (dv != 0) {
+            redes.liberar_conjunto(dv)
+        }
+        f = f + 1
+    }
+    retornar resultados
+}
+
+// --- Normalizacion con parametros aprendidos en el entrenamiento. ---
+
+publico clase normalizador {
+    publico minimos: Vector<flotante>
+    publico maximos: Vector<flotante>
+    publico medias: Vector<flotante>
+    publico desviaciones: Vector<flotante>
+    publico modo: entero
+}
+
+// Aplica los parametros. Un faltante se reemplaza por la media de su columna.
+funcion aplicar_normalizador(norm: normalizador, x: &Vector<flotante>) -> Vector<flotante> {
+    variable r = Vector<flotante>.nuevo()
+    variable i = 0
+    mientras (i < x.largo()) {
+        variable v: flotante = x.obtener(i)
+        si (v != v) {
+            si (i < norm.medias.largo()) {
+                variable m: flotante = norm.medias.obtener(i)
+                v = m
+            } sino {
+                v = 0.0
+            }
+        }
+        variable y: flotante = v
+        si (norm.modo == 0) {
+            variable mn: flotante = norm.minimos.obtener(i)
+            variable mx: flotante = norm.maximos.obtener(i)
+            variable rango: flotante = mx - mn
+            si (rango > 0.0) {
+                y = (v - mn) / rango
+            } sino {
+                y = 0.0
+            }
+        } sino {
+            variable media: flotante = norm.medias.obtener(i)
+            variable desviacion: flotante = norm.desviaciones.obtener(i)
+            si (desviacion > 0.0) {
+                y = (v - media) / desviacion
+            } sino {
+                y = 0.0
+            }
+        }
+        r.agregar(y)
+        i = i + 1
+    }
+    retornar r
+}
+
+publico funcion aplicar(norm: normalizador, x: &Vector<flotante>) -> Vector<flotante> {
+    retornar aplicar_normalizador(norm, x)
+}
+
+// Aplica los parametros a todas las filas y devuelve un conjunto nuevo.
+publico funcion aplicar_conjunto(norm: normalizador, grupo: entero) -> entero {
+    variable entradas = redes.conjunto_entradas(grupo)
+    variable salidas = redes.conjunto_salidas(grupo)
+    variable d = redes.conjunto(entradas, salidas)
+    variable n = redes.conjunto_filas(grupo)
+    variable fila = 0
+    mientras (fila < n) {
+        variable x = Vector<flotante>.nuevo()
+        variable j = 0
+        mientras (j < entradas) {
+            x.agregar(redes.conjunto_entrada(grupo, fila, j))
+            j = j + 1
+        }
+        variable xn: Vector<flotante> = aplicar_normalizador(norm, &x)
+        variable y = Vector<flotante>.nuevo()
+        j = 0
+        mientras (j < salidas) {
+            y.agregar(redes.conjunto_salida(grupo, fila, j))
+            j = j + 1
+        }
+        redes.conjunto_fila(d, &xn, &y)
+        fila = fila + 1
+    }
+    retornar d
+}
+
+funcion crear_normalizador(cuantas: entero) -> normalizador {
+    variable n = nuevo normalizador {
+        minimos: Vector<flotante>.nuevo(),
+        maximos: Vector<flotante>.nuevo(),
+        medias: Vector<flotante>.nuevo(),
+        desviaciones: Vector<flotante>.nuevo(),
+        modo: 0
+    }
+    variable i = 0
+    mientras (i < cuantas) {
+        n.minimos.agregar(0.0)
+        n.maximos.agregar(0.0)
+        n.medias.agregar(0.0)
+        n.desviaciones.agregar(0.0)
+        i = i + 1
+    }
+    retornar n
+}
+
+// Minimos y maximos de cada columna (los faltantes se ignoran).
+publico funcion ajustar_minmax(grupo: entero) -> normalizador {
+    variable entradas = redes.conjunto_entradas(grupo)
+    variable n = redes.conjunto_filas(grupo)
+    variable norm = crear_normalizador(entradas)
+    variable j = 0
+    mientras (j < entradas) {
+        variable hay = falso
+        variable minimo: flotante = 0.0
+        variable maximo: flotante = 0.0
+        variable suma: flotante = 0.0
+        variable cuenta = 0
+        variable fila = 0
+        mientras (fila < n) {
+            variable valor: flotante = redes.conjunto_entrada(grupo, fila, j)
+            si (valor == valor) {
+                si (!hay) {
+                    minimo = valor
+                    maximo = valor
+                    hay = verdadero
+                } sino {
+                    si (valor < minimo) {
+                        minimo = valor
+                    }
+                    si (valor > maximo) {
+                        maximo = valor
+                    }
+                }
+)nooki"
+               R"nooki(                suma = suma + valor
+                cuenta = cuenta + 1
+            }
+            fila = fila + 1
+        }
+        si (hay) {
+            norm.minimos.modificar(j, minimo)
+            norm.maximos.modificar(j, maximo)
+            norm.medias.modificar(j, suma / (cuenta como flotante))
+        } sino {
+            norm.minimos.modificar(j, 0.0)
+            norm.maximos.modificar(j, 1.0)
+            norm.medias.modificar(j, 0.0)
+        }
+        j = j + 1
+    }
+    norm.modo = 0
+    retornar norm
+}
+
+// Media y desviacion tipica de cada columna (los faltantes se ignoran).
+publico funcion ajustar_z(grupo: entero) -> normalizador {
+    variable entradas = redes.conjunto_entradas(grupo)
+    variable n = redes.conjunto_filas(grupo)
+    variable norm = crear_normalizador(entradas)
+    variable j = 0
+    mientras (j < entradas) {
+        variable suma: flotante = 0.0
+        variable cuenta = 0
+        variable fila = 0
+        mientras (fila < n) {
+            variable valor: flotante = redes.conjunto_entrada(grupo, fila, j)
+            si (valor == valor) {
+                suma = suma + valor
+                cuenta = cuenta + 1
+            }
+            fila = fila + 1
+        }
+        variable media: flotante = 0.0
+        si (cuenta > 0) {
+            media = suma / (cuenta como flotante)
+        }
+        variable suma2: flotante = 0.0
+        fila = 0
+        mientras (fila < n) {
+            variable valor: flotante = redes.conjunto_entrada(grupo, fila, j)
+            si (valor == valor) {
+                variable d: flotante = valor - media
+                suma2 = suma2 + d * d
+            }
+            fila = fila + 1
+        }
+        variable desviacion: flotante = 0.0
+        si (cuenta > 0) {
+            desviacion = raiz(suma2 / (cuenta como flotante))
+        }
+        norm.medias.modificar(j, media)
+        norm.desviaciones.modificar(j, desviacion)
+        norm.minimos.modificar(j, 0.0)
+        norm.maximos.modificar(j, 1.0)
+        j = j + 1
+    }
+    norm.modo = 1
+    retornar norm
+}
+
+// Reemplaza cada faltante por la media de su columna; devuelve un conjunto nuevo.
+publico funcion imputar_medias(grupo: entero) -> entero {
+    variable entradas = redes.conjunto_entradas(grupo)
+    variable salidas = redes.conjunto_salidas(grupo)
+    variable n = redes.conjunto_filas(grupo)
+    variable medias = Vector<flotante>.nuevo()
+    variable j = 0
+    mientras (j < entradas) {
+        variable suma: flotante = 0.0
+        variable cuenta = 0
+        variable fila = 0
+        mientras (fila < n) {
+            variable valor: flotante = redes.conjunto_entrada(grupo, fila, j)
+            si (valor == valor) {
+                suma = suma + valor
+                cuenta = cuenta + 1
+            }
+            fila = fila + 1
+        }
+        si (cuenta > 0) {
+            medias.agregar(suma / (cuenta como flotante))
+        } sino {
+            medias.agregar(0.0)
+        }
+        j = j + 1
+    }
+    variable d = redes.conjunto(entradas, salidas)
+    variable fila2 = 0
+    mientras (fila2 < n) {
+        variable x = Vector<flotante>.nuevo()
+        j = 0
+        mientras (j < entradas) {
+            variable v: flotante = redes.conjunto_entrada(grupo, fila2, j)
+            si (v != v) {
+                variable m: flotante = medias.obtener(j)
+                v = m
+            }
+            x.agregar(v)
+            j = j + 1
+        }
+        variable y = Vector<flotante>.nuevo()
+        j = 0
+        mientras (j < salidas) {
+            y.agregar(redes.conjunto_salida(grupo, fila2, j))
+            j = j + 1
+        }
+        redes.conjunto_fila(d, &x, &y)
+        fila2 = fila2 + 1
+    }
+    retornar d
+}
+
+// Pesos balanceados por clase (n / (clases * frecuencia)); 0 en clases ausentes.
+publico funcion pesos_balanceados(grupo: entero) -> Vector<flotante> {
+    variable clases = redes.conjunto_salidas(grupo)
+    variable n = redes.conjunto_filas(grupo)
+    variable cuenta = Vector<entero>.nuevo()
+    variable i = 0
+    mientras (i < clases) {
+        cuenta.agregar(0)
+        i = i + 1
+    }
+    variable fila = 0
+    mientras (fila < n) {
+        variable c = redes.conjunto_clase_de(grupo, fila)
+        si (c >= 0 && c < clases) {
+            cuenta.modificar(c, cuenta.obtener(c) + 1)
+        }
+        fila = fila + 1
+    }
+    variable pesos = Vector<flotante>.nuevo()
+    i = 0
+    mientras (i < clases) {
+        variable k = cuenta.obtener(i)
+        si (k > 0) {
+            variable w: flotante = (n como flotante) / ((clases como flotante) * (k como flotante))
+            pesos.agregar(w)
+        } sino {
+            pesos.agregar(0.0)
+        }
+        i = i + 1
+    }
+    retornar pesos
+}
+
+// --- Metricas de clasificacion. ---
+
+publico funcion exactitud(red: entero, grupo: entero) -> flotante {
+    retornar redes.exactitud(red, grupo)
+}
+
+// Matriz fila=clase real, columna=clase predicha; vacia si no es clasificacion.
+publico funcion matriz_confusion(red: entero, grupo: entero) -> Vector<entero> {
+    variable m = Vector<entero>.nuevo()
+    variable clases = numero_clases(red)
+    variable i = 0
+    mientras (i < clases * clases) {
+        m.agregar(0)
+        i = i + 1
+    }
+    si (clases == 0) {
+        retornar m
+    }
+    variable n = redes.conjunto_filas(grupo)
+    variable fila = 0
+    mientras (fila < n) {
+        variable real = redes.conjunto_clase_de(grupo, fila)
+        variable dicha = redes.clasificar_fila(red, grupo, fila)
+        si (real >= 0 && real < clases && dicha >= 0 && dicha < clases) {
+            variable k = real * clases + dicha
+            m.modificar(k, m.obtener(k) + 1)
+        }
+        fila = fila + 1
+    }
+    retornar m
+}
+
+publico funcion sensibilidad(red: entero, grupo: entero, cual: entero) -> flotante {
+    variable clases = numero_clases(red)
+    si (clases == 0 || cual < 0 || cual >= clases) {
+        retornar 0.0
+    }
+    variable m = matriz_confusion(red, grupo)
+    variable tp = m.obtener(cual * clases + cual)
+    variable actuales = 0
+    variable j = 0
+    mientras (j < clases) {
+        actuales = actuales + m.obtener(cual * clases + j)
+        j = j + 1
+    }
+    si (actuales == 0) {
+        retornar 0.0
+    }
+    retornar (tp como flotante) / (actuales como flotante)
+}
+
+publico funcion especificidad(red: entero, grupo: entero, cual: entero) -> flotante {
+    variable clases = numero_clases(red)
+    si (clases == 0 || cual < 0 || cual >= clases) {
+        retornar 0.0
+    }
+    variable m = matriz_confusion(red, grupo)
+    variable tn = 0
+    variable fp = 0
+    variable real = 0
+    mientras (real < clases) {
+        si (real != cual) {
+            variable j = 0
+            mientras (j < clases) {
+                variable v = m.obtener(real * clases + j)
+                si (j != cual) {
+                    tn = tn + v
+                } sino {
+                    fp = fp + v
+                }
+                j = j + 1
+            }
+        }
+        real = real + 1
+    }
+    variable total = tn + fp
+    si (total == 0) {
+        retornar 0.0
+    }
+    retornar (tn como flotante) / (total como flotante)
+}
+
+publico funcion precision(red: entero, grupo: entero, cual: entero) -> flotante {
+    variable clases = numero_clases(red)
+    si (clases == 0 || cual < 0 || cual >= clases) {
+        retornar 0.0
+    }
+    variable m = matriz_confusion(red, grupo)
+    variable tp = m.obtener(cual * clases + cual)
+    variable predichos = 0
+    variable real = 0
+    mientras (real < clases) {
+        predichos = predichos + m.obtener(real * clases + cual)
+        real = real + 1
+    }
+    si (predichos == 0) {
+        retornar 0.0
+    }
+    retornar (tp como flotante) / (predichos como flotante)
+}
+
+publico funcion f1(red: entero, grupo: entero, cual: entero) -> flotante {
+    variable p: flotante = precision(red, grupo, cual)
+    variable r: flotante = sensibilidad(red, grupo, cual)
+    variable suma: flotante = p + r
+    si (suma <= 0.0) {
+        retornar 0.0
+    }
+    retornar 2.0 * p * r / suma
+}
+
+// Media de la sensibilidad de las clases que tienen ejemplos.
+publico funcion exactitud_balanceada(red: entero, grupo: entero) -> flotante {
+    variable clases = numero_clases(red)
+    si (clases == 0) {
+        retornar 0.0
+    }
+    variable m = matriz_confusion(red, grupo)
+    variable suma: flotante = 0.0
+    variable cuantas = 0
+    variable c = 0
+    mientras (c < clases) {
+        variable actuales = 0
+        variable j = 0
+        mientras (j < clases) {
+            actuales = actuales + m.obtener(c * clases + j)
+            j = j + 1
+        }
+        si (actuales > 0) {
+            suma = suma + sensibilidad(red, grupo, c)
+            cuantas = cuantas + 1
+        }
+        c = c + 1
+    }
+    si (cuantas == 0) {
+        retornar 0.0
+    }
+    retornar suma / (cuantas como flotante)
+}
+
+// Area bajo la curva ROC de una clase contra el resto; -1 si falta una de las partes.
+publico funcion auc(red: entero, grupo: entero, cual: entero) -> flotante {
+    variable clases = numero_clases(red)
+    si (clases == 0 || cual < 0 || cual >= clases) {
+        retornar -1.0
+    }
+    variable n = redes.conjunto_filas(grupo)
+    variable positivos = Vector<flotante>.nuevo()
+    variable negativos = Vector<flotante>.nuevo()
+    variable fila = 0
+    mientras (fila < n) {
+        variable p: flotante = probabilidad_clase(red, grupo, fila, cual)
+        si (redes.conjunto_clase_de(grupo, fila) == cual) {
+            positivos.agregar(p)
+        } sino {
+            negativos.agregar(p)
+        }
+        fila = fila + 1
+    }
+    variable np = positivos.largo()
+    variable nn = negativos.largo()
+    si (np == 0 || nn == 0) {
+        retornar -1.0
+    }
+    variable suma: flotante = 0.0
+    variable i = 0
+    mientras (i < np) {
+        variable sp: flotante = positivos.obtener(i)
+        variable j = 0
+        mientras (j < nn) {
+            variable sn: flotante = negativos.obtener(j)
+            si (sp > sn) {
+                suma = suma + 1.0
+            } sino si (sp == sn) {
+                suma = suma + 0.5
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    retornar suma / ((np como flotante) * (nn como flotante))
+}
+
+// Brier de una clase contra el resto (cuanto menor, mejor calibrada).
+publico funcion brier(red: entero, grupo: entero, cual: entero) -> flotante {
+    variable clases = numero_clases(red)
+    si (clases == 0 || cual < 0 || cual >= clases) {
+        retornar -1.0
+    }
+    variable n = redes.conjunto_filas(grupo)
+    si (n == 0) {
+        retornar 0.0
+    }
+    variable suma: flotante = 0.0
+    variable fila = 0
+    mientras (fila < n) {
+        variable p: flotante = probabilidad_clase(red, grupo, fila, cual)
+        variable y: flotante = 0.0
+        si (redes.conjunto_clase_de(grupo, fila) == cual) {
+            y = 1.0
+        }
+        variable d: flotante = p - y
+        suma = suma + d * d
+        fila = fila + 1
+    }
+    retornar suma / (n como flotante)
+}
+
+// --- Metricas de regresion (perdida MSE). ---
+
+publico funcion mae(red: entero, grupo: entero) -> flotante {
+    si (redes.tipo_perdida(red) != 2) {
+        retornar -1.0
+    }
+    variable n = redes.conjunto_filas(grupo)
+    variable salidas = redes.salidas(red)
+    si (n == 0 || salidas == 0) {
+        retornar 0.0
+    }
+    variable suma: flotante = 0.0
+    variable fila = 0
+    mientras (fila < n) {
+        variable j = 0
+        mientras (j < salidas) {
+            variable d: flotante = redes.prediccion_fila(red, grupo, fila, j) - redes.conjunto_salida(grupo, fila, j)
+            si (d < 0.0) {
+                d = 0.0 - d
+            }
+            suma = suma + d
+            j = j + 1
+        }
+        fila = fila + 1
+    }
+    retornar suma / ((n * salidas) como flotante)
+}
+
+publico funcion rmse(red: entero, grupo: entero) -> flotante {
+    si (redes.tipo_perdida(red) != 2) {
+        retornar -1.0
+    }
+    variable n = redes.conjunto_filas(grupo)
+    variable salidas = redes.salidas(red)
+)nooki"
+               R"nooki(    si (n == 0 || salidas == 0) {
+        retornar 0.0
+    }
+    variable suma: flotante = 0.0
+    variable fila = 0
+    mientras (fila < n) {
+        variable j = 0
+        mientras (j < salidas) {
+            variable d: flotante = redes.prediccion_fila(red, grupo, fila, j) - redes.conjunto_salida(grupo, fila, j)
+            suma = suma + d * d
+            j = j + 1
+        }
+        fila = fila + 1
+    }
+    retornar raiz(suma / ((n * salidas) como flotante))
+}
+
+publico funcion r2(red: entero, grupo: entero) -> flotante {
+    si (redes.tipo_perdida(red) != 2) {
+        retornar -1.0
+    }
+    variable n = redes.conjunto_filas(grupo)
+    variable salidas = redes.salidas(red)
+    si (n == 0 || salidas == 0) {
+        retornar 0.0
+    }
+    variable suma: flotante = 0.0
+    variable fila = 0
+    mientras (fila < n) {
+        variable j = 0
+        mientras (j < salidas) {
+            suma = suma + redes.conjunto_salida(grupo, fila, j)
+            j = j + 1
+        }
+        fila = fila + 1
+    }
+    variable total = (n * salidas) como flotante
+    variable media: flotante = suma / total
+    variable sst: flotante = 0.0
+    variable sse: flotante = 0.0
+    fila = 0
+    mientras (fila < n) {
+        variable j = 0
+        mientras (j < salidas) {
+            variable y: flotante = redes.conjunto_salida(grupo, fila, j)
+            variable p: flotante = redes.prediccion_fila(red, grupo, fila, j)
+            variable d: flotante = y - media
+            sst = sst + d * d
+            variable e: flotante = p - y
+            sse = sse + e * e
+            j = j + 1
+        }
+        fila = fila + 1
+    }
+    si (sst <= 0.0) {
+        retornar 0.0
+    }
+    retornar 1.0 - sse / sst
+}
+
+// --- Puente con `datos` (DuckDB): de una consulta a un conjunto. ---
+
+// Conjunto con las columnas de entrada y las de salida indicadas (0, 1, ...).
+publico funcion conjunto_de_tabla(t: datos.Tabla, entradas: &Vector<entero>,
+                                  salidas: &Vector<entero>) -> entero {
+    variable filas = datos.filas(t)
+    variable d = redes.conjunto(entradas.largo(), salidas.largo())
+    variable fila = 0
+    mientras (fila < filas) {
+        variable x = Vector<flotante>.nuevo()
+        variable j = 0
+        mientras (j < entradas.largo()) {
+            x.agregar(datos.numero(t, fila, entradas.obtener(j)))
+            j = j + 1
+        }
+        variable y = Vector<flotante>.nuevo()
+        j = 0
+        mientras (j < salidas.largo()) {
+            y.agregar(datos.numero(t, fila, salidas.obtener(j)))
+            j = j + 1
+        }
+        redes.conjunto_fila(d, &x, &y)
+        fila = fila + 1
+    }
+    retornar d
+}
+
+// Conjunto de clasificacion: la columna indicada trae la clase (0..clases-1).
+publico funcion conjunto_clase_de_tabla(t: datos.Tabla, entradas: &Vector<entero>,
+                                        columna: entero, clases: entero) -> entero {
+    variable filas = datos.filas(t)
+    variable d = redes.conjunto(entradas.largo(), clases)
+    variable fila = 0
+    mientras (fila < filas) {
+        variable x = Vector<flotante>.nuevo()
+        variable j = 0
+        mientras (j < entradas.largo()) {
+            x.agregar(datos.numero(t, fila, entradas.obtener(j)))
+            j = j + 1
+        }
+        redes.conjunto_clase(d, &x, datos.entero_de(t, fila, columna))
+        fila = fila + 1
+    }
+    retornar d
+}
+)nooki";
+    }
     if (modulo == "resultado") {
         return R"(// Biblioteca estándar: el resultado de una operación que puede fallar.
 publico enumeracion resultado {
@@ -487,6 +1452,19 @@ externo funcion nooki_ia_gen_cargar(ruta: &texto) -> entero
 externo funcion nooki_ia_gen_datos_de_modelo(red: entero) -> entero
 externo funcion nooki_ia_gen_liberar(red: entero) -> vacio
 
+
+/* --- Accesos por fila, subconjuntos y clonado (para ml) --- */
+externo funcion nooki_ia_gen_conjunto_entradas(grupo: entero) -> entero
+externo funcion nooki_ia_gen_conjunto_salidas(grupo: entero) -> entero
+externo funcion nooki_ia_gen_conjunto_entrada(grupo: entero, fila: entero, indice: entero) -> flotante
+externo funcion nooki_ia_gen_conjunto_salida(grupo: entero, fila: entero, indice: entero) -> flotante
+externo funcion nooki_ia_gen_conjunto_clase_de(grupo: entero, fila: entero) -> entero
+externo funcion nooki_ia_gen_conjunto_subconjunto(grupo: entero, indices: &Vector<entero>) -> entero
+externo funcion nooki_ia_gen_clasificar_fila(red: entero, grupo: entero, fila: entero) -> entero
+externo funcion nooki_ia_gen_salida_fila(red: entero, grupo: entero, fila: entero, cual: entero) -> flotante
+externo funcion nooki_ia_gen_clonar(red: entero) -> entero
+externo funcion nooki_ia_gen_tipo_perdida(red: entero) -> entero
+
 // Crea una red con esas entradas (1 a 4) y neuronas ocultas.
 publico funcion nueva(entradas: entero, ocultas: entero) -> entero {
     retornar nooki_ia_red_nueva(entradas, ocultas)
@@ -617,7 +1595,8 @@ publico funcion total_profunda(red: entero) -> entero {
 publico funcion liberar_profunda(red: entero) -> vacio {
     nooki_ia_profunda_liberar(red)
 }
-
+)"
+               R"(
 // Entrena por lotes y con momento. `lote` muestras por paso; `momento` entre 0
 // y 1 (0,9 va bien). Aprende más rápido y aguanta tasas más altas.
 publico funcion entrenar_profunda_lote(red: entero, vueltas: entero, tasa: flotante,
@@ -636,8 +1615,7 @@ publico funcion guardar_profunda(red: entero, ruta: &texto) -> booleano {
 }
 
 // Carga una red profunda guardada. Devuelve 0 si el archivo no sirve.
-)"
-               R"(publico funcion cargar_profunda(ruta: &texto) -> entero {
+publico funcion cargar_profunda(ruta: &texto) -> entero {
     retornar nooki_ia_profunda_cargar(ruta)
 }
 
@@ -657,6 +1635,56 @@ publico funcion error(red: entero) -> flotante {
 
 publico funcion liberar(red: entero) -> vacio {
     nooki_ia_red_liberar(red)
+}
+
+/* --- Accesos por fila y subconjuntos (para ml) --- */
+
+publico funcion conjunto_entradas(grupo: entero) -> entero {
+    retornar nooki_ia_gen_conjunto_entradas(grupo)
+}
+
+publico funcion conjunto_salidas(grupo: entero) -> entero {
+    retornar nooki_ia_gen_conjunto_salidas(grupo)
+}
+
+publico funcion conjunto_entrada(grupo: entero, fila: entero, indice: entero) -> flotante {
+    retornar nooki_ia_gen_conjunto_entrada(grupo, fila, indice)
+}
+
+publico funcion conjunto_salida(grupo: entero, fila: entero, indice: entero) -> flotante {
+    retornar nooki_ia_gen_conjunto_salida(grupo, fila, indice)
+}
+
+// Clase de la fila: el indice con la salida mayor (0/1 si hay una sola salida).
+publico funcion conjunto_clase_de(grupo: entero, fila: entero) -> entero {
+    retornar nooki_ia_gen_conjunto_clase_de(grupo, fila)
+}
+
+// Nuevo conjunto con las filas indicadas.
+publico funcion subconjunto(grupo: entero, indices: &Vector<entero>) -> entero {
+    retornar nooki_ia_gen_conjunto_subconjunto(grupo, indices)
+}
+
+publico funcion clasificar_fila(red: entero, grupo: entero, fila: entero) -> entero {
+    retornar nooki_ia_gen_clasificar_fila(red, grupo, fila)
+}
+
+publico funcion probabilidad_fila(red: entero, grupo: entero, fila: entero, cual: entero) -> flotante {
+    retornar nooki_ia_gen_salida_fila(red, grupo, fila, cual)
+}
+
+publico funcion prediccion_fila(red: entero, grupo: entero, fila: entero, cual: entero) -> flotante {
+    retornar nooki_ia_gen_salida_fila(red, grupo, fila, cual)
+}
+
+// Copia profunda de la red (pesos, configuracion y estado del optimizador).
+publico funcion clonar(red: entero) -> entero {
+    retornar nooki_ia_gen_clonar(red)
+}
+
+// Perdida: 0 entropia, 1 binaria, 2 mse; -1 si el manejador no vale.
+publico funcion tipo_perdida(red: entero) -> entero {
+    retornar nooki_ia_gen_tipo_perdida(red)
 }
 
 /* --- Redes configurables (v1.35) ---
@@ -1746,6 +2774,7 @@ publico funcion color_en(manejador: entero, x: entero, y: entero) -> entero {
     if (modulo == "csv") {
         return R"(// Biblioteca estándar: leer archivos CSV, una fila por línea.
 usar archivo
+usar textos
 
 // Las filas del archivo, sin las líneas vacías. Si no se puede leer, ninguna.
 publico funcion filas(ruta: &texto) -> Vector<texto> {
@@ -1811,6 +2840,52 @@ publico funcion columnas(ruta: &texto) -> entero {
     variable primera = todas.obtener(0)
     variable partes = campos(&primera)
     retornar partes.largo()
+}
+
+// Una linea CSV a partir de los campos. Entrecomilla los que contienen el
+// separador, comillas o saltos de linea, doblando las comillas internas.
+publico funcion a_linea(campos: &Vector<texto>, separador: &texto) -> texto {
+    variable salto = "\n" + ""
+    variable comilla = "\"" + ""
+    variable doble = "\"\"" + ""
+    variable partes = Vector<texto>.nuevo()
+    variable i = 0
+    mientras (i < campos.largo()) {
+        variable campo = campos.obtener(i) + ""
+        variable citar = falso
+        si (textos.contiene(&campo, separador)) {
+            citar = verdadero
+        }
+        si (textos.contiene(&campo, &salto)) {
+            citar = verdadero
+        }
+        si (textos.contiene(&campo, &comilla)) {
+            citar = verdadero
+        }
+        si (citar) {
+            variable limpio = textos.reemplazar(&campo, &comilla, &doble)
+            partes.agregar(comilla + limpio + comilla)
+        } sino {
+            partes.agregar(campo)
+        }
+        i = i + 1
+    }
+    retornar textos.unir(&partes, *separador)
+}
+
+// Escribe las lineas dadas (normalmente de `a_linea`), una por linea.
+publico funcion escribir(ruta: &texto, filas: &Vector<texto>) -> booleano {
+    variable salto = "\n" + ""
+    variable contenido = textos.unir(filas, salto + "") + salto
+    variable r = archivo.escribir(ruta, &contenido)
+    coincide (r) {
+        caso Bien(texto_escrito) => {
+            retornar verdadero
+        }
+        caso Mal(motivo) => {
+            retornar falso
+        }
+    }
 }
 )";
     }
@@ -2764,7 +3839,8 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
     if (clave == "ventana" || clave == "imagenes") {
         hace_falta_ui = true;
     }
-    if (clave == "tensor" || clave == "tabla" || clave == "autograd" || clave == "redes") {
+    if (clave == "tensor" || clave == "tabla" || clave == "autograd" || clave == "redes" ||
+        clave == "aleatorio") {
         hace_falta_ia = true;
     }
     // Los hilos necesitan su capa C, que no viaja en el preludio.

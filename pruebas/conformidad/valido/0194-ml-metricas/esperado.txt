@@ -1,0 +1,8 @@
+exactitud: 100
+matriz: 10 0 0 10
+sens: 100 esp: 100 prec: 100 f1: 100
+auc: 100 balanceada: 100
+brier: si
+binaria: 4 10 0 0 10
+binaria auc: 100 sens: 100 esp: 100
+regresion: si

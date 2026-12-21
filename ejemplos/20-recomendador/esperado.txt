@@ -1,7 +1,15 @@
 filas: 120
-entrenamiento: 90
-aciertos en entrenamiento: 90/90
-prueba: 25/30
+entrenamiento: 82
+validacion: 19
+prueba: 19
+exactitud en prueba: 84%
+nivel 0: sensibilidad 100%, especificidad 93%, AUC 100, Brier 0,030246
+nivel 1: sensibilidad 80%, especificidad 88%, AUC 91, Brier 0,116618
+nivel 2: sensibilidad 83%, especificidad 92%, AUC 94, Brier 0,086359
+matriz de confusion (real x predicha):
+  3 0 0
+  1 8 1
+  0 1 5
 modelo guardado
-paciente 1: nivel bajo: habitos saludables y control anual
+paciente 1: nivel medio: consulta y estudios en 3 meses
 paciente 2: nivel alto: deriva a valoracion especializada

@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-**24 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
+**26 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
 copiadas de la fuente que va dentro del compilador.
 
 ### `accesibilidad`
@@ -28,6 +28,30 @@ publico funcion es_actual(cual: entero) -> booleano {
 ```
 ```text
 publico funcion primera() -> vacio {
+```
+
+### `aleatorio`
+
+```text
+publico funcion semilla(n: entero) -> vacio {
+```
+```text
+publico funcion numero(desde: entero, hasta: entero) -> entero {
+```
+```text
+publico funcion decimal() -> flotante {
+```
+```text
+publico funcion normal(media: flotante, desviacion: flotante) -> flotante {
+```
+```text
+publico funcion barajar(v: &Vector<flotante>) -> vacio {
+```
+```text
+publico funcion barajar_enteros(v: &Vector<entero>) -> vacio {
+```
+```text
+publico funcion barajar_textos(v: &Vector<texto>) -> vacio {
 ```
 
 ### `archivo`
@@ -145,6 +169,12 @@ publico funcion a_entero(campo: &texto) -> entero {
 ```
 ```text
 publico funcion columnas(ruta: &texto) -> entero {
+```
+```text
+publico funcion a_linea(campos: &Vector<texto>, separador: &texto) -> texto {
+```
+```text
+publico funcion escribir(ruta: &texto, filas: &Vector<texto>) -> booleano {
 ```
 
 ### `datos`
@@ -525,6 +555,93 @@ publico funcion absoluto(n: entero) -> entero {
 publico funcion cuadrado(n: entero) -> entero {
 ```
 
+### `ml`
+
+```text
+publico estructura particion {
+```
+```text
+publico funcion faltante() -> flotante {
+```
+```text
+publico funcion es_faltante(v: flotante) -> booleano {
+```
+```text
+publico funcion uno_caliente(cual: entero, clases: entero) -> Vector<flotante> {
+```
+```text
+publico funcion clase_de(x: &Vector<flotante>) -> entero {
+```
+```text
+publico funcion partir(grupo: entero, proporcion: flotante, semilla: entero) -> particion {
+```
+```text
+publico funcion estratificar(grupo: entero, proporcion: flotante, semilla: entero) -> particion {
+```
+```text
+publico funcion validacion_cruzada(red: entero, grupo: entero, pliegues: entero,
+```
+```text
+publico funcion aplicar(norm: normalizador, x: &Vector<flotante>) -> Vector<flotante> {
+```
+```text
+publico funcion aplicar_conjunto(norm: normalizador, grupo: entero) -> entero {
+```
+```text
+publico funcion ajustar_minmax(grupo: entero) -> normalizador {
+```
+```text
+publico funcion ajustar_z(grupo: entero) -> normalizador {
+```
+```text
+publico funcion imputar_medias(grupo: entero) -> entero {
+```
+```text
+publico funcion pesos_balanceados(grupo: entero) -> Vector<flotante> {
+```
+```text
+publico funcion exactitud(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion matriz_confusion(red: entero, grupo: entero) -> Vector<entero> {
+```
+```text
+publico funcion sensibilidad(red: entero, grupo: entero, cual: entero) -> flotante {
+```
+```text
+publico funcion especificidad(red: entero, grupo: entero, cual: entero) -> flotante {
+```
+```text
+publico funcion precision(red: entero, grupo: entero, cual: entero) -> flotante {
+```
+```text
+publico funcion f1(red: entero, grupo: entero, cual: entero) -> flotante {
+```
+```text
+publico funcion exactitud_balanceada(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion auc(red: entero, grupo: entero, cual: entero) -> flotante {
+```
+```text
+publico funcion brier(red: entero, grupo: entero, cual: entero) -> flotante {
+```
+```text
+publico funcion mae(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion rmse(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion r2(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion conjunto_de_tabla(t: datos.Tabla, entradas: &Vector<entero>,
+```
+```text
+publico funcion conjunto_clase_de_tabla(t: datos.Tabla, entradas: &Vector<entero>,
+```
+
 ### `pln`
 
 ```text
@@ -682,6 +799,39 @@ publico funcion error(red: entero) -> flotante {
 ```
 ```text
 publico funcion liberar(red: entero) -> vacio {
+```
+```text
+publico funcion conjunto_entradas(grupo: entero) -> entero {
+```
+```text
+publico funcion conjunto_salidas(grupo: entero) -> entero {
+```
+```text
+publico funcion conjunto_entrada(grupo: entero, fila: entero, indice: entero) -> flotante {
+```
+```text
+publico funcion conjunto_salida(grupo: entero, fila: entero, indice: entero) -> flotante {
+```
+```text
+publico funcion conjunto_clase_de(grupo: entero, fila: entero) -> entero {
+```
+```text
+publico funcion subconjunto(grupo: entero, indices: &Vector<entero>) -> entero {
+```
+```text
+publico funcion clasificar_fila(red: entero, grupo: entero, fila: entero) -> entero {
+```
+```text
+publico funcion probabilidad_fila(red: entero, grupo: entero, fila: entero, cual: entero) -> flotante {
+```
+```text
+publico funcion prediccion_fila(red: entero, grupo: entero, fila: entero, cual: entero) -> flotante {
+```
+```text
+publico funcion clonar(red: entero) -> entero {
+```
+```text
+publico funcion tipo_perdida(red: entero) -> entero {
 ```
 ```text
 publico funcion clasificador(entradas: entero, clases: entero, semilla: entero) -> entero {

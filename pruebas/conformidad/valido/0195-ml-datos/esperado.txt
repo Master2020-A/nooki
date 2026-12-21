@@ -1,0 +1,6 @@
+puente: si
+a;"b;c";"d""e"
+escribir: 1
+filas: 2
+cabecera
+a;"b;c";"d""e"

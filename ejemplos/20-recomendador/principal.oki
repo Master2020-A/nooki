@@ -1,5 +1,7 @@
-// Recomendador medico de juguete: lee un CSV, entrena una red de dos capas
-// ocultas, la evalua, la guarda y recomienda un nivel de seguimiento.
+// Recomendador medico de juguete: lee un CSV, separa entrenamiento, validacion
+// y prueba, entrena una red configurable con parada temprana, mide exactitud,
+// sensibilidad, especificidad, AUC, Brier y matriz de confusion en la prueba,
+// la guarda y recomienda un nivel de seguimiento.
 //
 // Los datos y las etiquetas son SINTETICOS: esto es una demo, no un
 // dispositivo medico ni una herramienta de diagnostico real.
@@ -12,8 +14,8 @@
 //
 // Usa: redes, csv, archivo, textos, argumentos, ventana, controles y accesibilidad.
 usar redes
+usar ml
 usar csv
-usar archivo
 usar textos
 usar argumentos
 usar ventana
@@ -81,66 +83,88 @@ funcion datos_totales() -> entero {
     retornar filas.largo() - 1
 }
 
-// Las tres cuartas partes para entrenar; el resto queda para prueba.
-funcion corte_entrenamiento() -> entero {
-    retornar 1 + (datos_totales() * 3) / 4
-}
-
-// Lee el CSV y entrena. Devuelve la red, o 0 si no pudo.
-funcion entrenar_nueva() -> entero {
+// Todas las filas del CSV como un conjunto de clasificacion (5 entradas, 3 niveles).
+funcion conjunto_completo() -> entero {
     variable filas = filas_de_datos()
-    si (filas.largo() < 2) {
-        retornar 0
-    }
-    variable red = redes.nueva_profunda(5, 12, 3)
-    si (red == 0) {
-        retornar 0
-    }
+    variable d = redes.conjunto(5, 3)
     variable i = 1
-    variable corte = corte_entrenamiento()
-    mientras (i < corte) {
-        variable fila = filas.obtener(i)
-        variable muestra = vector_de(&fila)
-        variable nivel = nivel_de(&fila)
-        si (!redes.ejemplo_profunda(red, &muestra, nivel)) {
-            redes.liberar_profunda(red)
-            retornar 0
-        }
-        i = i + 1
-    }
-    redes.entrenar_profunda_lote(red, 6000, 0.35, 8, 0.9)
-    retornar red
-}
-
-funcion aciertos_de_prueba(red: entero) -> entero {
-    variable filas = filas_de_datos()
-    variable i = corte_entrenamiento()
-    variable bien = 0
     mientras (i < filas.largo()) {
         variable fila = filas.obtener(i)
         variable muestra = vector_de(&fila)
-        variable nivel = nivel_de(&fila)
-        si (redes.evaluar_profunda(red, &muestra, nivel)) {
-            bien = bien + 1
+        redes.conjunto_clase(d, &muestra, nivel_de(&fila))
+        i = i + 1
+    }
+    retornar d
+}
+
+estructura partes {
+    publico entrenamiento: entero
+    publico validacion: entero
+    publico prueba: entero
+}
+
+// 70 % entrenamiento, 15 % validacion y 15 % prueba, estratificado por nivel.
+funcion preparar_partes() -> partes {
+    variable todos = conjunto_completo()
+    variable primera = ml.estratificar(todos, 0.85, 2026)
+    variable segunda = ml.estratificar(primera.entrenamiento, 0.823529, 2027)
+    variable p = partes {
+        entrenamiento: segunda.entrenamiento,
+        validacion: segunda.prueba,
+        prueba: primera.prueba
+    }
+    redes.liberar_conjunto(todos)
+    redes.liberar_conjunto(primera.entrenamiento)
+    retornar p
+}
+
+funcion liberar_partes(p: partes) -> vacio {
+    redes.liberar_conjunto(p.entrenamiento)
+    redes.liberar_conjunto(p.validacion)
+    redes.liberar_conjunto(p.prueba)
+}
+
+// Entrena con los datos de entrenamiento y usa la validacion para parar pronto.
+funcion entrenar_con(p: partes) -> entero {
+    variable red = redes.clasificador(5, 3, 2026)
+    si (red == 0) {
+        retornar 0
+    }
+    redes.agregar_capa(red, 16, "relu")
+    redes.agregar_capa(red, 16, "relu")
+    redes.optimizador(red, "adam", 0.01)
+    redes.lotes(red, 8)
+    redes.parada(red, 200, 0.00000001)
+    variable epocas = redes.entrenar_validando(red, p.entrenamiento, p.validacion, 4000)
+    si (epocas < 0) {
+        redes.liberar_red(red)
+        retornar 0
+    }
+    retornar red
+}
+
+funcion confianza(red: entero, x: &Vector<flotante>) -> flotante {
+    variable probabilidades: Vector<flotante> = redes.probabilidades(red, x)
+    variable mayor: flotante = 0.0
+    variable i = 0
+    mientras (i < probabilidades.largo()) {
+        variable p: flotante = probabilidades.obtener(i)
+        si (p > mayor) {
+            mayor = p
         }
         i = i + 1
     }
-    retornar bien
-}
-
-funcion total_de_prueba() -> entero {
-    variable filas = filas_de_datos()
-    retornar filas.largo() - corte_entrenamiento()
+    retornar mayor
 }
 
 funcion guardar_modelo(red: entero) -> booleano {
     variable ruta = RUTA_MODELO
-    retornar redes.guardar_profunda(red, &ruta)
+    retornar redes.guardar_modelo(red, &ruta)
 }
 
 funcion cargar_modelo() -> entero {
     variable ruta = RUTA_MODELO
-    retornar redes.cargar_profunda(&ruta)
+    retornar redes.cargar_modelo(&ruta)
 }
 
 // Si hay modelo guardado se usa; si no, se entrena y se guarda.
@@ -149,38 +173,62 @@ funcion asegurar_modelo() -> entero {
     si (red != 0) {
         retornar red
     }
-    red = entrenar_nueva()
+    variable p = preparar_partes()
+    red = entrenar_con(p)
+    liberar_partes(p)
     si (red != 0) {
         variable guardado = guardar_modelo(red)
     }
     retornar red
 }
 
+// Informe de la prueba: exactitud, sensibilidad/especificidad/AUC/Brier por nivel
+// y matriz de confusion. La prueba no se ha usado para entrenar ni para parar.
+funcion informe(red: entero, p: partes) -> vacio {
+    imprimir("filas: " + textos.de_entero(datos_totales()))
+    imprimir("entrenamiento: " + textos.de_entero(redes.conjunto_filas(p.entrenamiento)))
+    imprimir("validacion: " + textos.de_entero(redes.conjunto_filas(p.validacion)))
+    imprimir("prueba: " + textos.de_entero(redes.conjunto_filas(p.prueba)))
+    imprimir("exactitud en prueba: " + textos.de_entero((ml.exactitud(red, p.prueba) * 100.0) como entero) + "%")
+    variable c = 0
+    mientras (c < 3) {
+        imprimir("nivel " + textos.de_entero(c) + ": sensibilidad " + textos.de_entero((ml.sensibilidad(red, p.prueba, c) * 100.0) como entero) + "%, especificidad " + textos.de_entero((ml.especificidad(red, p.prueba, c) * 100.0) como entero) + "%, AUC " + textos.de_entero((ml.auc(red, p.prueba, c) * 100.0) como entero) + ", Brier " + textos.de_flotante(ml.brier(red, p.prueba, c)))
+        c = c + 1
+    }
+    variable m = ml.matriz_confusion(red, p.prueba)
+    imprimir("matriz de confusion (real x predicha):")
+    variable r = 0
+    mientras (r < 3) {
+        imprimir("  " + textos.de_entero(m.obtener(r * 3)) + " " + textos.de_entero(m.obtener(r * 3 + 1)) + " " + textos.de_entero(m.obtener(r * 3 + 2)))
+        r = r + 1
+    }
+}
+
 // --- Modos de ejecucion ---
 
 // Prueba automatica (sin argumentos): entrena, evalua y recomienda dos casos.
 funcion autoprueba() -> entero {
-    variable red = entrenar_nueva()
+    variable p = preparar_partes()
+    variable red = entrenar_con(p)
     si (red == 0) {
+        liberar_partes(p)
         imprimir("no se pudo entrenar el modelo")
         retornar 1
     }
-    imprimir("filas: " + textos.de_entero(datos_totales()))
-    imprimir("entrenamiento: " + textos.de_entero(redes.total_profunda(red)))
-    imprimir("aciertos en entrenamiento: " + textos.de_entero(redes.aciertos_profunda(red)) + "/" + textos.de_entero(redes.total_profunda(red)))
-    imprimir("prueba: " + textos.de_entero(aciertos_de_prueba(red)) + "/" + textos.de_entero(total_de_prueba()))
+    informe(red, p)
     si (guardar_modelo(red)) {
         imprimir("modelo guardado")
     } sino {
         imprimir("no se pudo guardar el modelo")
     }
     variable p1 = paciente(34.0, 110.0, 85.0, 170.0, 21.0)
-    variable c1 = redes.predecir_profunda(red, &p1)
+    variable c1 = redes.clasificar(red, &p1)
     imprimir("paciente 1: " + recomendacion(c1))
     variable p2 = paciente(72.0, 165.0, 180.0, 280.0, 34.0)
-    variable c2 = redes.predecir_profunda(red, &p2)
+    variable c2 = redes.clasificar(red, &p2)
     imprimir("paciente 2: " + recomendacion(c2))
-    redes.liberar_profunda(red)
+    liberar_partes(p)
+    redes.liberar_red(red)
     retornar 0
 }
 
@@ -201,10 +249,10 @@ funcion recomendar_por_linea() -> entero {
     }
     variable muestra = paciente(csv.a_numero(&a1), csv.a_numero(&a2), csv.a_numero(&a3),
                                 csv.a_numero(&a4), csv.a_numero(&a5))
-    variable nivel = redes.predecir_profunda(red, &muestra)
+    variable nivel = redes.clasificar(red, &muestra)
     imprimir(recomendacion(nivel))
-    imprimir("confianza: " + textos.de_flotante(redes.confianza_profunda(red, &muestra)))
-    redes.liberar_profunda(red)
+    imprimir("confianza: " + textos.de_flotante(confianza(red, &muestra)))
+    redes.liberar_red(red)
     retornar 0
 }
 
@@ -384,8 +432,8 @@ funcion abrir_formulario(red: entero) -> entero {
                                                     numero_de(&f_glucosa.contenido),
                                                     numero_de(&f_colesterol.contenido),
                                                     numero_de(&f_imc.contenido))
-                variable nivel = redes.predecir_profunda(red, &muestra_paciente)
-                variable probabilidad = redes.confianza_profunda(red, &muestra_paciente)
+                variable nivel = redes.clasificar(red, &muestra_paciente)
+                variable probabilidad = confianza(red, &muestra_paciente)
                 resultado.contenido = recomendacion(nivel) + " (confianza " + textos.de_flotante(probabilidad) + ")"
             }
             pedir = falso
@@ -399,8 +447,10 @@ funcion abrir_formulario(red: entero) -> entero {
 
 funcion principal() -> entero {
     si (argumentos.cantidad() > 1 && argumentos.de(1) == "entrenar") {
-        variable red = entrenar_nueva()
+        variable p = preparar_partes()
+        variable red = entrenar_con(p)
         si (red == 0) {
+            liberar_partes(p)
             imprimir("no se pudo entrenar el modelo")
             retornar 1
         }
@@ -409,10 +459,9 @@ funcion principal() -> entero {
         } sino {
             imprimir("no se pudo guardar el modelo")
         }
-        imprimir("entrenamiento: " + textos.de_entero(redes.total_profunda(red)))
-        imprimir("aciertos en entrenamiento: " + textos.de_entero(redes.aciertos_profunda(red)) + "/" + textos.de_entero(redes.total_profunda(red)))
-        imprimir("prueba: " + textos.de_entero(aciertos_de_prueba(red)) + "/" + textos.de_entero(total_de_prueba()))
-        redes.liberar_profunda(red)
+        informe(red, p)
+        liberar_partes(p)
+        redes.liberar_red(red)
         retornar 0
     }
     si (argumentos.cantidad() > 1 && argumentos.de(1) == "ventana") {
@@ -422,7 +471,7 @@ funcion principal() -> entero {
             retornar 1
         }
         variable codigo = abrir_formulario(red)
-        redes.liberar_profunda(red)
+        redes.liberar_red(red)
         retornar codigo
     }
     si (argumentos.cantidad() > 1 && argumentos.de(1) == "recomendar") {

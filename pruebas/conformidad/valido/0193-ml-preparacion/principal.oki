@@ -1,0 +1,78 @@
+// Normalizacion con parametros, faltantes, imputacion, one-hot y pesos.
+usar redes
+usar ml
+usar textos
+
+funcion principal() -> entero {
+    variable fm = ml.faltante()
+    imprimir("faltante: " + textos.de_entero(ml.es_faltante(fm) como entero) + " " + textos.de_entero(ml.es_faltante(2.0) como entero))
+
+    variable y = Vector<flotante>.nuevo()
+    y.agregar(0.0)
+    variable dm = redes.conjunto(2, 1)
+    variable x0 = Vector<flotante>.nuevo()
+    x0.agregar(1.0)
+    x0.agregar(fm)
+    redes.conjunto_fila(dm, &x0, &y)
+    variable x1 = Vector<flotante>.nuevo()
+    x1.agregar(3.0)
+    x1.agregar(10.0)
+    redes.conjunto_fila(dm, &x1, &y)
+    variable x2 = Vector<flotante>.nuevo()
+    x2.agregar(fm)
+    x2.agregar(20.0)
+    redes.conjunto_fila(dm, &x2, &y)
+
+    variable mn = ml.ajustar_minmax(dm)
+    variable a = Vector<flotante>.nuevo()
+    a.agregar(1.0)
+    a.agregar(10.0)
+    variable b = Vector<flotante>.nuevo()
+    b.agregar(2.0)
+    b.agregar(15.0)
+    variable c = Vector<flotante>.nuevo()
+    c.agregar(fm)
+    c.agregar(fm)
+    variable am: Vector<flotante> = ml.aplicar(mn, &a)
+    variable bm: Vector<flotante> = ml.aplicar(mn, &b)
+    variable cm: Vector<flotante> = ml.aplicar(mn, &c)
+    imprimir("minmax: " + textos.de_entero((am.obtener(0) * 100.0) como entero) + " " + textos.de_entero((bm.obtener(1) * 100.0) como entero) + " " + textos.de_entero((cm.obtener(0) * 100.0) como entero))
+
+    variable z = ml.ajustar_z(dm)
+    variable d = Vector<flotante>.nuevo()
+    d.agregar(3.0)
+    d.agregar(20.0)
+    variable dz: Vector<flotante> = ml.aplicar(z, &d)
+    variable cz: Vector<flotante> = ml.aplicar(z, &c)
+    imprimir("z: " + textos.de_entero((dz.obtener(0) * 100.0) como entero) + " " + textos.de_entero((cz.obtener(1) * 100.0) como entero))
+
+    variable dn = ml.aplicar_conjunto(mn, dm)
+    imprimir("normalizado: " + textos.de_entero(redes.conjunto_filas(dn)) + " " + textos.de_entero((redes.conjunto_entrada(dn, 0, 1) * 100.0) como entero) + " " + textos.de_entero((redes.conjunto_entrada(dn, 2, 0) * 100.0) como entero))
+
+    variable im = ml.imputar_medias(dm)
+    imprimir("imputar: " + textos.de_entero((redes.conjunto_entrada(im, 0, 1) * 100.0) como entero) + " " + textos.de_entero((redes.conjunto_entrada(im, 2, 0) * 100.0) como entero))
+
+    variable oh: Vector<flotante> = ml.uno_caliente(2, 4)
+    imprimir("uno caliente: " + textos.de_entero(oh.largo()) + " " + textos.de_entero((oh.obtener(2) * 100.0) como entero) + " " + textos.de_entero(ml.clase_de(&oh)))
+
+    variable dw = redes.conjunto(1, 2)
+    variable k = 0
+    mientras (k < 6) {
+        variable xw = Vector<flotante>.nuevo()
+        xw.agregar(k como flotante)
+        variable cual = 0
+        si (k >= 2) {
+            cual = 1
+        }
+        redes.conjunto_clase(dw, &xw, cual)
+        k = k + 1
+    }
+    variable w = ml.pesos_balanceados(dw)
+    imprimir("pesos: " + textos.de_entero((w.obtener(0) * 100.0) como entero) + " " + textos.de_entero((w.obtener(1) * 100.0) como entero))
+
+    redes.liberar_conjunto(dw)
+    redes.liberar_conjunto(im)
+    redes.liberar_conjunto(dn)
+    redes.liberar_conjunto(dm)
+    retornar 0
+}

@@ -35,7 +35,7 @@ Para dejarlo fijo, añade esa carpeta al `PATH` de tu sistema.
 | `17-servidor` | aplicación completa: API de tareas con HTTP, JSON y persistencia |
 | `18-gastos` | aplicación completa: CLI de gastos con JSON y persistencia |
 | `19-sitio` | aplicación completa: servidor con páginas HTML escritas a mano |
-| **`20-recomendador`** | **aplicación completa: recomendador médico con red neuronal, CSV y formulario** |
+| **`20-recomendador`** | **aplicación completa: recomendador médico con red neuronal, validación, métricas, CSV y formulario** |
 
 ### 17 — Servidor de tareas
 
@@ -82,8 +82,10 @@ página otra vez y el JSON. Usa `http`, `hilos`, `json`, `archivo`, `argumentos`
 
 ### 20 — Recomendador médico
 
-Un recomendador de seguimiento escrito entero en Nooki: lee `datos.csv` (sintético), normaliza, entrena
-una red de dos capas ocultas, mide con datos que no entrenó, guarda `modelo.red` y recomienda un nivel.
+Un recomendador de seguimiento escrito entero en Nooki: lee `datos.csv` (sintético), normaliza, separa
+entrenamiento, validación y prueba, entrena una red de dos capas ocultas con parada temprana, mide en
+la prueba exactitud, sensibilidad, especificidad, AUC, Brier y matriz de confusión, guarda `modelo.red`
+(sin las muestras) y recomienda un nivel.
 Tiene cuatro modos:
 
 ```bash
@@ -94,8 +96,8 @@ $ nooki ejecutar ejemplos/20-recomendador/principal.oki recomendar 72 165 180 28
 ```
 
 Sin argumentos imprime la evaluación y dos recomendaciones; es determinista. El aviso va en el código y
-en el formulario: **datos sintéticos, no es una herramienta clínica**. Usa `redes`, `csv`, `archivo`,
-`textos`, `argumentos`, `ventana`, `controles` y `accesibilidad`.
+en el formulario: **datos sintéticos, no es una herramienta clínica**. Usa `redes`, `ml`, `csv`, `textos`,
+`argumentos`, `ventana`, `controles` y `accesibilidad`.
 
 ### 01 — Hola
 

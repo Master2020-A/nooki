@@ -3238,36 +3238,111 @@ clases. `comprobar_gradiente` compara los gradientes con diferencias finitas.
 guardan también) y `cargar_modelo` lo recupera. `nueva`, `nueva_clases` y `nueva_profunda` siguen
 existiendo como antes, con sus muestras dentro del modelo.
 
-### Un ejemplo completo: recomendador médico
+### Azar reproducible
 
-[`ejemplos/20-recomendador`](ejemplos/20-recomendador/principal.oki) junta todo el recorrido: lee un
-CSV con datos sintéticos, normaliza, separa entrenamiento y prueba, entrena una red de dos capas ocultas,
-mide con datos que no vio, guarda el modelo y recomienda un nivel de seguimiento con un formulario
-gráfico, por línea de órdenes o en modo de prueba. Sirve de base para una aplicación real, pero el modelo
-de juguete no es un dispositivo médico.
+El módulo `aleatorio` guarda un generador xorshift de 64 bits. `semilla(n)` fija el estado: la misma
+semilla y las mismas llamadas dan la misma secuencia. `numero(desde, hasta)` devuelve un entero
+uniforme en el intervalo cerrado; `decimal()` un flotante en [0, 1); `normal(media, desviacion)` una
+normal aproximada; `barajar`, `barajar_enteros` y `barajar_textos` reordenan un vector en el sitio.
+`numero` y `decimal` se llaman así porque `entero` y `flotante` son palabras reservadas.
 
 ```nooki
-usar redes
+usar aleatorio
 
 funcion principal() -> entero {
-    variable red = redes.nueva_profunda(5, 12, 3)
-    variable x = Vector<flotante>.nuevo()
-    x.agregar(0.1)
-    x.agregar(0.6)
-    x.agregar(0.4)
-    x.agregar(0.3)
-    x.agregar(0.8)
-    redes.ejemplo_profunda(red, &x, 2)
-    redes.entrenar_profunda_lote(red, 200, 0.3, 8, 0.9)
-    imprimir(redes.predecir_profunda(red, &x))
-    redes.liberar_profunda(red)
+    aleatorio.semilla(2026)
+    imprimir(aleatorio.numero(1, 6))
+    variable f = aleatorio.decimal()
+    variable z = aleatorio.normal(0.0, 1.0)
+    variable v = Vector<flotante>.nuevo()
+    v.agregar(1.0)
+    v.agregar(2.0)
+    v.agregar(3.0)
+    aleatorio.barajar(&v)
     retornar 0
 }
 ```
 
-Lo importante no está en la red, sino en lo que la rodea: escoger los rangos de normalización, no
-entrenar con el mismo conjunto con el que se mide, guardar el modelo sin dar por bueno que acierte
-fuera, y presentar la salida como una sugerencia y no como un diagnóstico.
+### Preparar, normalizar y medir
+
+`ml` trabaja con los conjuntos de `redes`. `partir` deja una `particion` con `entrenamiento` y
+`prueba`; `estratificar` reparte cada clase y `validacion_cruzada` clona la red y devuelve la exactitud
+de cada pliegue. `ajustar_minmax` y `ajustar_z` aprenden los parámetros en un conjunto de
+entrenamiento; `aplicar` los usa en un vector y `aplicar_conjunto` en un conjunto entero. Los
+faltantes (`faltante()` y `es_faltante`) se ignoran al ajustar, se reemplazan por la media de su
+columna al aplicar y se pueden imputar con `imputar_medias`. `uno_caliente` codifica una clase,
+`clase_de` la recupera y `pesos_balanceados` reparte el peso entre clases desbalanceadas.
+
+`matriz_confusion` devuelve una matriz plana (fila = clase real, columna = predicha); `sensibilidad`,
+`especificidad`, `precision`, `f1`, `exactitud_balanceada`, `auc` y `brier` miden la clasificación, y
+`mae`, `rmse` y `r2` la regresión. `csv.a_linea` y `csv.escribir` escriben resultados;
+`conjunto_de_tabla` y `conjunto_clase_de_tabla` pasan una consulta de DuckDB a un conjunto si el
+motor está disponible.
+
+```nooki
+usar redes
+usar ml
+usar textos
+
+funcion principal() -> entero {
+    variable datos = redes.conjunto(1, 2)
+    variable i = 0
+    mientras (i < 8) {
+        variable x = Vector<flotante>.nuevo()
+        si (i < 4) {
+            x.agregar((i como flotante) / 10.0)
+        } sino {
+            x.agregar(0.4 + ((i - 3) como flotante) / 10.0)
+        }
+        variable nivel = 0
+        si (i >= 4) {
+            nivel = 1
+        }
+        redes.conjunto_clase(datos, &x, nivel)
+        i = i + 1
+    }
+    variable p1 = ml.estratificar(datos, 0.75, 7)
+    variable p2 = ml.estratificar(p1.entrenamiento, 0.823529, 11)
+    variable norm = ml.ajustar_z(p2.entrenamiento)
+    variable entrena = ml.aplicar_conjunto(norm, p2.entrenamiento)
+    variable valida = ml.aplicar_conjunto(norm, p2.prueba)
+    variable prueba = ml.aplicar_conjunto(norm, p1.prueba)
+    variable red = redes.clasificador(1, 2, 7)
+    redes.agregar_capa(red, 4, "tanh")
+    redes.optimizador(red, "adam", 0.05)
+    redes.lotes(red, 4)
+    redes.parada(red, 50, 0.0001)
+    redes.entrenar_validando(red, entrena, valida, 3000)
+    imprimir("exactitud en prueba: " + textos.de_entero((ml.exactitud(red, prueba) * 100.0) como entero) + "%")
+    imprimir("clase 1: sensibilidad " + textos.de_entero((ml.sensibilidad(red, prueba, 1) * 100.0) como entero) + "%, especificidad " + textos.de_entero((ml.especificidad(red, prueba, 1) * 100.0) como entero) + "%, AUC " + textos.de_entero((ml.auc(red, prueba, 1) * 100.0) como entero))
+    variable m = ml.matriz_confusion(red, prueba)
+    imprimir("errores: " + textos.de_entero(m.obtener(1) + m.obtener(2)))
+    redes.liberar_red(red)
+    redes.liberar_conjunto(prueba)
+    redes.liberar_conjunto(valida)
+    redes.liberar_conjunto(entrena)
+    redes.liberar_conjunto(p2.prueba)
+    redes.liberar_conjunto(p2.entrenamiento)
+    redes.liberar_conjunto(p1.prueba)
+    redes.liberar_conjunto(p1.entrenamiento)
+    redes.liberar_conjunto(datos)
+    retornar 0
+}
+```
+
+### Un ejemplo completo: recomendador médico
+
+[`ejemplos/20-recomendador`](ejemplos/20-recomendador/principal.oki) junta todo el recorrido: lee un
+CSV con datos sintéticos, separa entrenamiento, validación y prueba con `ml.estratificar`, entrena una
+red de dos capas ocultas con parada temprana y mide en la prueba exactitud, sensibilidad,
+especificidad, AUC, Brier y matriz de confusión; guarda el modelo (sin muestras) y recomienda un nivel
+de seguimiento con un formulario gráfico, por línea de órdenes o en modo de prueba. El código está en
+el archivo enlazado. Sirve de base para una aplicación real, pero el modelo de juguete no es un
+dispositivo médico.
+
+Lo importante no está en la red, sino en lo que la rodea: normalizar sin mirar la prueba, no entrenar
+ni parar con el conjunto con el que se mide, guardar los pesos sin las muestras, y presentar la salida
+como una sugerencia y no como un diagnóstico.
 
 ---
 

@@ -51,8 +51,27 @@ def modulos() -> dict[str, list[str]]:
     fuente = (RAIZ / "compilador" / "fuente" / "conductor" / "compilar.cpp").read_text(
         encoding="utf-8")
     salida: dict[str, list[str]] = {}
-    for m in re.finditer(r'if \(modulo == "(\w+)"\) \{\s*return R"(?:nooki)?\((.*?)\)(?:nooki)?";', fuente, re.S):
-        nombre, cuerpo = m.group(1), m.group(2)
+    # Un modulo puede devolver varios literales adyacentes (MSVC no admite uno
+    # de mas de ~16 KB): se juntan sus contenidos en orden.
+    for m in re.finditer(r'if \(modulo == "(\w+)"\) \{\s*return\s+', fuente):
+        nombre = m.group(1)
+        cursor = m.end()
+        partes: list[str] = []
+        while True:
+            apertura = re.match(r'R"(?:([A-Za-z_][A-Za-z0-9_]*))?\(', fuente[cursor:])
+            if not apertura:
+                break
+            delimitador = apertura.group(1) or ""
+            inicio = cursor + apertura.end()
+            cierre = ")" + delimitador + '"'
+            fin = fuente.find(cierre, inicio)
+            if fin < 0:
+                break
+            partes.append(fuente[inicio:fin])
+            cursor = fin + len(cierre)
+            while cursor < len(fuente) and fuente[cursor] in " \t\r\n":
+                cursor += 1
+        cuerpo = "".join(partes)
         firmas = []
         for linea in cuerpo.splitlines():
             limpia = linea.strip()

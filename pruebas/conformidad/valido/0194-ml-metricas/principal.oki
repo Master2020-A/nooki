@@ -1,0 +1,95 @@
+// Metricas de clasificacion (con AUC y Brier) y de regresion (MAE, RMSE, R2).
+usar redes
+usar ml
+usar textos
+
+funcion principal() -> entero {
+    // --- clasificacion separable ---
+    variable d = redes.conjunto(2, 2)
+    variable k = 0
+    mientras (k < 10) {
+        variable x0 = Vector<flotante>.nuevo()
+        x0.agregar((k % 5) como flotante / 20.0)
+        x0.agregar((k % 3) como flotante / 20.0)
+        redes.conjunto_clase(d, &x0, 0)
+        variable x1 = Vector<flotante>.nuevo()
+        x1.agregar(1.0 - (k % 5) como flotante / 20.0)
+        x1.agregar(1.0 - (k % 3) como flotante / 20.0)
+        redes.conjunto_clase(d, &x1, 1)
+        k = k + 1
+    }
+    variable red = redes.clasificador(2, 2, 5)
+    redes.agregar_capa(red, 8, "tanh")
+    redes.optimizador(red, "adam", 0.05)
+    redes.lotes(red, 4)
+    redes.entrenar_conjunto(red, d, 200)
+    imprimir("exactitud: " + textos.de_entero((ml.exactitud(red, d) * 100.0) como entero))
+    variable m = ml.matriz_confusion(red, d)
+    imprimir("matriz: " + textos.de_entero(m.obtener(0)) + " " + textos.de_entero(m.obtener(1)) + " " + textos.de_entero(m.obtener(2)) + " " + textos.de_entero(m.obtener(3)))
+    imprimir("sens: " + textos.de_entero((ml.sensibilidad(red, d, 1) * 100.0) como entero) + " esp: " + textos.de_entero((ml.especificidad(red, d, 1) * 100.0) como entero) + " prec: " + textos.de_entero((ml.precision(red, d, 1) * 100.0) como entero) + " f1: " + textos.de_entero((ml.f1(red, d, 1) * 100.0) como entero))
+    imprimir("auc: " + textos.de_entero((ml.auc(red, d, 1) * 100.0) como entero) + " balanceada: " + textos.de_entero((ml.exactitud_balanceada(red, d) * 100.0) como entero))
+    variable brier_ok = "no"
+    si (ml.brier(red, d, 1) < 0.05) {
+        brier_ok = "si"
+    }
+    imprimir("brier: " + brier_ok)
+
+    // --- binaria de una salida ---
+    variable db = redes.conjunto(2, 1)
+    k = 0
+    mientras (k < 10) {
+        variable x0 = Vector<flotante>.nuevo()
+        x0.agregar((k % 5) como flotante / 20.0)
+        x0.agregar((k % 3) como flotante / 20.0)
+        variable y0 = Vector<flotante>.nuevo()
+        y0.agregar(0.0)
+        redes.conjunto_fila(db, &x0, &y0)
+        variable x1 = Vector<flotante>.nuevo()
+        x1.agregar(1.0 - (k % 5) como flotante / 20.0)
+        x1.agregar(1.0 - (k % 3) como flotante / 20.0)
+        variable y1 = Vector<flotante>.nuevo()
+        y1.agregar(1.0)
+        redes.conjunto_fila(db, &x1, &y1)
+        k = k + 1
+    }
+    variable rb = redes.regresor(2, 1, 5)
+    redes.agregar_capa(rb, 8, "tanh")
+    redes.salida(rb, "sigmoide")
+    redes.perdida(rb, "binaria")
+    redes.optimizador(rb, "adam", 0.05)
+    redes.lotes(rb, 4)
+    redes.entrenar_conjunto(rb, db, 300)
+    variable mb = ml.matriz_confusion(rb, db)
+    imprimir("binaria: " + textos.de_entero(mb.largo()) + " " + textos.de_entero(mb.obtener(0)) + " " + textos.de_entero(mb.obtener(1)) + " " + textos.de_entero(mb.obtener(2)) + " " + textos.de_entero(mb.obtener(3)))
+    imprimir("binaria auc: " + textos.de_entero((ml.auc(rb, db, 1) * 100.0) como entero) + " sens: " + textos.de_entero((ml.sensibilidad(rb, db, 1) * 100.0) como entero) + " esp: " + textos.de_entero((ml.especificidad(rb, db, 1) * 100.0) como entero))
+
+    // --- regresion 2 -> 1 ---
+    variable dr = redes.conjunto(2, 1)
+    k = 0
+    mientras (k < 12) {
+        variable xr = Vector<flotante>.nuevo()
+        xr.agregar((k % 4) como flotante / 4.0)
+        xr.agregar((k % 3) como flotante / 3.0)
+        variable yr = Vector<flotante>.nuevo()
+        yr.agregar(xr.obtener(0) + xr.obtener(1))
+        redes.conjunto_fila(dr, &xr, &yr)
+        k = k + 1
+    }
+    variable rr = redes.regresor(2, 1, 5)
+    redes.optimizador(rr, "adam", 0.05)
+    redes.lotes(rr, 4)
+    redes.entrenar_conjunto(rr, dr, 1500)
+    variable regresion = "no"
+    si (ml.mae(rr, dr) < 0.01 && ml.rmse(rr, dr) < 0.01 && ml.r2(rr, dr) > 0.99) {
+        regresion = "si"
+    }
+    imprimir("regresion: " + regresion)
+
+    redes.liberar_red(rr)
+    redes.liberar_conjunto(dr)
+    redes.liberar_red(rb)
+    redes.liberar_conjunto(db)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

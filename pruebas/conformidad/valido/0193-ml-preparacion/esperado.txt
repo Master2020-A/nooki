@@ -1,0 +1,7 @@
+faltante: 1 0
+minmax: 0 50 50
+z: 100 0
+normalizado: 3 50 50
+imputar: 1500 200
+uno caliente: 4 100 2
+pesos: 150 75

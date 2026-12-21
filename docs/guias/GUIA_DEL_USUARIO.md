@@ -1621,6 +1621,14 @@ guarda las muestras y `guardar_modelo` guarda solo pesos y configuración (con
 `guardar_modelo_con_datos` se guardan también). Hay más detalles y un ejemplo en el manual (§23) y en
 la especificación (§52).
 
+Desde la v1.36, `aleatorio` da azar reproducible (`semilla`, `numero`, `decimal`, `normal`,
+`barajar` y variantes) y `ml` prepara y evalúa: `partir`/`estratificar`, `validacion_cruzada`,
+normalización con parámetros aprendidos (`ajustar_minmax`, `ajustar_z`, `aplicar`), faltantes
+(`faltante`, `es_faltante`, `imputar_medias`), one-hot, pesos balanceados, matriz de confusión,
+sensibilidad, especificidad, precisión, F1, AUC, Brier, MAE, RMSE y R². `csv.a_linea` y
+`csv.escribir` escriben CSV, y `ml.conjunto_de_tabla` pasa una consulta de `datos` (DuckDB) a un
+conjunto. Se documenta en el manual (§23) y en la especificación (§53).
+
 ---
 
 ## 20. Las herramientas del día a día

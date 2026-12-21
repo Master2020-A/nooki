@@ -4368,6 +4368,265 @@ void nooki_ia_gen_liberar(long long manejador) {
     }
     free(red);
 }
+)nooki"
+           R"nooki(
+/* --- Accesos por fila, subconjuntos y clonado para ml (v1.36) --- */
+
+long long nooki_ia_gen_conjunto_entradas(long long manejador) {
+    nooki_gen_conjunto* c = nooki_gen_conj_de(manejador);
+    return c == NULL ? 0 : (long long)c->entradas;
+}
+
+long long nooki_ia_gen_conjunto_salidas(long long manejador) {
+    nooki_gen_conjunto* c = nooki_gen_conj_de(manejador);
+    return c == NULL ? 0 : (long long)c->salidas;
+}
+
+double nooki_ia_gen_conjunto_entrada(long long manejador, long long fila, long long indice) {
+    nooki_gen_conjunto* c = nooki_gen_conj_de(manejador);
+    if (c == NULL || fila < 0 || fila >= (long long)c->cuantas || indice < 0 ||
+        indice >= (long long)c->entradas) {
+        return 0.0;
+    }
+    return c->xs[(size_t)fila * (size_t)c->entradas + (size_t)indice];
+}
+
+double nooki_ia_gen_conjunto_salida(long long manejador, long long fila, long long indice) {
+    nooki_gen_conjunto* c = nooki_gen_conj_de(manejador);
+    if (c == NULL || fila < 0 || fila >= (long long)c->cuantas || indice < 0 ||
+        indice >= (long long)c->salidas) {
+        return 0.0;
+    }
+    return c->ys[(size_t)fila * (size_t)c->salidas + (size_t)indice];
+}
+
+long long nooki_ia_gen_conjunto_clase_de(long long manejador, long long fila) {
+    nooki_gen_conjunto* c = nooki_gen_conj_de(manejador);
+    if (c == NULL || fila < 0 || fila >= (long long)c->cuantas) {
+        return -1;
+    }
+    const double* y = c->ys + (size_t)fila * (size_t)c->salidas;
+    if (c->salidas == 1) {
+        return y[0] >= 0.5 ? 1 : 0;
+    }
+    int mejor = 0;
+    for (int j = 1; j < c->salidas; ++j) {
+        if (y[j] > y[mejor]) {
+            mejor = j;
+        }
+    }
+    return mejor;
+}
+
+long long nooki_ia_gen_conjunto_subconjunto(long long manejador,
+                                            const nooki_vector_entero* indices) {
+    nooki_gen_conjunto* c = nooki_gen_conj_de(manejador);
+    if (c == NULL || indices == NULL || indices->datos == NULL || indices->largo < 0) {
+        return 0;
+    }
+    const long long nuevo = nooki_ia_gen_conjunto(c->entradas, c->salidas);
+    if (nuevo == 0) {
+        return 0;
+    }
+    nooki_gen_conjunto* d = nooki_gen_conj_de(nuevo);
+    for (long long k = 0; k < indices->largo; ++k) {
+        const long long fila = indices->datos[k];
+        if (fila < 0 || fila >= (long long)c->cuantas) {
+            nooki_ia_gen_conjunto_liberar(nuevo);
+            return 0;
+        }
+        if (!nooki_gen_conjunto_agregar(d, c->xs + (size_t)fila * (size_t)c->entradas,
+                                        c->ys + (size_t)fila * (size_t)c->salidas)) {
+            nooki_ia_gen_conjunto_liberar(nuevo);
+            return 0;
+        }
+    }
+    return nuevo;
+}
+
+long long nooki_ia_gen_clasificar_fila(long long manejador, long long conjunto,
+                                       long long fila) {
+    nooki_gen_red* red = nooki_gen_de(manejador);
+    nooki_gen_conjunto* c = nooki_gen_conj_de(conjunto);
+    if (red == NULL || c == NULL || fila < 0 || fila >= (long long)c->cuantas ||
+        c->entradas != red->entradas || c->salidas != red->salidas ||
+        !nooki_gen_finalizar(red) || !nooki_gen_config_valida(red)) {
+        return -1;
+    }
+    nooki_gen_lienzo L;
+    if (!nooki_gen_lienzo_crear(red, &L)) {
+        return -1;
+    }
+    unsigned int rng = 1;
+    const double* x = c->xs + (size_t)fila * (size_t)c->entradas;
+    nooki_gen_adelante(red, x, &L, 0, &rng);
+    const int n = L.n;
+    long long respuesta = -1;
+    if (red->perdida == NOOKI_GEN_ENTROPIA) {
+        int mejor = 0;
+        for (int j = 1; j < red->salidas; ++j) {
+            if (L.a[n][j] > L.a[n][mejor]) {
+                mejor = j;
+            }
+        }
+        respuesta = mejor;
+    } else if (red->perdida == NOOKI_GEN_BINARIA && red->salidas == 1) {
+        respuesta = L.a[n][0] >= 0.5 ? 1 : 0;
+    }
+    nooki_gen_lienzo_libre(&L);
+    return respuesta;
+}
+
+double nooki_ia_gen_salida_fila(long long manejador, long long conjunto, long long fila,
+                                long long salida) {
+    nooki_gen_red* red = nooki_gen_de(manejador);
+    nooki_gen_conjunto* c = nooki_gen_conj_de(conjunto);
+    if (red == NULL || c == NULL || fila < 0 || fila >= (long long)c->cuantas ||
+        salida < 0 || salida >= (long long)red->salidas || c->entradas != red->entradas ||
+        c->salidas != red->salidas || !nooki_gen_finalizar(red) ||
+        !nooki_gen_config_valida(red)) {
+        return 0.0;
+    }
+    nooki_gen_lienzo L;
+    if (!nooki_gen_lienzo_crear(red, &L)) {
+        return 0.0;
+    }
+    unsigned int rng = 1;
+    const double* x = c->xs + (size_t)fila * (size_t)c->entradas;
+    nooki_gen_adelante(red, x, &L, 0, &rng);
+    const double valor = L.a[L.n][salida];
+    nooki_gen_lienzo_libre(&L);
+    return valor;
+}
+
+long long nooki_ia_gen_clonar(long long manejador) {
+    nooki_gen_red* red = nooki_gen_de(manejador);
+    if (red == NULL || !nooki_gen_finalizar(red)) {
+        return 0;
+    }
+    const int es_regresion = red->perdida == NOOKI_GEN_ENTROPIA ? 0 : 1;
+    const long long copia = nooki_gen_nueva_base(red->entradas, red->salidas,
+                                                 (long long)red->semilla, es_regresion);
+    if (copia == 0) {
+        return 0;
+    }
+    nooki_gen_red* d = nooki_gen_de(copia);
+    d->activacion_salida = red->activacion_salida;
+    d->perdida = red->perdida;
+    d->optimizador = red->optimizador;
+    d->tasa = red->tasa;
+    d->lote = red->lote;
+    d->l2 = red->l2;
+    d->dropout = red->dropout;
+    d->paciencia = red->paciencia;
+    d->mejora = red->mejora;
+    d->semilla = red->semilla;
+    d->rng_entrenamiento = red->rng_entrenamiento;
+    d->paso = red->paso;
+    int bien = 1;
+    for (int h = 0; h < red->n_ocultas && bien; ++h) {
+        bien = nooki_gen_agregar_oculta(d, red->ocultas[h].salidas,
+                                        red->ocultas[h].activacion);
+    }
+    if (bien) {
+        bien = nooki_gen_finalizar(d);
+    }
+    if (bien) {
+        d->salida.activacion = red->salida.activacion;
+        const int capas = red->n_ocultas + 1;
+        for (int l = 1; l <= capas && bien; ++l) {
+            nooki_gen_capa* a = nooki_gen_capa_de(red, l);
+            nooki_gen_capa* b = nooki_gen_capa_de(d, l);
+            const size_t total = (size_t)a->entradas * (size_t)a->salidas;
+            memcpy(b->pesos, a->pesos, total * sizeof(double));
+            memcpy(b->sesgos, a->sesgos, (size_t)a->salidas * sizeof(double));
+            memcpy(b->vel_w, a->vel_w, total * sizeof(double));
+            memcpy(b->vel_b, a->vel_b, (size_t)a->salidas * sizeof(double));
+            memcpy(b->m_w, a->m_w, total * sizeof(double));
+            memcpy(b->m_b, a->m_b, (size_t)a->salidas * sizeof(double));
+            memcpy(b->v_w, a->v_w, total * sizeof(double));
+            memcpy(b->v_b, a->v_b, (size_t)a->salidas * sizeof(double));
+        }
+        if (bien && red->hay_pesos_clase && red->pesos_clase != NULL) {
+            d->pesos_clase = (double*)malloc((size_t)red->salidas * sizeof(double));
+            if (d->pesos_clase == NULL) {
+                bien = 0;
+            } else {
+                memcpy(d->pesos_clase, red->pesos_clase,
+                       (size_t)red->salidas * sizeof(double));
+                d->hay_pesos_clase = 1;
+            }
+        }
+    }
+    if (!bien) {
+        nooki_ia_gen_liberar(copia);
+        return 0;
+    }
+    return copia;
+}
+
+double nooki_ia_gen_faltante(void) {
+    const char* texto = "nan";
+    return strtod(texto, NULL);
+}
+
+/* --- Aleatorio reproducible (v1.36) --- */
+
+static unsigned long long nooki_aleatorio_estado = 0x9e3779b97f4a7c15ULL;
+
+static unsigned long long nooki_aleatorio_siguiente(void) {
+    unsigned long long x = nooki_aleatorio_estado;
+    x ^= x >> 12;
+    x ^= x << 25;
+    x ^= x >> 27;
+    nooki_aleatorio_estado = x;
+    return x * 2685821657736338717ULL;
+}
+
+void nooki_ia_aleatorio_semilla(long long semilla) {
+    unsigned long long x =
+        (unsigned long long)semilla * 0x9e3779b97f4a7c15ULL + 0x2545f4914f6cdd1dULL;
+    if (x == 0) {
+        x = 0x9e3779b97f4a7c15ULL;
+    }
+    nooki_aleatorio_estado = x;
+    for (int i = 0; i < 4; ++i) {
+        (void)nooki_aleatorio_siguiente();
+    }
+}
+
+long long nooki_ia_aleatorio_entero(long long desde, long long hasta) {
+    if (hasta < desde) {
+        const long long cambio = desde;
+        desde = hasta;
+        hasta = cambio;
+    }
+    const unsigned long long rango = (unsigned long long)(hasta - desde) + 1ULL;
+    if (rango == 0) {
+        return desde;
+    }
+    return desde + (long long)(nooki_aleatorio_siguiente() % rango);
+}
+
+double nooki_ia_aleatorio_flotante(void) {
+    return (double)(nooki_aleatorio_siguiente() >> 11) * (1.0 / 9007199254740992.0);
+}
+
+double nooki_ia_aleatorio_normal(double media, double desviacion) {
+    double suma = 0.0;
+    for (int i = 0; i < 12; ++i) {
+        suma += nooki_ia_aleatorio_flotante();
+    }
+    return media + (suma - 6.0) * desviacion;
+}
+
+long long nooki_ia_gen_tipo_perdida(long long manejador) {
+    nooki_gen_red* red = nooki_gen_de(manejador);
+    if (red == NULL) {
+        return -1;
+    }
+    return (long long)red->perdida;
+}
 )nooki";
 }
 

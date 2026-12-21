@@ -1,0 +1,7 @@
+reproducible: si
+rangos: si
+uniforme: si
+normal: si
+barajar: 1 si
+enteros: 21
+textos: a-c-b

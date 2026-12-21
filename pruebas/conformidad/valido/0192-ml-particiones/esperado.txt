@@ -1,0 +1,4 @@
+partir: 15 5
+estratificar: 14 6
+clase 0: 7 clase 1: 7
+pliegues: 4 buenos: 4
