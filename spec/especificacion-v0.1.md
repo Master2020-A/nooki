@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.39
+# Especificación del lenguaje NOOKI v1.40
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55) y la v1.39 (§56) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56) y la v1.40 (§57) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2952,3 +2952,34 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
   los nodos de `autogradf` ni sus tensores: eso se hace con `autogradf.liberar` o con
   `autogradf.marca`/`soltar_hasta`. Las capas y sus parámetros deben crearse antes de tomar una marca;
   una marca solo debe liberar el grafo de cada paso.
+
+## 57. Ampliación de la v1.40 — NORMATIVO
+
+### 57.1 Propiedad de vectores y mapas
+
+- Asignar una colección (`Vector<T>` o `Mapa<...>`) desde una llamada libera el búfer anterior del
+  destino; el valor devuelto por la llamada se evalúa antes de soltar el destino. Asignar una
+  colección desde otra variable o campo sigue siendo un movimiento que vacía el origen, y la
+  autoasignación (`v = v`) no libera ni mueve nada. Los mapas vacían su campo `cubetas`; los
+  vectores de estructuras usan el mismo ayudante `_asignar`.
+- Un vector o mapa devuelto por una llamada que se presta con `&` a un parámetro
+  (`&f()`, `&Vector<T>.nuevo()`, `&tensorf.forma(x)`) se materializa en un temporal de la sentencia
+  y se libera al final de esta. El destinatario lo recibe como préstamo y no se convierte en su
+  dueño. Esto elimina la fuga de búferes en los préstamos de temporales con dueño.
+
+### 57.2 Extremos globales en `autogradf`
+
+- `autogradf.maximo(nodo)` y `autogradf.minimo(nodo)` añaden un nodo escalar de rango 0 y precisión 64
+  cuyo valor coincide con `tensorf.maximo` y `tensorf.minimo`. En `atras`, la contribución se envía a
+  la primera posición que alcanza el máximo o el mínimo; las demás posiciones reciben cero. Si hay
+  empate, gana la primera.
+
+### 57.3 Capas densas con precisión configurable
+
+- `capas.densa_precision(entradas, salidas, semilla, precision)` crea una capa densa con pesos y
+  sesgo en precisión 32 o 64; cualquier otro valor devuelve 0. `capas.densa` sigue siendo la variante
+  de precisión 64. Los pesos conservan la inicialización Xavier uniforme por semilla y el sesgo
+  empieza en cero.
+- Al aplicar una capa densa, si el nodo de entrada no tiene la precisión de sus pesos se inserta una
+  conversión de precisión; la salida y los gradientes de la capa quedan en la precisión de los pesos.
+  Las activaciones y el dropout conservan la precisión de su entrada.

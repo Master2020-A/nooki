@@ -189,6 +189,12 @@ publico funcion suma_total(a: entero) -> entero {
 publico funcion media(a: entero) -> entero {
 ```
 ```text
+publico funcion maximo(a: entero) -> entero {
+```
+```text
+publico funcion minimo(a: entero) -> entero {
+```
+```text
 publico funcion suma_eje(a: entero, eje: entero) -> entero {
 ```
 ```text
@@ -214,6 +220,9 @@ publico funcion atras(nodo: entero) -> vacio {
 
 ```text
 publico funcion densa(entradas: entero, salidas: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion densa_precision(entradas: entero, salidas: entero, semilla: entero, precision: entero) -> entero {
 ```
 ```text
 publico funcion relu() -> entero {

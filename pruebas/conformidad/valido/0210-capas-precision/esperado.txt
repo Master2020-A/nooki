@@ -1,0 +1,5 @@
+pesos 32 32
+salida 32
+cercano: si
+descenso 2
+invalida: si

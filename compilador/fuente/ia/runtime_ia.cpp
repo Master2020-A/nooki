@@ -5494,7 +5494,9 @@ enum {
     NOOKI_AG_MINIMO_EJE = 17,
     NOOKI_AG_REFORMAR = 18,
     NOOKI_AG_TRANSPUESTA = 19,
-    NOOKI_AG_PRECISION = 20
+    NOOKI_AG_PRECISION = 20,
+    NOOKI_AG_MAXIMO_TOTAL = 21,
+    NOOKI_AG_MINIMO_TOTAL = 22
 };
 
 typedef struct nooki_ag_nodo {
@@ -5864,6 +5866,30 @@ long long nooki_ia_ag_suma_total(long long a) {
 
 long long nooki_ia_ag_media(long long a) {
     return nooki_ag_escalar_reduccion(a, NOOKI_AG_MEDIA);
+}
+
+static long long nooki_ag_extremo_global(long long h, int operacion) {
+    nooki_ag_nodo* a = nooki_ag_de(h);
+    if (a == NULL) {
+        return 0;
+    }
+    const double valor = operacion == NOOKI_AG_MAXIMO_TOTAL
+                             ? nooki_ia_tf_maximo(a->valor)
+                             : nooki_ia_tf_minimo(a->valor);
+    const long long v = nooki_tf_crear(NULL, 0, 64, valor);
+    if (v == 0) {
+        return 0;
+    }
+    nooki_ag_nodo* nodo = nooki_ag_crear(v, operacion, a, NULL, 0.0, 0);
+    return nodo == NULL ? 0 : nooki_ag_manejador(nodo);
+}
+
+long long nooki_ia_ag_maximo(long long a) {
+    return nooki_ag_extremo_global(a, NOOKI_AG_MAXIMO_TOTAL);
+}
+
+long long nooki_ia_ag_minimo(long long a) {
+    return nooki_ag_extremo_global(a, NOOKI_AG_MINIMO_TOTAL);
 }
 
 static long long nooki_ag_reduccion_eje(long long h, long long eje, int operacion) {
@@ -6318,6 +6344,32 @@ static void nooki_ag_retro_producto(nooki_ag_nodo* nodo, long long gh) {
     nooki_ag_sumar(nb, hb);
 }
 
+static long long nooki_ag_retro_extremo_global(const nooki_tf* padre, long long g, int esmax) {
+    if (padre == NULL || padre->total <= 0) {
+        return 0;
+    }
+    nooki_tf* tg = nooki_tf_de(g);
+    if (tg == NULL || tg->total <= 0) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(padre->forma, padre->rango, padre->precision, 0.0);
+    nooki_tf* r = nooki_tf_de(h);
+    if (r == NULL) {
+        return 0;
+    }
+    long long mejor = 0;
+    double mejor_valor = nooki_tf_leer(padre, 0);
+    for (long long i = 1; i < padre->total; ++i) {
+        const double v = nooki_tf_leer(padre, i);
+        if (esmax ? v > mejor_valor : v < mejor_valor) {
+            mejor = i;
+            mejor_valor = v;
+        }
+    }
+    nooki_tf_escribir(r, mejor, nooki_tf_leer(tg, 0));
+    return h;
+}
+
 void nooki_ia_ag_atras(long long manejador) {
     nooki_ag_nodo* raiz = nooki_ag_de(manejador);
     if (raiz == NULL) {
@@ -6472,6 +6524,15 @@ void nooki_ia_ag_atras(long long manejador) {
                     }
                 }
                 break;
+            case NOOKI_AG_MAXIMO_TOTAL:
+            case NOOKI_AG_MINIMO_TOTAL:
+                if (a != NULL) {
+                    nooki_ag_sumar(
+                        a, nooki_ag_retro_extremo_global(
+                               nooki_tf_de(a->valor), g,
+                               nodo->operacion == NOOKI_AG_MAXIMO_TOTAL));
+                }
+                break;
             default:
                 break;
         }
@@ -6495,6 +6556,7 @@ typedef struct nooki_capa {
     int tipo;
     int entradas;
     int salidas;
+    int precision;
     long long peso;
     long long sesgo;
     double tasa;
@@ -6558,7 +6620,8 @@ static int nooki_cap_es_capa(int tipo) {
     return tipo >= NOOKI_CAP_DENSA && tipo < NOOKI_CAP_SECUENCIAL;
 }
 
-long long nooki_ia_cap_densa(long long entradas, long long salidas, long long semilla) {
+static long long nooki_cap_densa_con_precision(long long entradas, long long salidas,
+                                               long long semilla, long long precision) {
     if (entradas <= 0 || salidas <= 0 || entradas > 1000000 || salidas > 1000000) {
         return 0;
     }
@@ -6569,8 +6632,8 @@ long long nooki_ia_cap_densa(long long entradas, long long salidas, long long se
     const long long marca = nooki_ia_ag_marca();
     const long long forma_peso[2] = {entradas, salidas};
     const long long forma_sesgo[1] = {salidas};
-    long long hw = nooki_tf_crear(forma_peso, 2, 64, 0.0);
-    long long hb = nooki_tf_crear(forma_sesgo, 1, 64, 0.0);
+    long long hw = nooki_tf_crear(forma_peso, 2, (int)precision, 0.0);
+    long long hb = nooki_tf_crear(forma_sesgo, 1, (int)precision, 0.0);
     unsigned long long estado = 0;
     nooki_cap_semilla(&estado, semilla);
     if (hw != 0) {
@@ -6607,9 +6670,22 @@ long long nooki_ia_cap_densa(long long entradas, long long salidas, long long se
     }
     capa->entradas = (int)entradas;
     capa->salidas = (int)salidas;
+    capa->precision = (int)precision;
     capa->peso = peso;
     capa->sesgo = sesgo;
     return nooki_cap_manejador(capa);
+}
+
+long long nooki_ia_cap_densa(long long entradas, long long salidas, long long semilla) {
+    return nooki_cap_densa_con_precision(entradas, salidas, semilla, 64);
+}
+
+long long nooki_ia_cap_densa_precision(long long entradas, long long salidas, long long semilla,
+                                       long long precision) {
+    if (precision != 32 && precision != 64) {
+        return 0;
+    }
+    return nooki_cap_densa_con_precision(entradas, salidas, semilla, precision);
 }
 
 static long long nooki_cap_simple(int tipo) {
@@ -6699,7 +6775,16 @@ static long long nooki_cap_adelante_rec(nooki_capa* capa, long long x) {
     }
     switch (capa->tipo) {
         case NOOKI_CAP_DENSA: {
-            const long long producto = nooki_ia_ag_producto(x, capa->peso);
+            long long entrada = x;
+            nooki_ag_nodo* xn = nooki_ag_de(x);
+            nooki_tf* xv = xn == NULL ? NULL : nooki_tf_de(xn->valor);
+            if (xv != NULL && xv->precision != capa->precision) {
+                entrada = nooki_ia_ag_a_precision(x, capa->precision);
+                if (entrada == 0) {
+                    return 0;
+                }
+            }
+            const long long producto = nooki_ia_ag_producto(entrada, capa->peso);
             if (producto == 0) {
                 return 0;
             }

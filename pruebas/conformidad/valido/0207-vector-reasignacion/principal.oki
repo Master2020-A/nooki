@@ -1,0 +1,72 @@
+// Reasignar una coleccion desde una llamada libera el bufer anterior; la
+// autoasignacion no lo suelta. Se cubren Vector<flotante>, Vector<estructura>
+// y Mapa<texto, entero>.
+usar textos
+
+publico estructura nodo {
+    publico clave: texto
+    publico valor: flotante
+}
+
+funcion por_llamada(n: entero) -> Vector<flotante> {
+    variable v = Vector<flotante>.nuevo()
+    variable i = 0
+    mientras (i < n) {
+        v.agregar(i como flotante)
+        i = i + 1
+    }
+    retornar v
+}
+
+funcion lista_base(n: entero) -> Vector<nodo> {
+    variable v = Vector<nodo>.nuevo()
+    variable i = 0
+    mientras (i < n) {
+        variable n1 = nodo { clave: "k", valor: i como flotante }
+        v.agregar(n1)
+        i = i + 1
+    }
+    retornar v
+}
+
+funcion textos_base() -> Vector<texto> {
+    variable v = Vector<texto>.nuevo()
+    v.agregar("uno")
+    v.agregar("dos")
+    retornar v
+}
+
+funcion mapa_base() -> Mapa<texto, entero> {
+    variable m = Mapa<texto, entero>.nuevo()
+    m.insertar("a", 1)
+    m.insertar("b", 2)
+    retornar m
+}
+
+funcion principal() -> entero {
+    variable v = Vector<flotante>.nuevo()
+    v.agregar(100.0)
+    v = por_llamada(3)
+    v = por_llamada(5)
+    v = v
+    imprimir(v.largo())
+    variable w = Vector<flotante>.nuevo()
+    w = v
+    imprimir(w.obtener(4))
+    variable vs = lista_base(2)
+    vs = lista_base(3)
+    vs = vs
+    imprimir(vs.largo())
+    variable vt = Vector<texto>.nuevo()
+    vt.agregar("x")
+    vt = textos_base()
+    imprimir(vt.largo())
+    variable m = Mapa<texto, entero>.nuevo()
+    m = mapa_base()
+    m = m
+    imprimir(m.largo())
+    variable m2 = m
+    m2 = m2
+    imprimir(m2.largo())
+    retornar 0
+}

@@ -1310,6 +1310,8 @@ externo funcion nooki_ia_ag_escalar(a: entero, factor: flotante) -> entero
 externo funcion nooki_ia_ag_sumar_escalar(a: entero, factor: flotante) -> entero
 externo funcion nooki_ia_ag_suma_total(a: entero) -> entero
 externo funcion nooki_ia_ag_media(a: entero) -> entero
+externo funcion nooki_ia_ag_maximo(a: entero) -> entero
+externo funcion nooki_ia_ag_minimo(a: entero) -> entero
 externo funcion nooki_ia_ag_suma_eje(a: entero, eje: entero) -> entero
 externo funcion nooki_ia_ag_media_eje(a: entero, eje: entero) -> entero
 externo funcion nooki_ia_ag_maximo_eje(a: entero, eje: entero) -> entero
@@ -1418,6 +1420,14 @@ publico funcion media(a: entero) -> entero {
     retornar nooki_ia_ag_media(a)
 }
 
+publico funcion maximo(a: entero) -> entero {
+    retornar nooki_ia_ag_maximo(a)
+}
+
+publico funcion minimo(a: entero) -> entero {
+    retornar nooki_ia_ag_minimo(a)
+}
+
 publico funcion suma_eje(a: entero, eje: entero) -> entero {
     retornar nooki_ia_ag_suma_eje(a, eje)
 }
@@ -1458,6 +1468,7 @@ publico funcion atras(nodo: entero) -> vacio {
 // estructuras de las capas, no los nodos de autogradf.
 
 externo funcion nooki_ia_cap_densa(entradas: entero, salidas: entero, semilla: entero) -> entero
+externo funcion nooki_ia_cap_densa_precision(entradas: entero, salidas: entero, semilla: entero, precision: entero) -> entero
 externo funcion nooki_ia_cap_relu() -> entero
 externo funcion nooki_ia_cap_sigmoide() -> entero
 externo funcion nooki_ia_cap_tanh() -> entero
@@ -1476,6 +1487,11 @@ externo funcion nooki_ia_cap_liberar(objeto: entero) -> vacio
 // Xavier uniforme a partir de la semilla, en precision 64.
 publico funcion densa(entradas: entero, salidas: entero, semilla: entero) -> entero {
     retornar nooki_ia_cap_densa(entradas, salidas, semilla)
+}
+
+// Variante de densa que elige precision 32 o 64.
+publico funcion densa_precision(entradas: entero, salidas: entero, semilla: entero, precision: entero) -> entero {
+    retornar nooki_ia_cap_densa_precision(entradas, salidas, semilla, precision)
 }
 
 publico funcion relu() -> entero {

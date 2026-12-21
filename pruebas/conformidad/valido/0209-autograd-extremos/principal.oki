@@ -1,0 +1,57 @@
+// maximo y minimo globales de tensorf ya son diferenciables: el gradiente va
+// a la primera posicion que alcanza el extremo.
+usar tensorf
+usar autogradf
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion gradiente_de(nodo: entero) -> Vector<flotante> {
+    variable g = autogradf.gradiente(nodo)
+    variable v = tensorf.a_vector(g)
+    tensorf.liberar(g)
+    retornar v
+}
+
+funcion principal() -> entero {
+    variable f23 = Vector<entero>.nuevo()
+    f23.agregar(2)
+    f23.agregar(3)
+    variable d = Vector<flotante>.nuevo()
+    d.agregar(1.0)
+    d.agregar(5.0)
+    d.agregar(2.0)
+    d.agregar(4.0)
+    d.agregar(6.0)
+    d.agregar(3.0)
+    variable x = hoja(&d, &f23)
+    variable mx = autogradf.maximo(x)
+    autogradf.atras(mx)
+    variable gm: Vector<flotante> = gradiente_de(x)
+    imprimir("max " + textos.de_flotante(autogradf.valor_escalar(mx)) + " " + textos.de_flotante(gm.obtener(4)) + " " + textos.de_flotante(gm.obtener(0)))
+    autogradf.liberar(mx)
+    variable x2 = hoja(&d, &f23)
+    variable mn = autogradf.minimo(x2)
+    autogradf.atras(mn)
+    variable gn: Vector<flotante> = gradiente_de(x2)
+    imprimir("min " + textos.de_flotante(autogradf.valor_escalar(mn)) + " " + textos.de_flotante(gn.obtener(0)) + " " + textos.de_flotante(gn.obtener(4)))
+    autogradf.liberar(mn)
+    variable f3 = Vector<entero>.nuevo()
+    f3.agregar(3)
+    variable demp = Vector<flotante>.nuevo()
+    demp.agregar(5.0)
+    demp.agregar(5.0)
+    demp.agregar(1.0)
+    variable xe = hoja(&demp, &f3)
+    variable me = autogradf.maximo(xe)
+    autogradf.atras(me)
+    variable ge: Vector<flotante> = gradiente_de(xe)
+    imprimir("empate " + textos.de_flotante(autogradf.valor_escalar(me)) + " " + textos.de_flotante(ge.obtener(0)) + " " + textos.de_flotante(ge.obtener(1)))
+    autogradf.liberar(me)
+    retornar 0
+}

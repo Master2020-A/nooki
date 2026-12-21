@@ -1,0 +1,43 @@
+// Un vector temporal prestado con `&` se materializa y se libera al final de
+// la sentencia: llamada a funcion, Vector<T>.nuevo() y tensorf.forma().
+usar tensorf
+usar textos
+
+funcion por_llamada(n: entero) -> Vector<flotante> {
+    variable v = Vector<flotante>.nuevo()
+    variable i = 0
+    mientras (i < n) {
+        v.agregar(i como flotante)
+        i = i + 1
+    }
+    retornar v
+}
+
+funcion largo_entero(v: &Vector<entero>) -> entero {
+    retornar v.largo()
+}
+
+funcion largo_flotante(v: &Vector<flotante>) -> entero {
+    retornar v.largo()
+}
+
+funcion principal() -> entero {
+    imprimir(largo_entero(&Vector<entero>.nuevo()))
+    imprimir(largo_flotante(&por_llamada(3)))
+    variable f = Vector<entero>.nuevo()
+    f.agregar(2)
+    f.agregar(3)
+    variable d = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        d.agregar(i como flotante)
+        i = i + 1
+    }
+    variable x = tensorf.desde(&d, &f, 64)
+    variable y = tensorf.reformar(x, &tensorf.forma(x))
+    variable vals = tensorf.a_vector(y)
+    imprimir(vals.largo())
+    tensorf.liberar(y)
+    tensorf.liberar(x)
+    retornar 0
+}

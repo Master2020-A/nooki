@@ -3,7 +3,26 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.40.0] — 2026-12-20
+
+### Sprint 285 — Propiedad, extremos y precisión (2026-12-20)
+
+- Propiedad de colecciones: asignar un `Vector` o un `Mapa` desde una llamada libera el búfer
+  anterior; la autoasignación no se mueve ni se libera; los mapas vacían `cubetas` y los vectores de
+  estructuras tienen su `_asignar`. Un vector o mapa temporal prestado con `&` (llamada a función,
+  `Vector<T>.nuevo()`, `tensorf.forma()`) se materializa y se libera al final de la sentencia.
+- `autogradf.maximo` y `autogradf.minimo` globales: nodo escalar de rango 0 y precisión 64, gradiente
+  a la primera posición que alcanza el extremo.
+- `capas.densa_precision` elige precisión 32 o 64 para pesos, sesgo y salida; al aplicar la densa se
+  convierte la entrada a la precisión de sus pesos. `capas.densa` sigue en 64 bits.
+- Casos `0207-vector-reasignacion`, `0208-temporal-vector-prestado`, `0209-autograd-extremos` y
+  `0210-capas-precision`; 280 casos de conformidad, 209 medidos en memoria, 132 ejemplos del manual y
+  29 módulos.
+- Documentación: spec §57, manual §23, guía, LEEME (280 casos), referencia regenerada (459 firmas) y
+  CHANGELOG.
+
 ## [1.39.0] — 2026-12-20
+
 
 ### Sprint 284 — Capas genéricas (2026-12-20)
 

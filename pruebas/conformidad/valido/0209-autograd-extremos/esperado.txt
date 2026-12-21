@@ -1,0 +1,3 @@
+max 6 1 0
+min 1 1 0
+empate 5 1 0

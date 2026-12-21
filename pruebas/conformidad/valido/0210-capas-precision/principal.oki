@@ -1,0 +1,73 @@
+// Capa densa con precision 32: pesos, sesgo y salida en float32; se compara
+// con la densa de 64 bits y se entrena un paso con descenso.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion principal() -> entero {
+    variable d32 = capas.densa_precision(2, 3, 7, 32)
+    variable p32 = capas.parametros(d32)
+    variable tw = autogradf.valor(p32.obtener(0))
+    variable tb = autogradf.valor(p32.obtener(1))
+    imprimir("pesos " + textos.de_entero(tensorf.precision(tw)) + " " + textos.de_entero(tensorf.precision(tb)))
+    tensorf.liberar(tw)
+    tensorf.liberar(tb)
+    variable f22 = Vector<entero>.nuevo()
+    f22.agregar(2)
+    f22.agregar(2)
+    variable d = Vector<flotante>.nuevo()
+    d.agregar(1.0)
+    d.agregar(2.0)
+    d.agregar(3.0)
+    d.agregar(4.0)
+    variable t = tensorf.desde(&d, &f22, 64)
+    variable x = autogradf.hoja(t)
+    tensorf.liberar(t)
+    variable out32 = capas.adelante(d32, x)
+    variable vo = autogradf.valor(out32)
+    imprimir("salida " + textos.de_entero(tensorf.precision(vo)))
+    tensorf.liberar(vo)
+    variable d64 = capas.densa(2, 3, 7)
+    variable out64 = capas.adelante(d64, x)
+    variable v32 = valores_de(out32)
+    variable v64 = valores_de(out64)
+    variable i = 0
+    variable cerca = verdadero
+    mientras (i < v32.largo()) {
+        variable dif = v32.obtener(i) - v64.obtener(i)
+        si (dif < 0.0) {
+            dif = 0.0 - dif
+        }
+        si (dif > 0.001) {
+            cerca = falso
+        }
+        i = i + 1
+    }
+    variable txt = "no"
+    si (cerca) {
+        txt = "si"
+    }
+    imprimir("cercano: " + txt)
+    variable loss = autogradf.suma_total(out32)
+    autogradf.atras(loss)
+    variable actualizados = capas.descenso(d32, 0.1)
+    imprimir("descenso " + textos.de_entero(actualizados))
+    variable invalida = capas.densa_precision(2, 3, 7, 16)
+    variable txtinv = "no"
+    si (invalida == 0) {
+        txtinv = "si"
+    }
+    imprimir("invalida: " + txtinv)
+    capas.liberar(d32)
+    capas.liberar(d64)
+    autogradf.liberar(0)
+    retornar 0
+}

@@ -1643,12 +1643,12 @@ los detalles.
 `multiplicacion`, `division`, `producto`, `relu`, `sigmoide`, `tanh`, `softmax`, las reducciones,
 `reformar`, `transpuesta` y `a_precision` añaden operaciones; `atras(nodo)` calcula los gradientes,
 `gradiente` los devuelve y `valor` da el valor del nodo. `fijar` actualiza una hoja y
-`marca`/`soltar_hasta` liberan los grafos temporales. El autograd escalar (`autograd`) sigue igual.
+`marca`/`soltar_hasta` liberan los grafos temporales. `maximo` y `minimo` globales también son diferenciables. El autograd escalar (`autograd`) sigue igual.
 El manual (§23) y la especificación (§55) tienen los detalles.
 
 ### Capas y modelos secuenciales
 
-`capas` (v1.39) añade capas densas, activaciones, dropout y modelos `secuencial` sobre `autogradf`.
+`capas` (v1.39) añade capas densas, activaciones, dropout y modelos `secuencial` sobre `autogradf`; `densa_precision` permite pesos y salida en 32 o 64 bits.
 `capas.parametros` devuelve las hojas de los parámetros, `capas.descenso` aplica un paso de SGD
 después de `autogradf.atras` y `capas.modo` controla el dropout. Las capas se crean antes de las
 marcas y el modelo es dueño de las capas que agrega. El manual (§23) y la especificación (§56) tienen

@@ -3204,12 +3204,13 @@ gradiente inicial es 1.0; si vale un tensor, se siembra un 1.0 en cada elemento.
 `producto` cubre vectores y lotes con broadcasting, y las contribuciones se reducen a la forma del
 padre. `valor` y `gradiente` son copias: se liberan con `tensorf.liberar`; los nodos y sus tensores se
 liberan con `liberar` (todos) o con `marca` y `soltar_hasta` (solo lo creado después de la marca). El
-autograd escalar de `autograd` sigue igual.
+autograd escalar de `autograd` sigue igual. Los extremos globales `maximo(nodo)` y `minimo(nodo)` también son diferenciables: su gradiente va a la primera posición que alcanza el extremo.
 
 ### Capas y modelos secuenciales
 
 `capas` construye bloques sobre `autogradf`. `densa(entradas, salidas, semilla)` crea una capa con
-pesos Xavier y sesgo; `relu()`, `sigmoide()`, `tanh()` y `softmax()` crean capas de activación;
+pesos Xavier y sesgo en precisión 64; `densa_precision(..., precision)` permite elegir 32 o 64 y
+convierte la entrada a la precisión de sus pesos; `relu()`, `sigmoide()`, `tanh()` y `softmax()` crean capas de activación;
 `dropout(tasa, semilla)` crea una capa de dropout con su propia máscara. Un modelo `secuencial()`
 aplica sus capas en orden. Los parámetros son hojas de `autogradf`: `capas.parametros` las devuelve,
 `capas.descenso` da un paso de SGD tras `autogradf.atras` y `capas.modo` activa o desactiva el dropout.
@@ -3256,7 +3257,8 @@ esos están `autogradf.liberar` o `autogradf.marca`/`soltar_hasta`. Las capas y 
 crean antes de tomar la marca de cada paso: la marca solo debe liberar el grafo temporal. Tras
 `capas.descenso` hay que construir un grafo nuevo, porque las hojas actualizadas ya no coinciden con
 los valores guardados en las operaciones anteriores. `dropout` genera una máscara nueva en cada
-`adelante` de entrenamiento; `modo(..., falso)` lo desactiva para evaluar.
+`adelante` de entrenamiento; `modo(..., falso)` lo desactiva para evaluar. Las activaciones y el
+dropout conservan la precisión de su entrada.
 
 ### Una red que aprende
 

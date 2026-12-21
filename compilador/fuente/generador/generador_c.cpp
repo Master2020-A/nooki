@@ -2717,6 +2717,40 @@ const char* PRELUDIO =
     "        resultado *= base;\n"
     "    }\n"
     "    return resultado;\n"
+    "}\n"
+    "\n"
+    "static void nooki_vector_entero_asignar(nooki_vector_entero* d, nooki_vector_entero v) {\n"
+    "    nooki_vector_entero_soltar(d);\n"
+    "    *d = v;\n"
+    "}\n"
+    "\n"
+    "static void nooki_vector_flotante_asignar(nooki_vector_flotante* d, nooki_vector_flotante v) "
+    "{\n"
+    "    nooki_vector_flotante_soltar(d);\n"
+    "    *d = v;\n"
+    "}\n"
+    "\n"
+    "static void nooki_vector_texto_asignar(nooki_vector_texto* d, nooki_vector_texto v) {\n"
+    "    nooki_vector_texto_soltar(d);\n"
+    "    *d = v;\n"
+    "}\n"
+    "\n"
+    "static void nooki_mapa_texto_texto_asignar(nooki_mapa_texto_texto* d, nooki_mapa_texto_texto "
+    "v) {\n"
+    "    nooki_mapa_texto_texto_soltar(d);\n"
+    "    *d = v;\n"
+    "}\n"
+    "\n"
+    "static void nooki_mapa_texto_flotante_asignar(nooki_mapa_texto_flotante* d, "
+    "nooki_mapa_texto_flotante v) {\n"
+    "    nooki_mapa_texto_flotante_soltar(d);\n"
+    "    *d = v;\n"
+    "}\n"
+    "\n"
+    "static void nooki_mapa_texto_entero_asignar(nooki_mapa_texto_entero* d, "
+    "nooki_mapa_texto_entero v) {\n"
+    "    nooki_mapa_texto_entero_soltar(d);\n"
+    "    *d = v;\n"
     "}\n";
 
 namespace {
@@ -4171,6 +4205,10 @@ private:
                     << "    v->datos = NULL;\n"
                     << "    v->largo = 0;\n"
                     << "    v->capacidad = 0;\n"
+                    << "}\n\n";
+            salida_ << "static void " << vec << "_asignar(" << vec << "* d, " << vec << " v) {\n"
+                    << "    " << vec << "_soltar(d);\n"
+                    << "    *d = v;\n"
                     << "}\n\n";
             // `algo().largo()` con un vector de estructuras: se mide y se suelta.
             salida_ << "static long long " << vec << "_largo_temporal(" << vec << " v) {\n"
@@ -6497,7 +6535,11 @@ private:
                 if (referencia_de_clase) {
                     salida_ << indentacion() << origen << " = NULL;\n";
                 } else {
-                    salida_ << indentacion() << origen << ".datos = NULL;\n";
+                    if (tipo.rfind("nooki_mapa_", 0) == 0) {
+                        salida_ << indentacion() << origen << ".cubetas = NULL;\n";
+                    } else {
+                        salida_ << indentacion() << origen << ".datos = NULL;\n";
+                    }
                     if (tipo == "nooki_texto") {
                         salida_ << indentacion() << origen << ".propio = 0;\n";
                     }
@@ -7340,8 +7382,10 @@ private:
                         continue;
                     }
                     const std::string tipo = tipo_de(*argumento);
-                    if (tipo != "nooki_texto" ||
-                        temporales_de_sentencia_.count(argumento.get()) != 0) {
+                    const bool con_dueno = tipo == "nooki_texto" ||
+                                           tipo.rfind("nooki_vector_", 0) == 0 ||
+                                           tipo.rfind("nooki_mapa_", 0) == 0;
+                    if (!con_dueno || temporales_de_sentencia_.count(argumento.get()) != 0) {
                         continue;
                     }
                     const std::string nombre = "__nooki_t" + std::to_string(siguiente_temporal_++);
@@ -7357,7 +7401,8 @@ private:
         const bool llamada = nodo.tipo == sintactico::TipoExpresion::Llamada;
         if (es_argumento && llamada) {
             const std::string tipo = tipo_de(nodo);
-            const bool con_dueno = tipo == "nooki_texto";
+            const bool con_dueno = tipo == "nooki_texto" || tipo.rfind("nooki_vector_", 0) == 0 ||
+                                   tipo.rfind("nooki_mapa_", 0) == 0;
             if (con_dueno && temporales_de_sentencia_.count(&nodo) == 0) {
                 const std::string nombre = "__nooki_t" + std::to_string(siguiente_temporal_++);
                 temporales_de_sentencia_[&nodo] = nombre;
@@ -8146,7 +8191,11 @@ private:
     }
 
     /// Vacía una colección para que su limpieza no libere lo que ya se movió.
-    static std::string vaciar_coleccion(const std::string& nombre) {
+    static std::string vaciar_coleccion(const std::string& nombre, const std::string& tipo) {
+        if (tipo.rfind("nooki_mapa_", 0) == 0) {
+            return "(" + nombre + ".cubetas = NULL, " + nombre + ".largo = 0, " + nombre +
+                   ".capacidad = 0)";
+        }
         return "(" + nombre + ".datos = NULL, " + nombre + ".largo = 0, " + nombre +
                ".capacidad = 0)";
     }
@@ -8255,12 +8304,24 @@ private:
             const std::string tipo = tipo_de(*nodo.izquierda);
             const bool coleccion =
                 tipo.rfind("nooki_vector_", 0) == 0 || tipo.rfind("nooki_mapa_", 0) == 0;
-            if (coleccion && (nodo.derecha->tipo == sintactico::TipoExpresion::Identificador ||
-                              nodo.derecha->tipo == sintactico::TipoExpresion::Miembro)) {
+            if (coleccion) {
+                const bool origen_lvalue =
+                    nodo.derecha->tipo == sintactico::TipoExpresion::Identificador ||
+                    nodo.derecha->tipo == sintactico::TipoExpresion::Miembro;
+                if (!origen_lvalue) {
+                    // Una llamada devuelve un valor con su propio búfer: se evalúa
+                    // antes de soltar el destino y el ayudante se queda con él.
+                    return tipo + "_asignar(&(" + destino + "), " + origen + ")";
+                }
+                if (nodo.derecha->tipo == sintactico::TipoExpresion::Identificador &&
+                    nodo.izquierda->tipo == sintactico::TipoExpresion::Identificador &&
+                    nodo.izquierda->lexema == nodo.derecha->lexema) {
+                    return destino;
+                }
                 // Se libera lo que tuviera el destino, se mueve el origen y se
                 // vacía el origen para que su limpieza no libere lo movido.
                 return "(" + tipo + "_soltar(&(" + destino + ")), " + destino + " = " + origen +
-                       ", " + vaciar_coleccion(origen) + ")";
+                       ", " + vaciar_coleccion(origen, tipo) + ")";
             }
         }
         // Reasignar una variable de clase suelta el objeto que tenía (si no, se
@@ -9181,6 +9242,10 @@ private:
                 salida_ << indentacion() << nombre << ".propio = 0;\n";
             } else if (tipo.rfind("nooki_vector_", 0) == 0) {
                 salida_ << indentacion() << nombre << ".datos = NULL;\n";
+                salida_ << indentacion() << nombre << ".largo = 0;\n";
+                salida_ << indentacion() << nombre << ".capacidad = 0;\n";
+            } else if (tipo.rfind("nooki_mapa_", 0) == 0) {
+                salida_ << indentacion() << nombre << ".cubetas = NULL;\n";
                 salida_ << indentacion() << nombre << ".largo = 0;\n";
                 salida_ << indentacion() << nombre << ".capacidad = 0;\n";
             } else if (es_enum_con_texto_c(tipo)) {
