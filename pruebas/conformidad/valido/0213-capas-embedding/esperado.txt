@@ -1,0 +1,4 @@
+embedding 1 2 2 3
+valores: si
+grad 1 1 1 0 1
+descenso 1

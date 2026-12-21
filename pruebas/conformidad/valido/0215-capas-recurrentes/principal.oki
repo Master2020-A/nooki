@@ -1,0 +1,179 @@
+// RNN, LSTM y GRU: valores exactos con pesos fijados, recurrencia, formas,
+// parametros y descenso; residual como suma de la entrada y la capa.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion fijar_param(nodo: entero, datos: &Vector<flotante>, forma: &Vector<entero>) -> vacio {
+    variable t = tensorf.desde(datos, forma, 64)
+    autogradf.fijar(nodo, t)
+    tensorf.liberar(t)
+}
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion forma_de(nodo: entero) -> Vector<entero> {
+    variable t = autogradf.valor(nodo)
+    variable f = tensorf.forma(t)
+    tensorf.liberar(t)
+    retornar f
+}
+
+funcion principal() -> entero {
+    variable f21 = Vector<entero>.nuevo()
+    f21.agregar(2)
+    f21.agregar(1)
+    variable f24 = Vector<entero>.nuevo()
+    f24.agregar(2)
+    f24.agregar(4)
+    variable f4 = Vector<entero>.nuevo()
+    f4.agregar(4)
+    variable f1 = Vector<entero>.nuevo()
+    f1.agregar(1)
+    variable f111 = Vector<entero>.nuevo()
+    f111.agregar(1)
+    f111.agregar(1)
+    f111.agregar(1)
+    variable f121 = Vector<entero>.nuevo()
+    f121.agregar(1)
+    f121.agregar(2)
+    f121.agregar(1)
+    variable f231 = Vector<entero>.nuevo()
+    f231.agregar(2)
+    f231.agregar(3)
+    f231.agregar(1)
+    variable f22 = Vector<entero>.nuevo()
+    f22.agregar(2)
+    f22.agregar(2)
+    variable d2 = Vector<flotante>.nuevo()
+    d2.agregar(0.5)
+    d2.agregar(0.5)
+    variable d1 = Vector<flotante>.nuevo()
+    d1.agregar(0.1)
+    variable d0 = Vector<flotante>.nuevo()
+    d0.agregar(0.0)
+    variable dol = Vector<flotante>.nuevo()
+    variable j = 0
+    mientras (j < 4) {
+        dol.agregar(0.0)
+        j = j + 1
+    }
+    variable d2x = Vector<flotante>.nuevo()
+    d2x.agregar(0.0)
+    d2x.agregar(0.0)
+    variable dstm = Vector<flotante>.nuevo()
+    j = 0
+    mientras (j < 8) {
+        dstm.agregar(0.0)
+        j = j + 1
+    }
+    dstm.modificar(6, 1.0)
+    variable dwh = Vector<flotante>.nuevo()
+    dwh.agregar(0.0)
+    dwh.agregar(1.0)
+    variable dx1 = Vector<flotante>.nuevo()
+    dx1.agregar(2.0)
+    variable dx2 = Vector<flotante>.nuevo()
+    dx2.agregar(2.0)
+    dx2.agregar(3.0)
+    variable dx6 = Vector<flotante>.nuevo()
+    j = 1
+    mientras (j <= 6) {
+        dx6.agregar(j como flotante)
+        j = j + 1
+    }
+    variable d4 = Vector<flotante>.nuevo()
+    d4.agregar(1.0)
+    d4.agregar(2.0)
+    d4.agregar(3.0)
+    d4.agregar(4.0)
+
+    // RNN
+    variable rnn = capas.rnn(1, 1, 3)
+    variable pr = capas.parametros(rnn)
+    fijar_param(pr.obtener(0), &d2, &f21)
+    fijar_param(pr.obtener(1), &d1, &f1)
+    variable x1 = hoja(&dx1, &f111)
+    variable o1 = capas.adelante(rnn, x1)
+    variable v1 = valores_de(o1)
+    imprimir("rnn1 " + textos.de_flotante(v1.obtener(0)))
+    variable x2 = hoja(&dx2, &f121)
+    variable o2 = capas.adelante(rnn, x2)
+    variable v2 = valores_de(o2)
+    imprimir("rnn2 " + textos.de_flotante(v2.obtener(0)) + " " + textos.de_flotante(v2.obtener(1)))
+    variable x3 = hoja(&dx6, &f231)
+    variable o3 = capas.adelante(rnn, x3)
+    variable f3 = forma_de(o3)
+    variable l3 = autogradf.suma_total(o3)
+    autogradf.atras(l3)
+    variable up3 = capas.descenso(rnn, 0.1)
+    imprimir("rnn " + textos.de_entero(pr.largo()) + " " + textos.de_entero(f3.obtener(0)) + " " + textos.de_entero(f3.obtener(1)) + " " + textos.de_entero(f3.obtener(2)) + " " + textos.de_entero(up3))
+
+    // LSTM
+    variable lstm = capas.lstm(1, 1, 4)
+    variable pl = capas.parametros(lstm)
+    fijar_param(pl.obtener(0), &dstm, &f24)
+    fijar_param(pl.obtener(1), &dol, &f4)
+    variable xl1 = hoja(&dx1, &f111)
+    variable ol1 = capas.adelante(lstm, xl1)
+    variable vl1 = valores_de(ol1)
+    imprimir("lstm1 " + textos.de_flotante(vl1.obtener(0)))
+    variable xl3 = hoja(&dx6, &f231)
+    variable ol3 = capas.adelante(lstm, xl3)
+    variable fl3 = forma_de(ol3)
+    variable ll3 = autogradf.suma_total(ol3)
+    autogradf.atras(ll3)
+    variable upl3 = capas.descenso(lstm, 0.1)
+    imprimir("lstm " + textos.de_entero(pl.largo()) + " " + textos.de_entero(fl3.obtener(0)) + " " + textos.de_entero(fl3.obtener(1)) + " " + textos.de_entero(fl3.obtener(2)) + " " + textos.de_entero(upl3))
+
+    // GRU
+    variable gru = capas.gru(1, 1, 5)
+    variable pg = capas.parametros(gru)
+    fijar_param(pg.obtener(0), &d2, &f21)
+    fijar_param(pg.obtener(1), &d1, &f1)
+    fijar_param(pg.obtener(2), &d2, &f21)
+    fijar_param(pg.obtener(3), &d1, &f1)
+    fijar_param(pg.obtener(4), &dwh, &f21)
+    fijar_param(pg.obtener(5), &d1, &f1)
+    variable xg1 = hoja(&dx1, &f111)
+    variable og1 = capas.adelante(gru, xg1)
+    variable vg1 = valores_de(og1)
+    imprimir("gru1 " + textos.de_flotante(vg1.obtener(0)))
+    variable xg3 = hoja(&dx6, &f231)
+    variable og3 = capas.adelante(gru, xg3)
+    variable fg3 = forma_de(og3)
+    variable lg3 = autogradf.suma_total(og3)
+    autogradf.atras(lg3)
+    variable upg3 = capas.descenso(gru, 0.1)
+    imprimir("gru " + textos.de_entero(pg.largo()) + " " + textos.de_entero(fg3.obtener(0)) + " " + textos.de_entero(fg3.obtener(1)) + " " + textos.de_entero(fg3.obtener(2)) + " " + textos.de_entero(upg3))
+
+    // residual
+    variable d = capas.densa(2, 2, 99)
+    variable xr = hoja(&d4, &f22)
+    variable yr = capas.residual(d, xr)
+    variable fry = forma_de(yr)
+    variable lr = autogradf.suma_total(yr)
+    autogradf.atras(lr)
+    variable upr = capas.descenso(d, 0.1)
+    imprimir("residual " + textos.de_entero(fry.obtener(0)) + " " + textos.de_entero(fry.obtener(1)) + " " + textos.de_entero(upr))
+
+    capas.liberar(rnn)
+    capas.liberar(lstm)
+    capas.liberar(gru)
+    capas.liberar(d)
+    autogradf.liberar(0)
+    retornar 0
+}

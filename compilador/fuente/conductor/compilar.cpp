@@ -1059,6 +1059,7 @@ externo funcion nooki_ia_tf_poner(t: entero, indices: &Vector<entero>, valor: fl
 externo funcion nooki_ia_tf_a_escalar(t: entero) -> flotante
 externo funcion nooki_ia_tf_reformar(t: entero, forma: &Vector<entero>) -> entero
 externo funcion nooki_ia_tf_transpuesta(t: entero) -> entero
+externo funcion nooki_ia_tf_transpuesta_ultimos(t: entero) -> entero
 externo funcion nooki_ia_tf_rebanar(t: entero, eje: entero, inicio: entero, fin: entero) -> entero
 externo funcion nooki_ia_tf_tomar(t: entero, eje: entero, indice: entero) -> entero
 externo funcion nooki_ia_tf_concatenar(a: entero, b: entero, eje: entero) -> entero
@@ -1185,6 +1186,11 @@ publico funcion reformar(t: entero, forma: &Vector<entero>) -> entero {
 // Invierte el orden de las dimensiones (en 2D, la transpuesta).
 publico funcion transpuesta(t: entero) -> entero {
     retornar nooki_ia_tf_transpuesta(t)
+}
+
+// Intercambia los dos ultimos ejes (para atencion por lotes y cabezas).
+publico funcion transpuesta_ultimos(t: entero) -> entero {
+    retornar nooki_ia_tf_transpuesta_ultimos(t)
 }
 
 // Rebana el eje [inicio, fin) sin eliminar el eje; devuelve un tensor nuevo.
@@ -1337,6 +1343,7 @@ externo funcion nooki_ia_ag_sigmoide(a: entero) -> entero
 externo funcion nooki_ia_ag_tanh(a: entero) -> entero
 externo funcion nooki_ia_ag_softmax(a: entero) -> entero
 externo funcion nooki_ia_ag_transpuesta(a: entero) -> entero
+externo funcion nooki_ia_ag_transpuesta_ultimos(a: entero) -> entero
 externo funcion nooki_ia_ag_rebanar(a: entero, eje: entero, inicio: entero, fin: entero) -> entero
 externo funcion nooki_ia_ag_tomar(a: entero, eje: entero, indice: entero) -> entero
 externo funcion nooki_ia_ag_concatenar(a: entero, b: entero, eje: entero) -> entero
@@ -1440,6 +1447,10 @@ publico funcion transpuesta(a: entero) -> entero {
     retornar nooki_ia_ag_transpuesta(a)
 }
 
+publico funcion transpuesta_ultimos(a: entero) -> entero {
+    retornar nooki_ia_ag_transpuesta_ultimos(a)
+}
+
 publico funcion rebanar(a: entero, eje: entero, inicio: entero, fin: entero) -> entero {
     retornar nooki_ia_ag_rebanar(a, eje, inicio, fin)
 }
@@ -1532,6 +1543,14 @@ externo funcion nooki_ia_cap_tanh() -> entero
 externo funcion nooki_ia_cap_softmax() -> entero
 externo funcion nooki_ia_cap_dropout(tasa: flotante, semilla: entero) -> entero
 externo funcion nooki_ia_cap_secuencial() -> entero
+externo funcion nooki_ia_cap_embedding(vocabulario: entero, dimension: entero, semilla: entero) -> entero
+externo funcion nooki_ia_cap_convolucion2d(entradas: entero, salidas: entero, kh: entero, kw: entero, salto: entero, relleno: entero, semilla: entero) -> entero
+externo funcion nooki_ia_cap_rnn(entradas: entero, ocultas: entero, semilla: entero) -> entero
+externo funcion nooki_ia_cap_lstm(entradas: entero, ocultas: entero, semilla: entero) -> entero
+externo funcion nooki_ia_cap_gru(entradas: entero, ocultas: entero, semilla: entero) -> entero
+externo funcion nooki_ia_cap_atencion(dimension: entero, cabezas: entero, semilla: entero) -> entero
+externo funcion nooki_ia_cap_transformer(dimension: entero, cabezas: entero, ocultas: entero, semilla: entero) -> entero
+externo funcion nooki_ia_cap_residual(objeto: entero, x: entero) -> entero
 externo funcion nooki_ia_cap_agregar(modelo: entero, capa: entero) -> entero
 externo funcion nooki_ia_cap_adelante(objeto: entero, x: entero) -> entero
 externo funcion nooki_ia_cap_parametros_total(objeto: entero) -> entero
@@ -1565,6 +1584,49 @@ publico funcion tanh() -> entero {
 
 publico funcion softmax() -> entero {
     retornar nooki_ia_cap_softmax()
+}
+
+// Embedding: tabla (vocabulario x dimension) inicializada con Xavier uniforme.
+// La entrada es un tensor de indices enteros; la salida añade la dimension.
+publico funcion embedding(vocabulario: entero, dimension: entero, semilla: entero) -> entero {
+    retornar nooki_ia_cap_embedding(vocabulario, dimension, semilla)
+}
+
+// Convolucion 2D sobre NHWC (N, H, W, C) con kernel cuadrado, paso y relleno
+// iguales en ambos ejes. Pesos (kh, kw, entradas, salidas) y sesgo (salidas).
+publico funcion convolucion2d(entradas: entero, salidas: entero, kh: entero, kw: entero, salto: entero, relleno: entero, semilla: entero) -> entero {
+    retornar nooki_ia_cap_convolucion2d(entradas, salidas, kh, kw, salto, relleno, semilla)
+}
+
+// Recurrentes secuenciales: entrada (lote, tiempo, entradas) y salida
+// (lote, tiempo, ocultas). La memoria inicial de h (y de c en LSTM) es cero.
+publico funcion rnn(entradas: entero, ocultas: entero, semilla: entero) -> entero {
+    retornar nooki_ia_cap_rnn(entradas, ocultas, semilla)
+}
+
+publico funcion lstm(entradas: entero, ocultas: entero, semilla: entero) -> entero {
+    retornar nooki_ia_cap_lstm(entradas, ocultas, semilla)
+}
+
+publico funcion gru(entradas: entero, ocultas: entero, semilla: entero) -> entero {
+    retornar nooki_ia_cap_gru(entradas, ocultas, semilla)
+}
+
+// Autoatencion multi-cabeza sin mascara ni normalizacion: entrada
+// (lote, tiempo, dimension) y salida de la misma forma.
+publico funcion atencion(dimension: entero, cabezas: entero, semilla: entero) -> entero {
+    retornar nooki_ia_cap_atencion(dimension, cabezas, semilla)
+}
+
+// Bloque transformer basico: autoatencion + residual + feed-forward con relu
+// + residual. No lleva normalizacion de capa.
+publico funcion transformer(dimension: entero, cabezas: entero, ocultas: entero, semilla: entero) -> entero {
+    retornar nooki_ia_cap_transformer(dimension, cabezas, ocultas, semilla)
+}
+
+// Suma la entrada a la salida de la capa o modelo: conexión residual.
+publico funcion residual(objeto: entero, x: entero) -> entero {
+    retornar nooki_ia_cap_residual(objeto, x)
 }
 
 // Dropout: apaga cada elemento con probabilidad `tasa` y escala el resto por

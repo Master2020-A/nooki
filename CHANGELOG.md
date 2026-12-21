@@ -3,7 +3,24 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.42.0] — 2026-12-21
+
+### Sprint 287 — Embedding, convolución, recurrentes y transformer (2026-12-21)
+
+- `tensorf` y `autogradf` añaden `transpuesta_ultimos`, que intercambia los dos últimos ejes.
+- `capas` añade `embedding(vocabulario, dimension, semilla)`, `convolucion2d(entradas, salidas, kh,
+  kw, salto, relleno, semilla)` sobre NHWC, `rnn`, `lstm` y `gru` para secuencias `(lote, tiempo,
+  entradas)`, `atencion(dimension, cabezas, semilla)` multi-cabeza completa, `transformer(dimension,
+  cabezas, ocultas, semilla)` con residual y feed-forward, y `residual(objeto, x)`.
+- El manejo de parámetros de `capas` pasa a un arreglo genérico: `parametros` y `descenso` funcionan
+  para todas las capas nuevas; `liberar` libera sus estructuras sin soltar los nodos de autogradf.
+- Casos `0213-capas-embedding`, `0214-capas-convolucion`, `0215-capas-recurrentes`,
+  `0216-transpuesta-ultimos`, `0217-capas-atencion` y `0218-capas-transformer`; 288 casos de
+  conformidad, 217 medidos en memoria, 134 ejemplos del manual, 29 módulos y 479 firmas.
+- Documentación: spec §59, manual §23, guía, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.41.0] — 2026-12-21
+
 
 ### Sprint 286 — Operaciones de tensor (2026-12-21)
 

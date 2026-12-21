@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.41
+# Especificación del lenguaje NOOKI v1.42
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57) y la v1.41 (§58) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58) y la v1.42 (§59) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -3017,3 +3017,37 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
   ventana sumando cada posición en la entrada, sin contribuir en las celdas de relleno.
 - Las contribuciones se reducen a la forma y precisión de cada padre como en el resto de
   `autogradf`; las operaciones se liberan con `liberar` o con `marca`/`soltar_hasta`.
+
+## 59. Ampliación de la v1.42 — NORMATIVO
+
+### 59.1 Intercambio de los dos últimos ejes
+
+- `tensorf.transpuesta_ultimos(t)` exige rango al menos 2 e intercambia los dos últimos ejes; la
+  precisión se conserva. `autogradf.transpuesta_ultimos` añade el nodo correspondiente y su gradiente
+  aplica la misma operación.
+
+### 59.2 Capas de embedding, convolución y recurrentes
+
+- `capas.embedding(vocabulario, dimension, semilla)` crea una tabla `(vocabulario, dimension)` con
+  Xavier uniforme. La entrada es un tensor flotante de índices enteros válidos; la salida tiene forma
+  `indices.forma + (dimension,)`. Tiene un parámetro (la tabla), que recibe el gradiente.
+- `capas.convolucion2d(entradas, salidas, kh, kw, salto, relleno, semilla)` opera sobre NHWC
+  `(N, H, W, entradas)` con kernel `kh x kw`, paso y relleno iguales en ambos ejes, y devuelve
+  `(N, out_h, out_w, salidas)`. Guarda dos parámetros: pesos `(kh, kw, entradas, salidas)` y sesgo
+  `(salidas)`. Los pesos usan Xavier uniforme y el sesgo empieza en cero.
+- `capas.rnn(entradas, ocultas, semilla)`, `capas.lstm(...)` y `capas.gru(...)` procesan una secuencia
+  `(lote, tiempo, entradas)` y devuelven `(lote, tiempo, ocultas)`. La memoria inicial `h0` (y `c0`
+  en LSTM) es cero. RNN usa una única puerta `tanh`; LSTM usa cuatro puertas en orden entrada,
+  olvido, candidato y salida; GRU usa actualización, reinicio y candidato. Los parámetros son los
+  pesos y sesgos de las proyecciones (2 en RNN y LSTM; 6 en GRU); el estado inicial no son parámetros.
+- `capas.residual(objeto, x)` devuelve `x + objeto(x)`.
+- `capas.atencion(dimension, cabezas, semilla)` aplica autoatención multi-cabeza completa (sin máscara)
+  sobre `(lote, tiempo, dimension)`; exige que `dimension` sea divisible por `cabezas` y conserva la
+  forma. Guarda 8 parámetros: proyecciones y sesgos de consulta, clave, valor y salida.
+- `capas.transformer(dimension, cabezas, ocultas, semilla)` aplica autoatención, suma residual,
+  un feed-forward `dimension -> ocultas -> dimension` con `relu` en la capa oculta y una segunda suma
+  residual. Guarda 12 parámetros y no incluye normalización de capa ni dropout.
+- Todas las capas nuevas comparten `parametros`, `descenso`, `modo` y `liberar`: `parametros` incluye
+  sus hojas, `descenso` actualiza todas las que tengan gradiente y `liberar` libera la estructura (y
+  las capas hijas) sin liberar los nodos de `autogradf`. Las formas de entrada incompatibles devuelven
+  0 y las salidas son tensores nuevos.

@@ -1,0 +1,87 @@
+// Capa convolucional 2D sobre NHWC: pesos fijos, padding y gradientes.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion fijar_param(nodo: entero, datos: &Vector<flotante>, forma: &Vector<entero>) -> vacio {
+    variable t = tensorf.desde(datos, forma, 64)
+    autogradf.fijar(nodo, t)
+    tensorf.liberar(t)
+}
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion forma_de(nodo: entero) -> Vector<entero> {
+    variable t = autogradf.valor(nodo)
+    variable f = tensorf.forma(t)
+    tensorf.liberar(t)
+    retornar f
+}
+
+funcion principal() -> entero {
+    variable f2211 = Vector<entero>.nuevo()
+    f2211.agregar(2)
+    f2211.agregar(2)
+    f2211.agregar(1)
+    f2211.agregar(1)
+    variable f1221 = Vector<entero>.nuevo()
+    f1221.agregar(1)
+    f1221.agregar(2)
+    f1221.agregar(2)
+    f1221.agregar(1)
+    variable f1 = Vector<entero>.nuevo()
+    f1.agregar(1)
+    variable d4 = Vector<flotante>.nuevo()
+    d4.agregar(1.0)
+    d4.agregar(2.0)
+    d4.agregar(3.0)
+    d4.agregar(4.0)
+    variable d0 = Vector<flotante>.nuevo()
+    d0.agregar(0.0)
+    variable conv = capas.convolucion2d(1, 1, 2, 2, 1, 0, 7)
+    variable pc = capas.parametros(conv)
+    fijar_param(pc.obtener(0), &d4, &f2211)
+    fijar_param(pc.obtener(1), &d0, &f1)
+    variable x = hoja(&d4, &f1221)
+    variable out = capas.adelante(conv, x)
+    variable f = forma_de(out)
+    imprimir("conv " + textos.de_entero(pc.largo()) + " " + textos.de_entero(f.obtener(0)) + " " + textos.de_entero(f.obtener(1)) + " " + textos.de_entero(f.obtener(2)) + " " + textos.de_entero(f.obtener(3)))
+    variable v = valores_de(out)
+    imprimir("valor " + textos.de_flotante(v.obtener(0)))
+    variable loss = autogradf.suma_total(out)
+    autogradf.atras(loss)
+    variable gw = autogradf.gradiente(pc.obtener(0))
+    variable gv = tensorf.a_vector(gw)
+    tensorf.liberar(gw)
+    variable gb = autogradf.gradiente(pc.obtener(1))
+    variable gbv = tensorf.a_vector(gb)
+    tensorf.liberar(gb)
+    imprimir("grad " + textos.de_flotante(gv.obtener(0)) + " " + textos.de_flotante(gv.obtener(1)) + " " + textos.de_flotante(gv.obtener(2)) + " " + textos.de_flotante(gv.obtener(3)) + " " + textos.de_flotante(gbv.obtener(0)))
+    variable up = capas.descenso(conv, 0.1)
+    imprimir("descenso " + textos.de_entero(up))
+    variable conv2 = capas.convolucion2d(1, 1, 2, 2, 1, 1, 7)
+    variable pc2 = capas.parametros(conv2)
+    fijar_param(pc2.obtener(0), &d4, &f2211)
+    fijar_param(pc2.obtener(1), &d0, &f1)
+    variable out2 = capas.adelante(conv2, x)
+    variable f2 = forma_de(out2)
+    variable v2 = valores_de(out2)
+    imprimir("convpad " + textos.de_entero(f2.obtener(1)) + " " + textos.de_entero(f2.obtener(2)) + " " + textos.de_flotante(v2.obtener(0)))
+    capas.liberar(conv)
+    capas.liberar(conv2)
+    autogradf.liberar(0)
+    retornar 0
+}

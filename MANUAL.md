@@ -3210,7 +3210,7 @@ quepa.
 `autogradf` envuelve tensores de `tensorf` en un grafo de operaciones. `hoja(t)` crea una hoja con una
 copia del tensor; `suma`, `resta`, `multiplicacion`, `division`, `producto`, `relu`, `sigmoide`,
 `tanh`, `softmax`, las reducciones, `rebanar`, `tomar`, `concatenar`, `reunir`, `im2col`,
-`reformar`, `transpuesta` y `a_precision` añaden nodos con el
+`reformar`, `transpuesta`, `transpuesta_ultimos` y `a_precision` añaden nodos con el
 mismo valor que en `tensorf`. `atras(nodo)` recorre el grafo, limpia los gradientes anteriores y los
 propaga; `gradiente(nodo)` y `valor(nodo)` devuelven copias de los tensores. `fijar` cambia el tensor
 de una hoja y `marca`/`soltar_hasta` liberan los nodos temporales de cada paso sin tocar las hojas.
@@ -3304,6 +3304,54 @@ crean antes de tomar la marca de cada paso: la marca solo debe liberar el grafo 
 los valores guardados en las operaciones anteriores. `dropout` genera una máscara nueva en cada
 `adelante` de entrenamiento; `modo(..., falso)` lo desactiva para evaluar. Las activaciones y el
 dropout conservan la precisión de su entrada.
+
+### Atención y transformer
+
+Además de las capas densas y de activación, `capas` incluye `embedding(vocabulario, dimension,
+semilla)` (tabla con índices enteros; la salida añade la dimensión), `convolucion2d(entradas,
+salidas, kh, kw, salto, relleno, semilla)` (entrada NHWC, kernel `kh x kw` y paso/relleno iguales en
+ambos ejes), `rnn`, `lstm` y `gru` (secuencia `(lote, tiempo, entradas)` a `(lote, tiempo, ocultas)`,
+con memoria inicial cero), `atencion(dimension, cabezas, semilla)` (autoatención multi-cabeza
+completa, sin máscara) y `transformer(dimension, cabezas, ocultas, semilla)` (atención, residual,
+feed-forward con `relu` y segundo residual; sin normalización de capa ni dropout). `residual(objeto,
+x)` devuelve `x + objeto(x)`. Los parámetros y el descenso son los mismos para todas las capas.
+
+```nooki
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion principal() -> entero {
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(1)
+    forma.agregar(2)
+    forma.agregar(2)
+    variable datos = Vector<flotante>.nuevo()
+    datos.agregar(1.0)
+    datos.agregar(0.0)
+    datos.agregar(0.0)
+    datos.agregar(1.0)
+    variable t = tensorf.desde(&datos, &forma, 64)
+    variable x = autogradf.hoja(t)
+    tensorf.liberar(t)
+    variable bloque = capas.transformer(2, 2, 4, 1)
+    variable salida = capas.adelante(bloque, x)
+    variable v = autogradf.valor(salida)
+    variable forma_salida = tensorf.forma(v)
+    tensorf.liberar(v)
+    variable params = capas.parametros(bloque)
+    imprimir("salida " + textos.de_entero(forma_salida.obtener(0)) + " " + textos.de_entero(forma_salida.obtener(1)) + " " + textos.de_entero(forma_salida.obtener(2)) + ", parametros " + textos.de_entero(params.largo()))
+    capas.liberar(bloque)
+    autogradf.liberar(0)
+    retornar 0
+}
+```
+
+La secuencia de un transformer es `(lote, tiempo, dimension)` y los índices de `embedding` deben ser
+enteros en rango; `reunir` y `im2col` hacen el trabajo pesado y las capas nuevas solo encadenan
+operaciones de `autogradf`. `parametros` incluye todas las hojas de estas capas (1 en embedding, 2 en
+convolución, RNN y LSTM, 6 en GRU, 8 en atención y 12 en transformer).
 
 ### Una red que aprende
 

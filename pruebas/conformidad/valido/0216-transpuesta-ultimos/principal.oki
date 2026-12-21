@@ -1,0 +1,46 @@
+// transpuesta_ultimos: intercambia los dos ultimos ejes y su gradiente.
+usar tensorf
+usar autogradf
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion principal() -> entero {
+    variable f123 = Vector<entero>.nuevo()
+    f123.agregar(1)
+    f123.agregar(2)
+    f123.agregar(3)
+    variable f132 = Vector<entero>.nuevo()
+    f132.agregar(1)
+    f132.agregar(3)
+    f132.agregar(2)
+    variable d6 = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        d6.agregar(i como flotante)
+        i = i + 1
+    }
+    variable x = tensorf.desde(&d6, &f123, 64)
+    variable t = tensorf.transpuesta_ultimos(x)
+    variable ft = tensorf.forma(t)
+    variable vt = tensorf.a_vector(t)
+    imprimir("transpuesta " + textos.de_entero(ft.obtener(1)) + " " + textos.de_entero(ft.obtener(2)) + " " + textos.de_flotante(vt.obtener(0)) + " " + textos.de_flotante(vt.obtener(1)) + " " + textos.de_flotante(vt.obtener(2)) + " " + textos.de_flotante(vt.obtener(3)) + " " + textos.de_flotante(vt.obtener(4)) + " " + textos.de_flotante(vt.obtener(5)))
+    tensorf.liberar(t)
+    tensorf.liberar(x)
+    variable xa = hoja(&d6, &f123)
+    variable w = hoja(&d6, &f132)
+    variable tt = autogradf.transpuesta_ultimos(xa)
+    variable loss = autogradf.suma_total(autogradf.multiplicacion(tt, w))
+    autogradf.atras(loss)
+    variable g = autogradf.gradiente(xa)
+    variable gv = tensorf.a_vector(g)
+    tensorf.liberar(g)
+    imprimir("grad " + textos.de_flotante(gv.obtener(0)) + " " + textos.de_flotante(gv.obtener(1)) + " " + textos.de_flotante(gv.obtener(2)) + " " + textos.de_flotante(gv.obtener(3)) + " " + textos.de_flotante(gv.obtener(4)) + " " + textos.de_flotante(gv.obtener(5)))
+    autogradf.liberar(loss)
+    retornar 0
+}

@@ -1,0 +1,72 @@
+// Autoatencion multi-cabeza: con W=I y sesgos cero, dos cabezas y una
+// secuencia de dos vectores, la salida es el softmax de cada cabeza.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion fijar_param(nodo: entero, datos: &Vector<flotante>, forma: &Vector<entero>) -> vacio {
+    variable t = tensorf.desde(datos, forma, 64)
+    autogradf.fijar(nodo, t)
+    tensorf.liberar(t)
+}
+
+funcion principal() -> entero {
+    variable f22 = Vector<entero>.nuevo()
+    f22.agregar(2)
+    f22.agregar(2)
+    variable f2 = Vector<entero>.nuevo()
+    f2.agregar(2)
+    variable f122 = Vector<entero>.nuevo()
+    f122.agregar(1)
+    f122.agregar(2)
+    f122.agregar(2)
+    variable di = Vector<flotante>.nuevo()
+    di.agregar(1.0)
+    di.agregar(0.0)
+    di.agregar(0.0)
+    di.agregar(1.0)
+    variable d0 = Vector<flotante>.nuevo()
+    d0.agregar(0.0)
+    d0.agregar(0.0)
+    variable dx = Vector<flotante>.nuevo()
+    dx.agregar(1.0)
+    dx.agregar(0.0)
+    dx.agregar(0.0)
+    dx.agregar(1.0)
+    variable at = capas.atencion(2, 2, 7)
+    variable pa = capas.parametros(at)
+    fijar_param(pa.obtener(0), &di, &f22)
+    fijar_param(pa.obtener(1), &d0, &f2)
+    fijar_param(pa.obtener(2), &di, &f22)
+    fijar_param(pa.obtener(3), &d0, &f2)
+    fijar_param(pa.obtener(4), &di, &f22)
+    fijar_param(pa.obtener(5), &d0, &f2)
+    fijar_param(pa.obtener(6), &di, &f22)
+    fijar_param(pa.obtener(7), &d0, &f2)
+    variable x = hoja(&dx, &f122)
+    variable out = capas.adelante(at, x)
+    variable v = valores_de(out)
+    imprimir("atencion " + textos.de_entero(pa.largo()) + " " + textos.de_flotante(v.obtener(0)) + " " + textos.de_flotante(v.obtener(1)) + " " + textos.de_flotante(v.obtener(2)) + " " + textos.de_flotante(v.obtener(3)))
+    variable loss = autogradf.suma_total(out)
+    autogradf.atras(loss)
+    variable up = capas.descenso(at, 0.1)
+    imprimir("descenso " + textos.de_entero(up))
+    capas.liberar(at)
+    autogradf.liberar(0)
+    retornar 0
+}

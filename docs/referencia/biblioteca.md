@@ -177,6 +177,9 @@ publico funcion softmax(a: entero) -> entero {
 publico funcion transpuesta(a: entero) -> entero {
 ```
 ```text
+publico funcion transpuesta_ultimos(a: entero) -> entero {
+```
+```text
 publico funcion rebanar(a: entero, eje: entero, inicio: entero, fin: entero) -> entero {
 ```
 ```text
@@ -250,6 +253,30 @@ publico funcion tanh() -> entero {
 ```
 ```text
 publico funcion softmax() -> entero {
+```
+```text
+publico funcion embedding(vocabulario: entero, dimension: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion convolucion2d(entradas: entero, salidas: entero, kh: entero, kw: entero, salto: entero, relleno: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion rnn(entradas: entero, ocultas: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion lstm(entradas: entero, ocultas: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion gru(entradas: entero, ocultas: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion atencion(dimension: entero, cabezas: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion transformer(dimension: entero, cabezas: entero, ocultas: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion residual(objeto: entero, x: entero) -> entero {
 ```
 ```text
 publico funcion dropout(tasa: flotante, semilla: entero) -> entero {
@@ -1300,6 +1327,9 @@ publico funcion reformar(t: entero, forma: &Vector<entero>) -> entero {
 ```
 ```text
 publico funcion transpuesta(t: entero) -> entero {
+```
+```text
+publico funcion transpuesta_ultimos(t: entero) -> entero {
 ```
 ```text
 publico funcion rebanar(t: entero, eje: entero, inicio: entero, fin: entero) -> entero {

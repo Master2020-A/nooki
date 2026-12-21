@@ -1,0 +1,5 @@
+conv 2 1 1 1 1
+valor 30
+grad 1 2 3 4 1
+descenso 2
+convpad 3 3 4

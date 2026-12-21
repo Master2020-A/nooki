@@ -1,0 +1,68 @@
+// Transformer basico con todos los parametros a cero: atencion y
+// feed-forward aportan cero, y los dos residuales devuelven la entrada.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion anular(nodo: entero) -> vacio {
+    variable t = autogradf.valor(nodo)
+    variable f = tensorf.forma(t)
+    tensorf.liberar(t)
+    variable z = tensorf.lleno(&f, 0.0, 64)
+    autogradf.fijar(nodo, z)
+    tensorf.liberar(z)
+}
+
+funcion principal() -> entero {
+    variable f232 = Vector<entero>.nuevo()
+    f232.agregar(2)
+    f232.agregar(3)
+    f232.agregar(2)
+    variable d12 = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 12) {
+        d12.agregar(i como flotante)
+        i = i + 1
+    }
+    variable tr = capas.transformer(2, 2, 4, 9)
+    variable pt = capas.parametros(tr)
+    i = 0
+    mientras (i < pt.largo()) {
+        anular(pt.obtener(i))
+        i = i + 1
+    }
+    variable x = hoja(&d12, &f232)
+    variable out = capas.adelante(tr, x)
+    variable vo = valores_de(out)
+    variable vx = valores_de(x)
+    variable igual = verdadero
+    i = 0
+    mientras (i < vo.largo()) {
+        si (vo.obtener(i) != vx.obtener(i)) { igual = falso }
+        i = i + 1
+    }
+    variable etiqueta = "no"
+    si (igual) { etiqueta = "si" }
+    variable loss = autogradf.suma_total(out)
+    autogradf.atras(loss)
+    variable up = capas.descenso(tr, 0.1)
+    imprimir("transformer " + textos.de_entero(pt.largo()) + " " + textos.de_entero(vo.largo()) + " " + etiqueta + " " + textos.de_entero(up))
+    capas.liberar(tr)
+    autogradf.liberar(0)
+    retornar 0
+}

@@ -1,0 +1,75 @@
+// Capa de embedding: tabla, indices enteros, forma de salida y gradiente.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion forma_de(nodo: entero) -> Vector<entero> {
+    variable t = autogradf.valor(nodo)
+    variable f = tensorf.forma(t)
+    tensorf.liberar(t)
+    retornar f
+}
+
+funcion principal() -> entero {
+    variable f22 = Vector<entero>.nuevo()
+    f22.agregar(2)
+    f22.agregar(2)
+    variable di = Vector<flotante>.nuevo()
+    di.agregar(0.0)
+    di.agregar(4.0)
+    di.agregar(2.0)
+    di.agregar(1.0)
+    variable emb = capas.embedding(5, 3, 7)
+    variable pe = capas.parametros(emb)
+    variable x = hoja(&di, &f22)
+    variable y = capas.adelante(emb, x)
+    variable f = forma_de(y)
+    imprimir("embedding " + textos.de_entero(pe.largo()) + " " + textos.de_entero(f.obtener(0)) + " " + textos.de_entero(f.obtener(1)) + " " + textos.de_entero(f.obtener(2)))
+    variable vy = valores_de(y)
+    variable tabla_nodo = pe.obtener(0)
+    variable vtabla = valores_de(tabla_nodo)
+    variable mismo = verdadero
+    variable index = 0
+    mientras (index < 4) {
+        variable fila = 0
+        si (index == 0) { fila = 0 }
+        si (index == 1) { fila = 4 }
+        si (index == 2) { fila = 2 }
+        si (index == 3) { fila = 1 }
+        variable k = 0
+        mientras (k < 3) {
+            si (vy.obtener(index * 3 + k) != vtabla.obtener(fila * 3 + k)) { mismo = falso }
+            k = k + 1
+        }
+        index = index + 1
+    }
+    variable etiqueta = "no"
+    si (mismo) { etiqueta = "si" }
+    imprimir("valores: " + etiqueta)
+    variable loss = autogradf.suma_total(y)
+    autogradf.atras(loss)
+    variable gt = autogradf.gradiente(tabla_nodo)
+    variable gv = tensorf.a_vector(gt)
+    tensorf.liberar(gt)
+    imprimir("grad " + textos.de_flotante(gv.obtener(0)) + " " + textos.de_flotante(gv.obtener(3)) + " " + textos.de_flotante(gv.obtener(6)) + " " + textos.de_flotante(gv.obtener(9)) + " " + textos.de_flotante(gv.obtener(12)))
+    variable up = capas.descenso(emb, 0.1)
+    imprimir("descenso " + textos.de_entero(up))
+    capas.liberar(emb)
+    autogradf.liberar(0)
+    retornar 0
+}
