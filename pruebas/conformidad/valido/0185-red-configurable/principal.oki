@@ -1,0 +1,51 @@
+// Redes configurables: 100 entradas, 5 capas ocultas y 20 clases, con
+// activaciones, optimizador, lotes y un conjunto de datos aparte.
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(100, 20)
+    variable i = 0
+    mientras (i < 20) {
+        variable fila = Vector<flotante>.nuevo()
+        variable j = 0
+        mientras (j < 100) {
+            variable valor = 0.0
+            si (j % 20 == i) {
+                valor = 1.0
+            }
+            fila.agregar(valor)
+            j = j + 1
+        }
+        redes.conjunto_clase(d, &fila, i)
+        i = i + 1
+    }
+    variable red = redes.clasificador(100, 20, 11)
+    imprimir(redes.agregar_capa(red, 12, "relu"))
+    imprimir(redes.agregar_capa(red, 12, "relu"))
+    imprimir(redes.agregar_capa(red, 12, "relu"))
+    imprimir(redes.agregar_capa(red, 12, "relu"))
+    imprimir(redes.agregar_capa(red, 12, "relu"))
+    imprimir(redes.optimizador(red, "adam", 0.02))
+    imprimir(redes.lotes(red, 5))
+    imprimir("capas: " + textos.de_entero(redes.capas(red)))
+    imprimir("parametros: " + textos.de_entero(redes.parametros(red)))
+    imprimir("salidas: " + textos.de_entero(redes.salidas(red)))
+    variable epocas = redes.entrenar_conjunto(red, d, 120)
+    imprimir("epocas: " + textos.de_entero(epocas))
+    imprimir("exactitud: " + textos.de_entero((redes.exactitud(red, d) * 100.0) como entero))
+    variable p = Vector<flotante>.nuevo()
+    variable k = 0
+    mientras (k < 100) {
+        variable v = 0.0
+        si (k % 20 == 7) {
+            v = 1.0
+        }
+        p.agregar(v)
+        k = k + 1
+    }
+    imprimir("clase: " + textos.de_entero(redes.clasificar(red, &p)))
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

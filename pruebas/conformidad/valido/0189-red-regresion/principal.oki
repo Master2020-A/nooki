@@ -1,0 +1,72 @@
+// Regresion con 6 entradas y 2 salidas, error cuadratico medio y parada
+// temprana con un conjunto de validacion.
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable dr = redes.conjunto(6, 2)
+    variable k = 0
+    mientras (k < 12) {
+        variable xa = Vector<flotante>.nuevo()
+        variable j = 0
+        mientras (j < 6) {
+            xa.agregar(((k * 3 + j * 5) % 7) como flotante / 6.0)
+            j = j + 1
+        }
+        variable yy = Vector<flotante>.nuevo()
+        yy.agregar(2.0 * xa.obtener(0) - xa.obtener(1))
+        yy.agregar(xa.obtener(2) + xa.obtener(3))
+        redes.conjunto_fila(dr, &xa, &yy)
+        k = k + 1
+    }
+    variable red = redes.regresor(6, 2, 13)
+    redes.optimizador(red, "adam", 0.03)
+    redes.lotes(red, 6)
+    redes.entrenar_conjunto(red, dr, 2000)
+    variable error_bajo = "no"
+    si (redes.error_conjunto(red, dr) < 0.01) {
+        error_bajo = "si"
+    }
+    imprimir("error: " + error_bajo)
+    variable xp = Vector<flotante>.nuevo()
+    variable t = 0
+    mientras (t < 6) {
+        xp.agregar(0.5)
+        t = t + 1
+    }
+    variable sal = redes.valores(red, &xp)
+    variable d0 = sal.obtener(0) - 0.5
+    variable d1 = sal.obtener(1) - 1.0
+    si (d0 < 0.0) {
+        d0 = -d0
+    }
+    si (d1 < 0.0) {
+        d1 = -d1
+    }
+    variable prediccion = "no"
+    si (d0 < 0.02 && d1 < 0.02) {
+        prediccion = "si"
+    }
+    imprimir("prediccion: " + prediccion)
+
+    variable red2 = redes.regresor(6, 2, 13)
+    redes.optimizador(red2, "adam", 0.03)
+    redes.lotes(red2, 6)
+    redes.parada(red2, 3, 0.00001)
+    variable epocas = redes.entrenar_validando(red2, dr, dr, 500)
+    variable temprana = "no"
+    si (epocas > 0 && epocas < 500) {
+        temprana = "si"
+    }
+    imprimir("parada temprana: " + temprana)
+    variable error_parada = "no"
+    si (redes.error_conjunto(red2, dr) < 0.01) {
+        error_parada = "si"
+    }
+    imprimir("parada error: " + error_parada)
+
+    redes.liberar_red(red2)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(dr)
+    retornar 0
+}

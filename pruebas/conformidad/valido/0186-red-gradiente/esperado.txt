@@ -1,0 +1,4 @@
+softmax: ok
+binaria: ok
+mse: ok
+dropout rechazado: si

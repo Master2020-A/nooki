@@ -3,7 +3,29 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.35.0] — 2026-12-20
+
+### Sprint 280 — Redes configurables (2026-12-20)
+
+- API nueva en `redes`: `clasificador`, `regresor`, `agregar_capa`, `salida`, `perdida`, `optimizador`,
+  `lotes`, `regularizacion`, `parada`, `pesos_clase`, `capas`, `parametros`, `salidas`; conjuntos de datos
+  aparte (`conjunto`, `conjunto_clase`, `conjunto_fila`, `conjunto_filas`, `liberar_conjunto`);
+  `entrenar_conjunto`, `entrenar_validando`, `error_conjunto`, `exactitud`, `comprobar_gradiente`,
+  `clasificar`, `valores`, `probabilidades`; `guardar_modelo` (sin muestras), `guardar_modelo_con_datos`,
+  `cargar_modelo`, `conjunto_de_modelo` y `liberar_red`.
+- Capas dinámicas sin los topes de 64/16 ni la limitación a dos capas ocultas del mismo ancho;
+  activaciones lineal, sigmoide, tanh, relu y softmax; pérdidas entropía cruzada, binaria y error
+  cuadrático; optimizadores SGD, momento, RMSProp y Adam; lotes, L2, dropout, parada temprana con
+  validación, pesos por clase y semilla de verdad (barajado y dropout reproducibles). El modelo guarda
+  pesos y configuración, no las muestras, con opción de guardar también el conjunto.
+- `redes.nueva`, `nueva_clases` y `nueva_profunda` se conservan como estaban.
+- Casos válidos `0185-red-configurable` (100 entradas, 5 capas, 20 clases), `0186-red-gradiente`,
+  `0187-red-optimizadores`, `0188-red-datos-modelo`, `0189-red-regresion` y `0190-red-pesos-binaria`.
+- Documentación: spec §52, manual §23, guía, referencia regenerada y LEEME.
+- **Batería: 189 casos medidos en memoria, 0 bytes.**
+
 ## [1.34.0] — 2026-12-20
+
 
 ### Sprint 279 — Recomendador médico de juguete (2026-12-20)
 

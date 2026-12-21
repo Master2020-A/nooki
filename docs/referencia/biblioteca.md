@@ -683,6 +683,99 @@ publico funcion error(red: entero) -> flotante {
 ```text
 publico funcion liberar(red: entero) -> vacio {
 ```
+```text
+publico funcion clasificador(entradas: entero, clases: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion regresor(entradas: entero, salidas: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion agregar_capa(red: entero, neuronas: entero, activacion: &texto) -> booleano {
+```
+```text
+publico funcion salida(red: entero, activacion: &texto) -> booleano {
+```
+```text
+publico funcion perdida(red: entero, nombre: &texto) -> booleano {
+```
+```text
+publico funcion optimizador(red: entero, nombre: &texto, tasa: flotante) -> booleano {
+```
+```text
+publico funcion lotes(red: entero, lote: entero) -> booleano {
+```
+```text
+publico funcion regularizacion(red: entero, l2: flotante, dropout: flotante) -> booleano {
+```
+```text
+publico funcion parada(red: entero, paciencia: entero, mejora: flotante) -> booleano {
+```
+```text
+publico funcion pesos_clase(red: entero, pesos: &Vector<flotante>) -> booleano {
+```
+```text
+publico funcion capas(red: entero) -> entero {
+```
+```text
+publico funcion parametros(red: entero) -> entero {
+```
+```text
+publico funcion salidas(red: entero) -> entero {
+```
+```text
+publico funcion conjunto(entradas: entero, salidas: entero) -> entero {
+```
+```text
+publico funcion conjunto_clase(grupo: entero, x: &Vector<flotante>, cual: entero) -> booleano {
+```
+```text
+publico funcion conjunto_fila(grupo: entero, x: &Vector<flotante>, y: &Vector<flotante>) -> booleano {
+```
+```text
+publico funcion conjunto_filas(grupo: entero) -> entero {
+```
+```text
+publico funcion liberar_conjunto(grupo: entero) -> vacio {
+```
+```text
+publico funcion entrenar_conjunto(red: entero, grupo: entero, vueltas: entero) -> entero {
+```
+```text
+publico funcion entrenar_validando(red: entero, grupo: entero, validacion: entero,
+```
+```text
+publico funcion error_conjunto(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion exactitud(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion comprobar_gradiente(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion clasificar(red: entero, x: &Vector<flotante>) -> entero {
+```
+```text
+publico funcion valores(red: entero, x: &Vector<flotante>) -> Vector<flotante> {
+```
+```text
+publico funcion probabilidades(red: entero, x: &Vector<flotante>) -> Vector<flotante> {
+```
+```text
+publico funcion guardar_modelo(red: entero, ruta: &texto) -> booleano {
+```
+```text
+publico funcion guardar_modelo_con_datos(red: entero, grupo: entero, ruta: &texto) -> booleano {
+```
+```text
+publico funcion cargar_modelo(ruta: &texto) -> entero {
+```
+```text
+publico funcion conjunto_de_modelo(red: entero) -> entero {
+```
+```text
+publico funcion liberar_red(red: entero) -> vacio {
+```
 
 ### `resultado`
 

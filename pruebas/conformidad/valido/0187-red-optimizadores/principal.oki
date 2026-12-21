@@ -1,0 +1,82 @@
+// Los cuatro optimizadores entrenan y el barajado/dropout sale igual con la
+// misma semilla.
+usar redes
+usar textos
+
+funcion exactitud_opt(nombre: &texto) -> entero {
+    variable a = Vector<flotante>.nuevo()
+    a.agregar(0.0)
+    a.agregar(0.0)
+    variable b = Vector<flotante>.nuevo()
+    b.agregar(0.0)
+    b.agregar(1.0)
+    variable c = Vector<flotante>.nuevo()
+    c.agregar(1.0)
+    c.agregar(0.0)
+    variable e = Vector<flotante>.nuevo()
+    e.agregar(1.0)
+    e.agregar(1.0)
+    variable d = redes.conjunto(2, 2)
+    redes.conjunto_clase(d, &a, 0)
+    redes.conjunto_clase(d, &b, 1)
+    redes.conjunto_clase(d, &c, 1)
+    redes.conjunto_clase(d, &e, 0)
+    variable red = redes.clasificador(2, 2, 3)
+    redes.agregar_capa(red, 8, "tanh")
+    redes.optimizador(red, nombre, 0.05)
+    redes.lotes(red, 4)
+    redes.regularizacion(red, 0.0001, 0.0)
+    redes.entrenar_conjunto(red, d, 100)
+    variable r = (redes.exactitud(red, d) * 100.0) como entero
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar r
+}
+
+funcion principal() -> entero {
+    imprimir("adam: " + textos.de_entero(exactitud_opt("adam")))
+    imprimir("momento: " + textos.de_entero(exactitud_opt("momento")))
+    imprimir("rmsprop: " + textos.de_entero(exactitud_opt("rmsprop")))
+    imprimir("sgd: " + textos.de_entero(exactitud_opt("sgd")))
+
+    // Dropout reproducible: mismo barajado y mismas mascaras con la misma semilla.
+    variable a = Vector<flotante>.nuevo()
+    a.agregar(0.0)
+    a.agregar(0.0)
+    variable b = Vector<flotante>.nuevo()
+    b.agregar(0.0)
+    b.agregar(1.0)
+    variable c = Vector<flotante>.nuevo()
+    c.agregar(1.0)
+    c.agregar(0.0)
+    variable e = Vector<flotante>.nuevo()
+    e.agregar(1.0)
+    e.agregar(1.0)
+    variable d = redes.conjunto(2, 2)
+    redes.conjunto_clase(d, &a, 0)
+    redes.conjunto_clase(d, &b, 1)
+    redes.conjunto_clase(d, &c, 1)
+    redes.conjunto_clase(d, &e, 0)
+    variable r1 = redes.clasificador(2, 2, 7)
+    redes.agregar_capa(r1, 8, "tanh")
+    redes.optimizador(r1, "adam", 0.05)
+    redes.lotes(r1, 4)
+    redes.regularizacion(r1, 0.0001, 0.3)
+    redes.entrenar_conjunto(r1, d, 300)
+    variable r2 = redes.clasificador(2, 2, 7)
+    redes.agregar_capa(r2, 8, "tanh")
+    redes.optimizador(r2, "adam", 0.05)
+    redes.lotes(r2, 4)
+    redes.regularizacion(r2, 0.0001, 0.3)
+    redes.entrenar_conjunto(r2, d, 300)
+    variable igual = "no"
+    si (redes.error_conjunto(r1, d) == redes.error_conjunto(r2, d) &&
+        redes.clasificar(r1, &c) == redes.clasificar(r2, &c)) {
+        igual = "si"
+    }
+    imprimir("dropout reproducible: " + igual)
+    redes.liberar_red(r2)
+    redes.liberar_red(r1)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

@@ -1,0 +1,4 @@
+error: si
+prediccion: si
+parada temprana: si
+parada error: si

@@ -1,0 +1,82 @@
+// Pesos por clase, perdida binaria de varias salidas y probabilidades.
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable a = Vector<flotante>.nuevo()
+    a.agregar(0.0)
+    a.agregar(0.0)
+    variable b = Vector<flotante>.nuevo()
+    b.agregar(0.0)
+    b.agregar(1.0)
+    variable c = Vector<flotante>.nuevo()
+    c.agregar(1.0)
+    c.agregar(0.0)
+    variable e = Vector<flotante>.nuevo()
+    e.agregar(1.0)
+    e.agregar(1.0)
+    variable d = redes.conjunto(2, 2)
+    redes.conjunto_clase(d, &a, 0)
+    redes.conjunto_clase(d, &b, 1)
+    redes.conjunto_clase(d, &c, 1)
+    redes.conjunto_clase(d, &e, 0)
+
+    variable red = redes.clasificador(2, 2, 5)
+    redes.agregar_capa(red, 8, "relu")
+    redes.optimizador(red, "adam", 0.05)
+    redes.lotes(red, 4)
+    variable pesos = Vector<flotante>.nuevo()
+    pesos.agregar(1.0)
+    pesos.agregar(2.0)
+    redes.pesos_clase(red, &pesos)
+    redes.entrenar_conjunto(red, d, 800)
+    variable con_pesos = "no"
+    si (redes.exactitud(red, d) >= 0.99) {
+        con_pesos = "si"
+    }
+    imprimir("pesos: " + con_pesos)
+    variable probs = redes.probabilidades(red, &b)
+    variable suma = probs.obtener(0) + probs.obtener(1)
+    variable probabilidades = "no"
+    si (probs.largo() == 2 && suma > 0.999 && suma < 1.001 && probs.obtener(1) > probs.obtener(0)) {
+        probabilidades = "si"
+    }
+    imprimir("probabilidades: " + probabilidades)
+
+    // --- binaria con dos salidas ---
+    variable y00 = Vector<flotante>.nuevo()
+    y00.agregar(0.0)
+    y00.agregar(0.0)
+    variable y01 = Vector<flotante>.nuevo()
+    y01.agregar(0.0)
+    y01.agregar(1.0)
+    variable y10 = Vector<flotante>.nuevo()
+    y10.agregar(1.0)
+    y10.agregar(0.0)
+    variable y11 = Vector<flotante>.nuevo()
+    y11.agregar(1.0)
+    y11.agregar(1.0)
+    variable db = redes.conjunto(2, 2)
+    redes.conjunto_fila(db, &a, &y00)
+    redes.conjunto_fila(db, &b, &y01)
+    redes.conjunto_fila(db, &c, &y10)
+    redes.conjunto_fila(db, &e, &y11)
+    variable mb = redes.regresor(2, 2, 6)
+    redes.agregar_capa(mb, 8, "tanh")
+    redes.salida(mb, "sigmoide")
+    redes.perdida(mb, "binaria")
+    redes.optimizador(mb, "adam", 0.05)
+    redes.lotes(mb, 4)
+    redes.entrenar_conjunto(mb, db, 800)
+    variable binaria = "no"
+    si (redes.exactitud(mb, db) >= 0.99) {
+        binaria = "si"
+    }
+    imprimir("binaria: " + binaria)
+
+    redes.liberar_red(mb)
+    redes.liberar_conjunto(db)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

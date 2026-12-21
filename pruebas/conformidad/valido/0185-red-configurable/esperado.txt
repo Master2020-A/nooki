@@ -1,0 +1,13 @@
+1
+1
+1
+1
+1
+1
+1
+capas: 6
+parametros: 2096
+salidas: 20
+epocas: 120
+exactitud: 100
+clase: 7

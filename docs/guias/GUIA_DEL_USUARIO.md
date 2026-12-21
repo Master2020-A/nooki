@@ -1607,6 +1607,20 @@ funcion principal() -> entero {
 El archivo es binario, con cabecera `NOOKIRED`; guarda pesos, sesgos y ejemplos. Cargar un
 archivo que no es de Nooki devuelve `0`.
 
+### Redes configurables
+
+`nueva_clases` y `nueva_profunda` tienen topes y una arquitectura fija. Desde la v1.35 hay otra API:
+`redes.clasificador(entradas, clases, semilla)` o `redes.regresor(entradas, salidas, semilla)`,
+`redes.agregar_capa(red, neuronas, "relu")`, `redes.optimizador(red, "adam", 0.001)`,
+`redes.lotes`, `redes.regularizacion` (L2 y dropout), `redes.parada` (parada temprana con validación) y
+`redes.pesos_clase`. Activaciones: `lineal`, `sigmoide`, `tanh`, `relu` y `softmax` (en la salida);
+pérdidas: `entropia`, `binaria` y `mse`; optimizadores: `sgd`, `momento`, `rmsprop` y `adam`.
+
+Los datos van en un conjunto aparte (`redes.conjunto`, `conjunto_clase`, `conjunto_fila`), la red no
+guarda las muestras y `guardar_modelo` guarda solo pesos y configuración (con
+`guardar_modelo_con_datos` se guardan también). Hay más detalles y un ejemplo en el manual (§23) y en
+la especificación (§52).
+
 ---
 
 ## 20. Las herramientas del día a día

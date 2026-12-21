@@ -1,0 +1,5 @@
+adam: 100
+momento: 100
+rmsprop: 100
+sgd: 25
+dropout reproducible: si

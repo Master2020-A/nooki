@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.34
+# Especificación del lenguaje NOOKI v1.35
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50) y la v1.34 (§51) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51) y la v1.35 (§52) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2711,3 +2711,52 @@ variable servidor = http.escuchar_seguro(8443, &certificado, &clave)
   construcción fresca se adopta el valor.
 - En una construcción, solo se mueve lo que se pasa **directo** a un campo o parámetro con dueño.
   Pasar `&variable` o usar la variable dentro de una concatenación no la vacía.
+
+## 52. Ampliación de la v1.35 — NORMATIVO
+
+### 52.1 Redes configurables
+
+```nooki
+variable datos = redes.conjunto(5, 3)
+redes.conjunto_clase(datos, &x, 2)
+variable red = redes.clasificador(5, 3, 7)
+redes.agregar_capa(red, 32, "relu")
+redes.agregar_capa(red, 16, "tanh")
+redes.optimizador(red, "adam", 0.001)
+redes.lotes(red, 32)
+redes.regularizacion(red, 0.0001, 0.2)
+redes.parada(red, 10, 0.001)
+redes.entrenar_validando(red, datos, validacion, 1000)
+```
+
+- `redes.clasificador(entradas, clases, semilla) -> entero` y
+  `redes.regresor(entradas, salidas, semilla) -> entero` crean una red sin capas ocultas: la primera con
+  salida softmax y pérdida de entropía, la segunda con salida lineal y error cuadrático medio.
+  `redes.agregar_capa(red, neuronas, activacion)` añade capas ocultas antes de la salida; la activación
+  es `lineal`, `sigmoide`, `tanh` o `relu` (softmax solo en la salida).
+- `redes.salida(red, activacion)` y `redes.perdida(red, nombre)` eligen la activación final y la
+  pérdida. Combinaciones válidas: `softmax` con `entropia`, `sigmoide` con `binaria`, y `lineal`,
+  `sigmoide`, `tanh` o `relu` con `mse`.
+- `redes.optimizador(red, nombre, tasa)` acepta `sgd`, `momento`, `rmsprop` o `adam`.
+  `redes.lotes(red, n)` fija el tamaño de lote. `redes.regularizacion(red, l2, dropout)` aplica L2 a los
+  pesos y dropout a las capas ocultas. La semilla decide inicialización, barajado y máscaras de dropout:
+  el mismo programa da el mismo resultado.
+- `redes.parada(red, paciencia, mejora)` configura la parada temprana de
+  `redes.entrenar_validando(red, entrenamiento, validacion, vueltas)`, que restaura los pesos de la
+  mejor época. `redes.pesos_clase(red, &pesos)` pondera las clases en la entropía cruzada.
+- Los datos van en un conjunto aparte: `redes.conjunto(entradas, salidas)`,
+  `redes.conjunto_clase(conjunto, &x, clase)`, `redes.conjunto_fila(conjunto, &x, &y)`,
+  `redes.conjunto_filas(conjunto)` y `redes.liberar_conjunto(conjunto)`. La red no guarda las muestras.
+  `redes.entrenar_conjunto(red, conjunto, vueltas)` devuelve las épocas hechas o `-1` si algo no cuadra.
+- `redes.error_conjunto`, `redes.exactitud`, `redes.clasificar`, `redes.valores` y
+  `redes.probabilidades` evalúan y consultan. `redes.comprobar_gradiente(red, conjunto)` devuelve el
+  error relativo máximo entre el gradiente analítico y una diferencia finita (con ReLU en 0 la derivada
+  no existe y puede no cuadrar).
+- `redes.guardar_modelo(red, ruta)` guarda pesos y configuración sin muestras;
+  `redes.guardar_modelo_con_datos(red, conjunto, ruta)` guarda además el conjunto;
+  `redes.cargar_modelo(ruta)` lo recupera y `redes.conjunto_de_modelo(red)` devuelve el conjunto incluido
+  (si lo hay; es de la red) o `0`. `redes.liberar_red(red)` libera todo.
+- Los topes de las redes clásicas (64 entradas u ocultas, 16 clases, dos capas ocultas del mismo ancho,
+  semilla fija) desaparecen: las capas son dinámicas y solo se comprueban tamaños para no desbordar.
+- `redes.nueva`, `redes.nueva_clases` y `redes.nueva_profunda` siguen existiendo con su comportamiento
+  clásico, incluidas las muestras guardadas en el modelo.

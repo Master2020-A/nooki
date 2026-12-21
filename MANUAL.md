@@ -3185,6 +3185,59 @@ funcion principal() -> entero {
 La segunda vez que se ejecuta, la red ya viene entrenada del archivo. Con los pesos viajan también los
 ejemplos, así que se puede **seguir entrenando** donde se dejó.
 
+### Redes a medida
+
+Las redes de las secciones anteriores tienen una arquitectura fija. Para elegir las capas, la
+activación, la pérdida y el optimizador hay otra API; los datos viven en un **conjunto** aparte y la red
+ya no guarda las muestras:
+
+```nooki
+usar redes
+
+funcion principal() -> entero {
+    variable datos = redes.conjunto(2, 2)
+    variable a = Vector<flotante>.nuevo()
+    a.agregar(0.0)
+    a.agregar(0.0)
+    variable b = Vector<flotante>.nuevo()
+    b.agregar(0.0)
+    b.agregar(1.0)
+    variable c = Vector<flotante>.nuevo()
+    c.agregar(1.0)
+    c.agregar(0.0)
+    variable d = Vector<flotante>.nuevo()
+    d.agregar(1.0)
+    d.agregar(1.0)
+    redes.conjunto_clase(datos, &a, 0)
+    redes.conjunto_clase(datos, &b, 1)
+    redes.conjunto_clase(datos, &c, 1)
+    redes.conjunto_clase(datos, &d, 0)
+
+    variable red = redes.clasificador(2, 2, 7)
+    redes.agregar_capa(red, 8, "tanh")
+    redes.optimizador(red, "adam", 0.05)
+    redes.lotes(red, 4)
+    redes.regularizacion(red, 0.0001, 0.0)
+    redes.entrenar_conjunto(red, datos, 300)
+    imprimir((redes.exactitud(red, datos) * 100.0) como entero)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(datos)
+    retornar 0
+}
+```
+
+`clasificador(entradas, clases, semilla)` y `regresor(entradas, salidas, semilla)` crean la red;
+`agregar_capa(red, neuronas, activacion)` añade capas ocultas (`lineal`, `sigmoide`, `tanh` o `relu`;
+`softmax` se queda para la salida). Con `salida` y `perdida` se eligen la activación final
+(`lineal`, `sigmoide`, `tanh`, `relu` o `softmax`) y la pérdida (`entropia`, `binaria` o `mse`);
+`optimizador(red, nombre, tasa)` acepta `sgd`, `momento`, `rmsprop` o `adam`. `regularizacion` fija L2 y
+dropout, `parada` configura la parada temprana de `entrenar_validando` y `pesos_clase` pondera las
+clases. `comprobar_gradiente` compara los gradientes con diferencias finitas.
+
+`guardar_modelo` guarda pesos y configuración **sin las muestras** (con `guardar_modelo_con_datos` se
+guardan también) y `cargar_modelo` lo recupera. `nueva`, `nueva_clases` y `nueva_profunda` siguen
+existiendo como antes, con sus muestras dentro del modelo.
+
 ### Un ejemplo completo: recomendador médico
 
 [`ejemplos/20-recomendador`](ejemplos/20-recomendador/principal.oki) junta todo el recorrido: lee un

@@ -1,0 +1,3 @@
+pesos: si
+probabilidades: si
+binaria: si

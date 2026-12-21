@@ -454,6 +454,39 @@ externo funcion nooki_ia_profunda_cargar(ruta: &texto) -> entero
 externo funcion nooki_ia_profunda_entrenar_lote(red: entero, vueltas: entero, tasa: flotante,
                                                  lote: entero, momento: flotante) -> vacio
 
+
+/* --- Redes configurables (v1.35) --- */
+externo funcion nooki_ia_gen_clasificador(entradas: entero, clases: entero, semilla: entero) -> entero
+externo funcion nooki_ia_gen_regresor(entradas: entero, salidas: entero, semilla: entero) -> entero
+externo funcion nooki_ia_gen_agregar_capa(red: entero, neuronas: entero, activacion: &texto) -> entero
+externo funcion nooki_ia_gen_salida(red: entero, activacion: &texto) -> entero
+externo funcion nooki_ia_gen_perdida(red: entero, nombre: &texto) -> entero
+externo funcion nooki_ia_gen_optimizador(red: entero, nombre: &texto, tasa: flotante) -> entero
+externo funcion nooki_ia_gen_lotes(red: entero, lote: entero) -> entero
+externo funcion nooki_ia_gen_regularizacion(red: entero, l2: flotante, dropout: flotante) -> entero
+externo funcion nooki_ia_gen_parada(red: entero, paciencia: entero, mejora: flotante) -> entero
+externo funcion nooki_ia_gen_pesos_clase(red: entero, pesos: &Vector<flotante>) -> entero
+externo funcion nooki_ia_gen_capas(red: entero) -> entero
+externo funcion nooki_ia_gen_parametros(red: entero) -> entero
+externo funcion nooki_ia_gen_salidas(red: entero) -> entero
+externo funcion nooki_ia_gen_conjunto(entradas: entero, salidas: entero) -> entero
+externo funcion nooki_ia_gen_conjunto_clase(grupo: entero, x: &Vector<flotante>, cual: entero) -> entero
+externo funcion nooki_ia_gen_conjunto_fila(grupo: entero, x: &Vector<flotante>, y: &Vector<flotante>) -> entero
+externo funcion nooki_ia_gen_conjunto_filas(grupo: entero) -> entero
+externo funcion nooki_ia_gen_conjunto_liberar(grupo: entero) -> vacio
+externo funcion nooki_ia_gen_entrenar_conjunto(red: entero, grupo: entero, vueltas: entero) -> entero
+externo funcion nooki_ia_gen_entrenar_validando(red: entero, grupo: entero, validacion: entero, vueltas: entero) -> entero
+externo funcion nooki_ia_gen_error_conjunto(red: entero, grupo: entero) -> flotante
+externo funcion nooki_ia_gen_exactitud(red: entero, grupo: entero) -> flotante
+externo funcion nooki_ia_gen_comprobar_gradiente(red: entero, grupo: entero) -> flotante
+externo funcion nooki_ia_gen_clasificar(red: entero, x: &Vector<flotante>) -> entero
+externo funcion nooki_ia_gen_salida_indice(red: entero, x: &Vector<flotante>, indice: entero) -> flotante
+externo funcion nooki_ia_gen_guardar(red: entero, ruta: &texto) -> entero
+externo funcion nooki_ia_gen_guardar_con_datos(red: entero, grupo: entero, ruta: &texto) -> entero
+externo funcion nooki_ia_gen_cargar(ruta: &texto) -> entero
+externo funcion nooki_ia_gen_datos_de_modelo(red: entero) -> entero
+externo funcion nooki_ia_gen_liberar(red: entero) -> vacio
+
 // Crea una red con esas entradas (1 a 4) y neuronas ocultas.
 publico funcion nueva(entradas: entero, ocultas: entero) -> entero {
     retornar nooki_ia_red_nueva(entradas, ocultas)
@@ -603,7 +636,8 @@ publico funcion guardar_profunda(red: entero, ruta: &texto) -> booleano {
 }
 
 // Carga una red profunda guardada. Devuelve 0 si el archivo no sirve.
-publico funcion cargar_profunda(ruta: &texto) -> entero {
+)"
+               R"(publico funcion cargar_profunda(ruta: &texto) -> entero {
     retornar nooki_ia_profunda_cargar(ruta)
 }
 
@@ -623,6 +657,180 @@ publico funcion error(red: entero) -> flotante {
 
 publico funcion liberar(red: entero) -> vacio {
     nooki_ia_red_liberar(red)
+}
+
+/* --- Redes configurables (v1.35) ---
+ * Capas ocultas dinamicas, activaciones, perdidas y optimizadores elegibles.
+ * Los datos van en un conjunto aparte: la red no guarda las muestras. */
+
+// Red de clasificacion: salida softmax y entropia cruzada. Anade capas ocultas
+// con `agregar_capa`; la clasica `nueva_clases` sigue existiendo.
+publico funcion clasificador(entradas: entero, clases: entero, semilla: entero) -> entero {
+    retornar nooki_ia_gen_clasificador(entradas, clases, semilla)
+}
+
+// Red de regresion: salida lineal y error cuadratico medio.
+publico funcion regresor(entradas: entero, salidas: entero, semilla: entero) -> entero {
+    retornar nooki_ia_gen_regresor(entradas, salidas, semilla)
+}
+
+// Anade una capa oculta (lineal, sigmoide, tanh o relu) antes de la salida.
+publico funcion agregar_capa(red: entero, neuronas: entero, activacion: &texto) -> booleano {
+    retornar nooki_ia_gen_agregar_capa(red, neuronas, activacion) != 0
+}
+
+// Cambia la activacion de la capa de salida.
+publico funcion salida(red: entero, activacion: &texto) -> booleano {
+    retornar nooki_ia_gen_salida(red, activacion) != 0
+}
+
+// Perdida: "entropia" (con softmax), "binaria" (con sigmoide) o "mse".
+publico funcion perdida(red: entero, nombre: &texto) -> booleano {
+    retornar nooki_ia_gen_perdida(red, nombre) != 0
+}
+
+// Optimizador: "sgd", "momento", "rmsprop" o "adam".
+publico funcion optimizador(red: entero, nombre: &texto, tasa: flotante) -> booleano {
+    retornar nooki_ia_gen_optimizador(red, nombre, tasa) != 0
+}
+
+// Muestras por paso de optimizacion.
+publico funcion lotes(red: entero, lote: entero) -> booleano {
+    retornar nooki_ia_gen_lotes(red, lote) != 0
+}
+
+// L2 sobre los pesos y dropout (0..1) en las capas ocultas.
+publico funcion regularizacion(red: entero, l2: flotante, dropout: flotante) -> booleano {
+    retornar nooki_ia_gen_regularizacion(red, l2, dropout) != 0
+}
+
+// Parada temprana: paciencia (epocas sin mejorar) y mejora minima de la perdida.
+publico funcion parada(red: entero, paciencia: entero, mejora: flotante) -> booleano {
+    retornar nooki_ia_gen_parada(red, paciencia, mejora) != 0
+}
+
+// Peso de cada clase (solo para clasificacion con entropia).
+publico funcion pesos_clase(red: entero, pesos: &Vector<flotante>) -> booleano {
+    retornar nooki_ia_gen_pesos_clase(red, pesos) != 0
+}
+
+publico funcion capas(red: entero) -> entero {
+    retornar nooki_ia_gen_capas(red)
+}
+
+publico funcion parametros(red: entero) -> entero {
+    retornar nooki_ia_gen_parametros(red)
+}
+
+publico funcion salidas(red: entero) -> entero {
+    retornar nooki_ia_gen_salidas(red)
+}
+
+// --- Conjuntos de datos ---
+
+// Crea un conjunto de filas con `salidas` valores de salida por fila.
+publico funcion conjunto(entradas: entero, salidas: entero) -> entero {
+    retornar nooki_ia_gen_conjunto(entradas, salidas)
+}
+
+// Anade una fila de clasificacion: `clase` se guarda como one-hot.
+publico funcion conjunto_clase(grupo: entero, x: &Vector<flotante>, cual: entero) -> booleano {
+    retornar nooki_ia_gen_conjunto_clase(grupo, x, cual) != 0
+}
+
+// Anade una fila con su vector de salida (regresion o varias etiquetas).
+publico funcion conjunto_fila(grupo: entero, x: &Vector<flotante>, y: &Vector<flotante>) -> booleano {
+    retornar nooki_ia_gen_conjunto_fila(grupo, x, y) != 0
+}
+
+publico funcion conjunto_filas(grupo: entero) -> entero {
+    retornar nooki_ia_gen_conjunto_filas(grupo)
+}
+
+publico funcion liberar_conjunto(grupo: entero) -> vacio {
+    nooki_ia_gen_conjunto_liberar(grupo)
+}
+
+// --- Entrenamiento y evaluacion ---
+
+// Entrena `vueltas` epocas; devuelve las hechas, o -1 si algo no cuadra.
+publico funcion entrenar_conjunto(red: entero, grupo: entero, vueltas: entero) -> entero {
+    retornar nooki_ia_gen_entrenar_conjunto(red, grupo, vueltas)
+}
+
+// Como `entrenar_conjunto`, con parada temprana mirando el conjunto de validacion.
+publico funcion entrenar_validando(red: entero, grupo: entero, validacion: entero,
+                                   vueltas: entero) -> entero {
+    retornar nooki_ia_gen_entrenar_validando(red, grupo, validacion, vueltas)
+}
+
+// Perdida media del conjunto; -1 si no cuadra.
+publico funcion error_conjunto(red: entero, grupo: entero) -> flotante {
+    retornar nooki_ia_gen_error_conjunto(red, grupo)
+}
+
+// Fraccion de aciertos del conjunto; -1 si la perdida no es de clasificacion.
+publico funcion exactitud(red: entero, grupo: entero) -> flotante {
+    retornar nooki_ia_gen_exactitud(red, grupo)
+}
+
+// Error relativo maximo de los gradientes frente a diferencias finitas; -1 si no aplica.
+publico funcion comprobar_gradiente(red: entero, grupo: entero) -> flotante {
+    retornar nooki_ia_gen_comprobar_gradiente(red, grupo)
+}
+
+// Clase predicha (o 0/1 con binaria de una salida); -1 si no es clasificacion.
+publico funcion clasificar(red: entero, x: &Vector<flotante>) -> entero {
+    retornar nooki_ia_gen_clasificar(red, x)
+}
+
+// Salidas de la capa final, tal cual (para regresion).
+publico funcion valores(red: entero, x: &Vector<flotante>) -> Vector<flotante> {
+    variable resultado = Vector<flotante>.nuevo()
+    variable cuantas = nooki_ia_gen_salidas(red)
+    variable i = 0
+    mientras (i < cuantas) {
+        resultado.agregar(nooki_ia_gen_salida_indice(red, x, i))
+        i = i + 1
+    }
+    retornar resultado
+}
+
+// Salidas de la capa final (probabilidades si la salida es softmax o sigmoide).
+publico funcion probabilidades(red: entero, x: &Vector<flotante>) -> Vector<flotante> {
+    variable resultado = Vector<flotante>.nuevo()
+    variable cuantas = nooki_ia_gen_salidas(red)
+    variable i = 0
+    mientras (i < cuantas) {
+        resultado.agregar(nooki_ia_gen_salida_indice(red, x, i))
+        i = i + 1
+    }
+    retornar resultado
+}
+
+// --- Guardar y liberar ---
+
+// Guarda pesos y configuracion; no guarda las muestras.
+publico funcion guardar_modelo(red: entero, ruta: &texto) -> booleano {
+    retornar nooki_ia_gen_guardar(red, ruta) != 0
+}
+
+// Guarda ademas el conjunto de datos.
+publico funcion guardar_modelo_con_datos(red: entero, grupo: entero, ruta: &texto) -> booleano {
+    retornar nooki_ia_gen_guardar_con_datos(red, grupo, ruta) != 0
+}
+
+publico funcion cargar_modelo(ruta: &texto) -> entero {
+    retornar nooki_ia_gen_cargar(ruta)
+}
+
+// El conjunto que venia en el archivo, o 0. Es de la red: no se libera aparte.
+publico funcion conjunto_de_modelo(red: entero) -> entero {
+    retornar nooki_ia_gen_datos_de_modelo(red)
+}
+
+publico funcion liberar_red(red: entero) -> vacio {
+    nooki_ia_gen_liberar(red)
 }
 )";
     }

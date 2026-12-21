@@ -1,0 +1,75 @@
+// El modelo guarda pesos y configuracion, no las muestras; con
+// `guardar_modelo_con_datos` se guardan tambien.
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable a = Vector<flotante>.nuevo()
+    a.agregar(0.0)
+    a.agregar(0.0)
+    variable b = Vector<flotante>.nuevo()
+    b.agregar(0.0)
+    b.agregar(1.0)
+    variable c = Vector<flotante>.nuevo()
+    c.agregar(1.0)
+    c.agregar(0.0)
+    variable e = Vector<flotante>.nuevo()
+    e.agregar(1.0)
+    e.agregar(1.0)
+    variable d = redes.conjunto(2, 2)
+    redes.conjunto_clase(d, &a, 0)
+    redes.conjunto_clase(d, &b, 1)
+    redes.conjunto_clase(d, &c, 1)
+    redes.conjunto_clase(d, &e, 0)
+
+    variable red = redes.clasificador(2, 2, 5)
+    redes.agregar_capa(red, 8, "tanh")
+    redes.optimizador(red, "adam", 0.05)
+    redes.lotes(red, 4)
+    redes.entrenar_conjunto(red, d, 300)
+
+    variable ruta = "red0188.red" + ""
+    redes.guardar_modelo(red, &ruta)
+    variable copia = redes.cargar_modelo(&ruta)
+    variable capas_iguales = "no"
+    si (redes.capas(copia) == redes.capas(red) && redes.salidas(copia) == redes.salidas(red)) {
+        capas_iguales = "si"
+    }
+    imprimir("capas iguales: " + capas_iguales)
+    variable sin_datos = "no"
+    si (redes.conjunto_de_modelo(copia) == 0) {
+        sin_datos = "si"
+    }
+    imprimir("sin datos: " + sin_datos)
+    variable p = Vector<flotante>.nuevo()
+    p.agregar(1.0)
+    p.agregar(0.0)
+    variable predice = "no"
+    si (redes.clasificar(copia, &p) == redes.clasificar(red, &p)) {
+        predice = "si"
+    }
+    imprimir("predice igual: " + predice)
+
+    variable ruta2 = "red0188_datos.red" + ""
+    redes.guardar_modelo_con_datos(red, d, &ruta2)
+    variable copia2 = redes.cargar_modelo(&ruta2)
+    variable incluido = redes.conjunto_de_modelo(copia2)
+    imprimir("filas incluidas: " + textos.de_entero(redes.conjunto_filas(incluido)))
+    variable predice2 = "no"
+    si (redes.clasificar(copia2, &p) == redes.clasificar(red, &p)) {
+        predice2 = "si"
+    }
+    imprimir("predice igual con datos: " + predice2)
+
+    variable sigue = "no"
+    si (redes.entrenar_conjunto(copia, d, 1) == 1) {
+        sigue = "si"
+    }
+    imprimir("sigue entrenando: " + sigue)
+
+    redes.liberar_red(copia2)
+    redes.liberar_red(copia)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

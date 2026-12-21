@@ -1,0 +1,6 @@
+capas iguales: si
+sin datos: si
+predice igual: si
+filas incluidas: 4
+predice igual con datos: si
+sigue entrenando: si

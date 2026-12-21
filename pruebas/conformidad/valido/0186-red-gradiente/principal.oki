@@ -1,0 +1,88 @@
+// Los gradientes escritos a mano coinciden con diferencias finitas en las
+// tres perdidas (entropia con softmax, binaria con sigmoide y mse).
+usar redes
+usar textos
+
+funcion v(x: flotante, y: flotante) -> Vector<flotante> {
+    variable r = Vector<flotante>.nuevo()
+    r.agregar(x)
+    r.agregar(y)
+    retornar r
+}
+
+funcion estado(e: flotante) -> texto {
+    si (e >= 0.0 && e < 0.001) {
+        retornar "ok" + ""
+    }
+    retornar "mal" + ""
+}
+
+funcion principal() -> entero {
+    // --- softmax + entropia ---
+    variable a = v(0.0, 0.0)
+    variable b = v(0.0, 1.0)
+    variable c = v(1.0, 0.0)
+    variable e = v(1.0, 1.0)
+    variable d = redes.conjunto(2, 2)
+    redes.conjunto_clase(d, &a, 0)
+    redes.conjunto_clase(d, &b, 1)
+    redes.conjunto_clase(d, &c, 1)
+    redes.conjunto_clase(d, &e, 0)
+    variable red = redes.clasificador(2, 2, 3)
+    redes.agregar_capa(red, 4, "tanh")
+    imprimir("softmax: " + estado(redes.comprobar_gradiente(red, d)))
+
+    // --- sigmoide + binaria ---
+    variable y0 = Vector<flotante>.nuevo()
+    y0.agregar(0.0)
+    variable y1 = Vector<flotante>.nuevo()
+    y1.agregar(1.0)
+    variable db = redes.conjunto(2, 1)
+    redes.conjunto_fila(db, &a, &y0)
+    redes.conjunto_fila(db, &b, &y1)
+    redes.conjunto_fila(db, &c, &y1)
+    redes.conjunto_fila(db, &e, &y0)
+    variable bina = redes.regresor(2, 1, 5)
+    redes.agregar_capa(bina, 4, "tanh")
+    redes.salida(bina, "sigmoide")
+    redes.perdida(bina, "binaria")
+    imprimir("binaria: " + estado(redes.comprobar_gradiente(bina, db)))
+
+    // --- lineal + mse, dos salidas ---
+    variable o1 = Vector<flotante>.nuevo()
+    o1.agregar(0.0)
+    o1.agregar(0.0)
+    variable o2 = Vector<flotante>.nuevo()
+    o2.agregar(2.0)
+    o2.agregar(0.0)
+    variable o3 = Vector<flotante>.nuevo()
+    o3.agregar(0.0)
+    o3.agregar(2.0)
+    variable o4 = Vector<flotante>.nuevo()
+    o4.agregar(2.0)
+    o4.agregar(2.0)
+    variable dr = redes.conjunto(2, 2)
+    redes.conjunto_fila(dr, &a, &o1)
+    redes.conjunto_fila(dr, &c, &o2)
+    redes.conjunto_fila(dr, &b, &o3)
+    redes.conjunto_fila(dr, &e, &o4)
+    variable reg = redes.regresor(2, 2, 9)
+    redes.agregar_capa(reg, 6, "tanh")
+    imprimir("mse: " + estado(redes.comprobar_gradiente(reg, dr)))
+
+    // El dropout impide comprobar gradientes (la mascara no es derivable).
+    redes.regularizacion(red, 0.0, 0.2)
+    variable con_dropout = "no"
+    si (redes.comprobar_gradiente(red, d) < 0.0) {
+        con_dropout = "si"
+    }
+    imprimir("dropout rechazado: " + con_dropout)
+
+    redes.liberar_red(reg)
+    redes.liberar_red(bina)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(dr)
+    redes.liberar_conjunto(db)
+    redes.liberar_conjunto(d)
+    retornar 0
+}
