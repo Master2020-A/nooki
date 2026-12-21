@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-**28 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
+**29 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
 copiadas de la fuente que va dentro del compilador.
 
 ### `accesibilidad`
@@ -208,6 +208,48 @@ publico funcion a_precision(a: entero, precision: entero) -> entero {
 ```
 ```text
 publico funcion atras(nodo: entero) -> vacio {
+```
+
+### `capas`
+
+```text
+publico funcion densa(entradas: entero, salidas: entero, semilla: entero) -> entero {
+```
+```text
+publico funcion relu() -> entero {
+```
+```text
+publico funcion sigmoide() -> entero {
+```
+```text
+publico funcion tanh() -> entero {
+```
+```text
+publico funcion softmax() -> entero {
+```
+```text
+publico funcion dropout(tasa: flotante, semilla: entero) -> entero {
+```
+```text
+publico funcion secuencial() -> entero {
+```
+```text
+publico funcion agregar(modelo: entero, capa: entero) -> booleano {
+```
+```text
+publico funcion adelante(objeto: entero, x: entero) -> entero {
+```
+```text
+publico funcion parametros(objeto: entero) -> Vector<entero> {
+```
+```text
+publico funcion descenso(objeto: entero, tasa: flotante) -> entero {
+```
+```text
+publico funcion modo(objeto: entero, entrenar: booleano) -> vacio {
+```
+```text
+publico funcion liberar(objeto: entero) -> vacio {
 ```
 
 ### `controles`

@@ -1,0 +1,117 @@
+// Dropout: mascara reproducible por semilla, escala 1/(1-tasa), gradiente a
+// traves de la mascara, modo de evaluacion y propagacion del modo al modelo.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion gradiente_de(nodo: entero) -> Vector<flotante> {
+    variable g = autogradf.gradiente(nodo)
+    variable v = tensorf.a_vector(g)
+    tensorf.liberar(g)
+    retornar v
+}
+
+funcion iguales(a: &Vector<flotante>, b: &Vector<flotante>) -> booleano {
+    si (a.largo() != b.largo()) {
+        retornar falso
+    }
+    variable i = 0
+    mientras (i < a.largo()) {
+        si (a.obtener(i) != b.obtener(i)) {
+            retornar falso
+        }
+        i = i + 1
+    }
+    retornar verdadero
+}
+
+funcion principal() -> entero {
+    variable f24 = Vector<entero>.nuevo()
+    f24.agregar(2)
+    f24.agregar(4)
+    variable dx = Vector<flotante>.nuevo()
+    variable i = 0
+    mientras (i < 8) {
+        dx.agregar(1.0)
+        i = i + 1
+    }
+    variable x = hoja(&dx, &f24)
+    variable d1 = capas.dropout(0.5, 123)
+    variable d2 = capas.dropout(0.5, 123)
+    variable out1 = capas.adelante(d1, x)
+    variable out2 = capas.adelante(d2, x)
+    variable v1 = valores_de(out1)
+    variable v2 = valores_de(out2)
+    variable misma: booleano = iguales(&v1, &v2)
+    variable texto_misma = "no"
+    si (misma) {
+        texto_misma = "si"
+    }
+    imprimir("misma_mascara: " + texto_misma)
+
+    variable escala = verdadero
+    i = 0
+    mientras (i < v1.largo()) {
+        si (v1.obtener(i) != 0.0 && v1.obtener(i) != 2.0) {
+            escala = falso
+        }
+        i = i + 1
+    }
+    variable texto_escala = "no"
+    si (escala) {
+        texto_escala = "si"
+    }
+    imprimir("escala: " + texto_escala)
+
+    variable loss = autogradf.suma_total(out1)
+    autogradf.atras(loss)
+    variable gx = gradiente_de(x)
+    variable texto_grad = "no"
+    si (iguales(&v1, &gx)) {
+        texto_grad = "si"
+    }
+    imprimir("gradiente: " + texto_grad)
+
+    capas.modo(d1, falso)
+    variable out_eval = capas.adelante(d1, x)
+    variable v_eval = valores_de(out_eval)
+    variable texto_eval = "no"
+    si (iguales(&v_eval, &dx)) {
+        texto_eval = "si"
+    }
+    imprimir("evaluar: " + texto_eval)
+
+    variable modelo = capas.secuencial()
+    variable agregado = capas.agregar(modelo, d2)
+    capas.modo(modelo, falso)
+    variable out_model = capas.adelante(modelo, x)
+    variable v_model = valores_de(out_model)
+    variable texto_model = "no"
+    si (iguales(&v_model, &dx)) {
+        texto_model = "si"
+    }
+    imprimir("modelo_eval: " + texto_model)
+
+    variable pdrop = capas.parametros(d1)
+    imprimir("parametros_dropout " + textos.de_entero(pdrop.largo()))
+
+    capas.liberar(d1)
+    capas.liberar(modelo)
+    autogradf.liberar(0)
+    retornar 0
+}

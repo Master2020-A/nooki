@@ -1,0 +1,5 @@
+parametros 2
+formula: si
+formas 1 3 2 3 3
+repetible: si
+distinta: si

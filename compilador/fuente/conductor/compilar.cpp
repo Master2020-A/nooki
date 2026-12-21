@@ -1450,6 +1450,103 @@ publico funcion atras(nodo: entero) -> vacio {
 }
 )nooki";
     }
+    if (modulo == "capas") {
+        return R"nooki(// Biblioteca estándar: capas y modelos secuenciales sobre autogradf.
+// Las capas densas guardan sus pesos y sesgos como hojas de autogradf. Crear
+// capas y modelos antes de tomar marcas: una marca solo debe liberar el grafo
+// de cada paso, no las hojas de los parámetros. `liberar` libera las
+// estructuras de las capas, no los nodos de autogradf.
+
+externo funcion nooki_ia_cap_densa(entradas: entero, salidas: entero, semilla: entero) -> entero
+externo funcion nooki_ia_cap_relu() -> entero
+externo funcion nooki_ia_cap_sigmoide() -> entero
+externo funcion nooki_ia_cap_tanh() -> entero
+externo funcion nooki_ia_cap_softmax() -> entero
+externo funcion nooki_ia_cap_dropout(tasa: flotante, semilla: entero) -> entero
+externo funcion nooki_ia_cap_secuencial() -> entero
+externo funcion nooki_ia_cap_agregar(modelo: entero, capa: entero) -> entero
+externo funcion nooki_ia_cap_adelante(objeto: entero, x: entero) -> entero
+externo funcion nooki_ia_cap_parametros_total(objeto: entero) -> entero
+externo funcion nooki_ia_cap_parametro(objeto: entero, indice: entero) -> entero
+externo funcion nooki_ia_cap_descenso(objeto: entero, tasa: flotante) -> entero
+externo funcion nooki_ia_cap_modo(objeto: entero, entrenando: entero) -> vacio
+externo funcion nooki_ia_cap_liberar(objeto: entero) -> vacio
+
+// Capa densa: pesos (entradas x salidas) y sesgo (salidas), inicializados con
+// Xavier uniforme a partir de la semilla, en precision 64.
+publico funcion densa(entradas: entero, salidas: entero, semilla: entero) -> entero {
+    retornar nooki_ia_cap_densa(entradas, salidas, semilla)
+}
+
+publico funcion relu() -> entero {
+    retornar nooki_ia_cap_relu()
+}
+
+publico funcion sigmoide() -> entero {
+    retornar nooki_ia_cap_sigmoide()
+}
+
+publico funcion tanh() -> entero {
+    retornar nooki_ia_cap_tanh()
+}
+
+publico funcion softmax() -> entero {
+    retornar nooki_ia_cap_softmax()
+}
+
+// Dropout: apaga cada elemento con probabilidad `tasa` y escala el resto por
+// 1/(1-tasa). Usa su propia semilla y se desactiva con `modo`.
+publico funcion dropout(tasa: flotante, semilla: entero) -> entero {
+    retornar nooki_ia_cap_dropout(tasa, semilla)
+}
+
+publico funcion secuencial() -> entero {
+    retornar nooki_ia_cap_secuencial()
+}
+
+// Añade una capa al modelo. Si devuelve verdadero, el modelo pasa a ser dueño
+// de la capa y no se debe liberar por separado.
+publico funcion agregar(modelo: entero, capa: entero) -> booleano {
+    retornar nooki_ia_cap_agregar(modelo, capa) != 0
+}
+
+// Aplica una capa o un modelo secuencial a un nodo de autogradf y devuelve el
+// nodo de salida.
+publico funcion adelante(objeto: entero, x: entero) -> entero {
+    retornar nooki_ia_cap_adelante(objeto, x)
+}
+
+// Nodos hoja de autogradf que son los parámetros de la capa o del modelo.
+// No se liberan: pertenecen al grafo de autogradf.
+publico funcion parametros(objeto: entero) -> Vector<entero> {
+    variable resultado = Vector<entero>.nuevo()
+    variable total = nooki_ia_cap_parametros_total(objeto)
+    variable i = 0
+    mientras (i < total) {
+        resultado.agregar(nooki_ia_cap_parametro(objeto, i))
+        i = i + 1
+    }
+    retornar resultado
+}
+
+// Un paso de descenso de gradiente (SGD) sobre los parámetros densos después
+// de `autogradf.atras`. Devuelve cuantos tensores de parámetros actualizó.
+publico funcion descenso(objeto: entero, tasa: flotante) -> entero {
+    retornar nooki_ia_cap_descenso(objeto, tasa)
+}
+
+// Activa o desactiva el modo de entrenamiento del dropout, recursivamente.
+publico funcion modo(objeto: entero, entrenar: booleano) -> vacio {
+    nooki_ia_cap_modo(objeto, entrenar como entero)
+}
+
+// Libera una capa o un modelo y las capas que contiene. No libera los nodos de
+// autogradf ni los tensores de sus parámetros.
+publico funcion liberar(objeto: entero) -> vacio {
+    nooki_ia_cap_liberar(objeto)
+}
+)nooki";
+    }
     if (modulo == "resultado") {
         return R"(// Biblioteca estándar: el resultado de una operación que puede fallar.
 publico enumeracion resultado {
@@ -4255,7 +4352,7 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
         hace_falta_ui = true;
     }
     if (clave == "tensor" || clave == "tabla" || clave == "autograd" || clave == "redes" ||
-        clave == "aleatorio" || clave == "tensorf" || clave == "autogradf") {
+        clave == "aleatorio" || clave == "tensorf" || clave == "autogradf" || clave == "capas") {
         hace_falta_ia = true;
     }
     // Los hilos necesitan su capa C, que no viaja en el preludio.

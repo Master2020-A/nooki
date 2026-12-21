@@ -1,0 +1,3 @@
+parametros 4 111
+descenso 4
+xor: si

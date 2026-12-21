@@ -1,0 +1,109 @@
+// Capa densa: parametros, formas de entrada 1D y por lotes, formula
+// producto + sesgo y repetibilidad de la inicializacion por semilla.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion iguales(a: &Vector<flotante>, b: &Vector<flotante>) -> booleano {
+    si (a.largo() != b.largo()) {
+        retornar falso
+    }
+    variable i = 0
+    mientras (i < a.largo()) {
+        si (a.obtener(i) != b.obtener(i)) {
+            retornar falso
+        }
+        i = i + 1
+    }
+    retornar verdadero
+}
+
+funcion principal() -> entero {
+    variable f2 = Vector<entero>.nuevo()
+    f2.agregar(2)
+    variable f32 = Vector<entero>.nuevo()
+    f32.agregar(3)
+    f32.agregar(2)
+    variable d = capas.densa(2, 3, 7)
+    variable pd = capas.parametros(d)
+    imprimir("parametros " + textos.de_entero(pd.largo()))
+
+    variable dx1 = Vector<flotante>.nuevo()
+    dx1.agregar(1.0)
+    dx1.agregar(2.0)
+    variable dx2 = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        dx2.agregar(i como flotante)
+        i = i + 1
+    }
+    variable x1 = hoja(&dx1, &f2)
+    variable x2 = hoja(&dx2, &f32)
+    variable out1 = capas.adelante(d, x1)
+    variable out2 = capas.adelante(d, x2)
+    variable w = pd.obtener(0)
+    variable b = pd.obtener(1)
+    variable manual = autogradf.suma(autogradf.producto(x1, w), b)
+    variable vout1 = valores_de(out1)
+    variable vman = valores_de(manual)
+    variable formula = "no"
+    si (iguales(&vout1, &vman)) {
+        formula = "si"
+    }
+    imprimir("formula: " + formula)
+
+    variable vo1 = autogradf.valor(out1)
+    variable fo1 = tensorf.forma(vo1)
+    variable ro1 = tensorf.rango(vo1)
+    tensorf.liberar(vo1)
+    variable vo2 = autogradf.valor(out2)
+    variable fo2 = tensorf.forma(vo2)
+    variable ro2 = tensorf.rango(vo2)
+    tensorf.liberar(vo2)
+    imprimir("formas " + textos.de_entero(ro1) + " " + textos.de_entero(fo1.obtener(0)) + " " + textos.de_entero(ro2) + " " + textos.de_entero(fo2.obtener(0)) + " " + textos.de_entero(fo2.obtener(1)))
+
+    variable d1 = capas.densa(2, 3, 99)
+    variable d2 = capas.densa(2, 3, 99)
+    variable d3 = capas.densa(2, 3, 100)
+    variable p1 = capas.parametros(d1)
+    variable p2 = capas.parametros(d2)
+    variable p3 = capas.parametros(d3)
+    variable w1 = valores_de(p1.obtener(0))
+    variable w2 = valores_de(p2.obtener(0))
+    variable w3 = valores_de(p3.obtener(0))
+    variable b1 = valores_de(p1.obtener(1))
+    variable b2 = valores_de(p2.obtener(1))
+    variable misma: booleano = iguales(&w1, &w2) && iguales(&b1, &b2)
+    variable repetible = "no"
+    si (misma) {
+        repetible = "si"
+    }
+    imprimir("repetible: " + repetible)
+    variable distinta = "no"
+    si (iguales(&w1, &w3) == falso) {
+        distinta = "si"
+    }
+    imprimir("distinta: " + distinta)
+
+    capas.liberar(d)
+    capas.liberar(d1)
+    capas.liberar(d2)
+    capas.liberar(d3)
+    autogradf.liberar(0)
+    retornar 0
+}

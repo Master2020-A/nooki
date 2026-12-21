@@ -3,7 +3,26 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.39.0] — 2026-12-20
+
+### Sprint 284 — Capas genéricas (2026-12-20)
+
+- Nuevo módulo `capas`: `densa(entradas, salidas, semilla)` con pesos Xavier uniformes y sesgo en
+  precisión 64, capas `relu`, `sigmoide`, `tanh` y `softmax`, `dropout(tasa, semilla)` con máscara
+  local y modo entrenamiento/evaluación, y modelos `secuencial` con `agregar` y `adelante`.
+- `parametros(objeto)` devuelve las hojas de `autogradf` de los parámetros (pesos y sesgo por cada
+  densa; nada para activaciones y dropout). `descenso(objeto, tasa)` hace un paso de SGD tras
+  `autogradf.atras` y devuelve cuántos parámetros actualizó. `modo` propaga entrenamiento/evaluación.
+- Propiedad: `agregar` transfiere la capa al modelo; `liberar` libera las estructuras de capas y no
+  los nodos de autogradf. Las capas y sus parámetros se crean antes de `marca`/`soltar_hasta`.
+- Casos `0204-capas-secuencial` (MLP entrenado en XOR con SGD), `0205-capas-densa` (formas, fórmula,
+  semilla y parámetros) y `0206-capas-dropout` (máscara reproducible, escala, gradiente, evaluación y
+  modo del modelo); 276 casos de conformidad, 205 medidos en memoria.
+- Documentación: spec §56, manual §23 (capas y modelos secuenciales), guía, LEEME (29 módulos) y
+  referencia regenerada.
+
 ## [1.38.0] — 2026-12-20
+
 
 ### Sprint 283 — Autograd sobre tensores (2026-12-20)
 

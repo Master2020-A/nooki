@@ -1646,6 +1646,14 @@ los detalles.
 `marca`/`soltar_hasta` liberan los grafos temporales. El autograd escalar (`autograd`) sigue igual.
 El manual (§23) y la especificación (§55) tienen los detalles.
 
+### Capas y modelos secuenciales
+
+`capas` (v1.39) añade capas densas, activaciones, dropout y modelos `secuencial` sobre `autogradf`.
+`capas.parametros` devuelve las hojas de los parámetros, `capas.descenso` aplica un paso de SGD
+después de `autogradf.atras` y `capas.modo` controla el dropout. Las capas se crean antes de las
+marcas y el modelo es dueño de las capas que agrega. El manual (§23) y la especificación (§56) tienen
+los detalles.
+
 ---
 
 ## 20. Las herramientas del día a día

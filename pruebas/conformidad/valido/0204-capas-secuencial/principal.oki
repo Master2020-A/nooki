@@ -1,0 +1,79 @@
+// Un modelo secuencial (densa + relu + densa) se entrena en XOR con SGD.
+// Se comprueban el numero de parametros, las capas agregadas y la convergencia.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion principal() -> entero {
+    variable f42 = Vector<entero>.nuevo()
+    f42.agregar(4)
+    f42.agregar(2)
+    variable f41 = Vector<entero>.nuevo()
+    f41.agregar(4)
+    f41.agregar(1)
+    variable dx = Vector<flotante>.nuevo()
+    dx.agregar(0.0)
+    dx.agregar(0.0)
+    dx.agregar(0.0)
+    dx.agregar(1.0)
+    dx.agregar(1.0)
+    dx.agregar(0.0)
+    dx.agregar(1.0)
+    dx.agregar(1.0)
+    variable dy = Vector<flotante>.nuevo()
+    dy.agregar(0.0)
+    dy.agregar(1.0)
+    dy.agregar(1.0)
+    dy.agregar(0.0)
+    variable x = hoja(&dx, &f42)
+    variable y = hoja(&dy, &f41)
+    variable modelo = capas.secuencial()
+    variable d1 = capas.densa(2, 8, 1)
+    variable d2 = capas.densa(8, 1, 2)
+    variable a1 = capas.agregar(modelo, d1)
+    variable a2 = capas.agregar(modelo, capas.relu())
+    variable a3 = capas.agregar(modelo, d2)
+    variable params = capas.parametros(modelo)
+    imprimir("parametros " + textos.de_entero(params.largo()) + " " + textos.de_entero(a1 como entero) + textos.de_entero(a2 como entero) + textos.de_entero(a3 como entero))
+    variable tasa = 0.1
+    variable epoca = 0
+    variable ultimos = 0
+    mientras (epoca < 2000) {
+        variable marca = autogradf.marca()
+        variable pred = capas.adelante(modelo, x)
+        variable err = autogradf.resta(pred, y)
+        variable loss = autogradf.media(autogradf.multiplicacion(err, err))
+        autogradf.atras(loss)
+        ultimos = capas.descenso(modelo, tasa)
+        autogradf.soltar_hasta(marca)
+        epoca = epoca + 1
+    }
+    variable marca_final = autogradf.marca()
+    variable pred_final = capas.adelante(modelo, x)
+    variable err_final = autogradf.resta(pred_final, y)
+    variable loss_final = autogradf.media(autogradf.multiplicacion(err_final, err_final))
+    variable v = autogradf.valor(loss_final)
+    variable r = tensorf.a_escalar(v)
+    tensorf.liberar(v)
+    variable vp = autogradf.valor(pred_final)
+    variable pv: Vector<flotante> = tensorf.a_vector(vp)
+    tensorf.liberar(vp)
+    imprimir("descenso " + textos.de_entero(ultimos))
+    variable ok = "no"
+    si (r < 0.01 && pv.obtener(0) < 0.2 && pv.obtener(1) > 0.8 && pv.obtener(2) > 0.8 && pv.obtener(3) < 0.2) {
+        ok = "si"
+    }
+    imprimir("xor: " + ok)
+    autogradf.soltar_hasta(marca_final)
+    capas.liberar(modelo)
+    autogradf.liberar(0)
+    retornar 0
+}

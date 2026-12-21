@@ -211,7 +211,7 @@ El compilador es una **biblioteca estática** (`nooki_nucleo`) más un ejecutabl
 | LSP | `lsp/servidor.cpp` | JSON-RPC, diagnósticos, completion, definition, formatting |
 | Formato | `formato/formateador.cpp` | sangría y espacios finales |
 | Runtime UI | `ui/runtime_ui.cpp` | C para GDI (Windows) y X11 (Linux); no macOS |
-| Runtime IA | `ia/runtime_ia.cpp` | C para tensores (enteros y flotantes), tablas, autograd (escalar y de tensores), aleatorio y redes |
+| Runtime IA | `ia/runtime_ia.cpp` | C para tensores (enteros y flotantes), tablas, autograd (escalar y de tensores), capas genéricas, aleatorio y redes |
 
 ### 3.3 Decisiones de arquitectura que explican el código
 

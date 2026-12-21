@@ -1,0 +1,6 @@
+misma_mascara: si
+escala: si
+gradiente: si
+evaluar: si
+modelo_eval: si
+parametros_dropout 0

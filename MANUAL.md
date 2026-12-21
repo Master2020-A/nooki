@@ -3206,6 +3206,58 @@ padre. `valor` y `gradiente` son copias: se liberan con `tensorf.liberar`; los n
 liberan con `liberar` (todos) o con `marca` y `soltar_hasta` (solo lo creado después de la marca). El
 autograd escalar de `autograd` sigue igual.
 
+### Capas y modelos secuenciales
+
+`capas` construye bloques sobre `autogradf`. `densa(entradas, salidas, semilla)` crea una capa con
+pesos Xavier y sesgo; `relu()`, `sigmoide()`, `tanh()` y `softmax()` crean capas de activación;
+`dropout(tasa, semilla)` crea una capa de dropout con su propia máscara. Un modelo `secuencial()`
+aplica sus capas en orden. Los parámetros son hojas de `autogradf`: `capas.parametros` las devuelve,
+`capas.descenso` da un paso de SGD tras `autogradf.atras` y `capas.modo` activa o desactiva el dropout.
+
+```nooki
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion principal() -> entero {
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(2)
+    forma.agregar(2)
+    variable datos = Vector<flotante>.nuevo()
+    datos.agregar(1.0)
+    datos.agregar(2.0)
+    datos.agregar(3.0)
+    datos.agregar(4.0)
+    variable t = tensorf.desde(&datos, &forma, 64)
+    variable x = autogradf.hoja(t)
+    tensorf.liberar(t)
+    variable modelo = capas.secuencial()
+    variable d1 = capas.densa(2, 4, 1)
+    variable d2 = capas.densa(4, 1, 2)
+    variable a1 = capas.agregar(modelo, d1)
+    variable a2 = capas.agregar(modelo, capas.relu())
+    variable a3 = capas.agregar(modelo, d2)
+    variable salida = capas.adelante(modelo, x)
+    variable v = autogradf.valor(salida)
+    variable r = tensorf.rango(v)
+    tensorf.liberar(v)
+    variable params = capas.parametros(modelo)
+    imprimir("rango " + textos.de_entero(r) + ", parametros " + textos.de_entero(params.largo()))
+    capas.liberar(modelo)
+    autogradf.liberar(0)
+    retornar 0
+}
+```
+
+`agregar` transfiere la propiedad de la capa al modelo: si devuelve verdadero, no hay que liberar la
+capa por separado. `liberar` libera las estructuras de las capas, no los nodos de `autogradf`; para
+esos están `autogradf.liberar` o `autogradf.marca`/`soltar_hasta`. Las capas y sus parámetros se
+crean antes de tomar la marca de cada paso: la marca solo debe liberar el grafo temporal. Tras
+`capas.descenso` hay que construir un grafo nuevo, porque las hojas actualizadas ya no coinciden con
+los valores guardados en las operaciones anteriores. `dropout` genera una máscara nueva en cada
+`adelante` de entrenamiento; `modo(..., falso)` lo desactiva para evaluar.
+
 ### Una red que aprende
 
 ```nooki
