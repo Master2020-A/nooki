@@ -3161,6 +3161,51 @@ vector por vector es un escalar de rango 0 y las dimensiones de lote se difunden
 sobre la última dimensión. La precisión 32 redondea de verdad a float32 y las operaciones binarias
 promocionan a 64 si alguno de los operandos es 64.
 
+### Autograd sobre tensores
+
+`autogradf` envuelve tensores de `tensorf` en un grafo de operaciones. `hoja(t)` crea una hoja con una
+copia del tensor; `suma`, `resta`, `multiplicacion`, `division`, `producto`, `relu`, `sigmoide`,
+`tanh`, `softmax`, las reducciones, `reformar`, `transpuesta` y `a_precision` añaden nodos con el
+mismo valor que en `tensorf`. `atras(nodo)` recorre el grafo, limpia los gradientes anteriores y los
+propaga; `gradiente(nodo)` y `valor(nodo)` devuelven copias de los tensores. `fijar` cambia el tensor
+de una hoja y `marca`/`soltar_hasta` liberan los nodos temporales de cada paso sin tocar las hojas.
+
+```nooki
+usar tensorf
+usar autogradf
+usar textos
+
+funcion principal() -> entero {
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(2)
+    forma.agregar(2)
+    variable datos = Vector<flotante>.nuevo()
+    datos.agregar(1.0)
+    datos.agregar(2.0)
+    datos.agregar(3.0)
+    datos.agregar(4.0)
+    variable t = tensorf.desde(&datos, &forma, 64)
+    variable x = autogradf.hoja(t)
+    tensorf.liberar(t)
+    variable salida = autogradf.suma_total(autogradf.relu(x))
+    autogradf.atras(salida)
+    imprimir(autogradf.valor_escalar(salida))
+    variable g = autogradf.gradiente(x)
+    variable gv: Vector<flotante> = tensorf.a_vector(g)
+    tensorf.liberar(g)
+    imprimir(textos.de_flotante(gv.obtener(0)))
+    autogradf.liberar(salida)
+    retornar 0
+}
+```
+
+`atras` toma como objetivo la suma de todas las salidas de la raíz: si el nodo vale un escalar, su
+gradiente inicial es 1.0; si vale un tensor, se siembra un 1.0 en cada elemento. El gradiente de
+`producto` cubre vectores y lotes con broadcasting, y las contribuciones se reducen a la forma del
+padre. `valor` y `gradiente` son copias: se liberan con `tensorf.liberar`; los nodos y sus tensores se
+liberan con `liberar` (todos) o con `marca` y `soltar_hasta` (solo lo creado después de la marca). El
+autograd escalar de `autograd` sigue igual.
+
 ### Una red que aprende
 
 ```nooki

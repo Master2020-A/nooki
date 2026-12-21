@@ -901,6 +901,7 @@ usar redes
 | `imagenes` | BMP |
 | `tensor` | matrices y estadística |
 | `tensorf` | tensor flotante: formas, broadcasting, matmul, reducciones |
+| `autogradf` | autograd sobre tensores: hojas, operaciones, atras |
 | `tabla` | columnas con nombre, filtros, orden |
 | `autograd` | gradientes |
 | `redes` | red neuronal |

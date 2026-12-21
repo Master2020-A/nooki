@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.37
+# Especificación del lenguaje NOOKI v1.38
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53) y la v1.37 (§54) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54) y la v1.38 (§55) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -2889,3 +2889,35 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
   (doble). `a_precision(t, p)` copia redondeando a 32 o 64.
 - La división sigue IEEE 754: dividir por cero produce infinito o NaN, sin pánico.
 - El módulo `tensor` (matrices de enteros en milésimas) y el módulo `autograd` (escalar) no cambian.
+
+## 55. Ampliación de la v1.38 — NORMATIVO
+
+### 55.1 Autograd sobre tensores (`autogradf`)
+
+- Un nodo de `autogradf` envuelve un tensor flotante. `hoja(t)` crea una hoja con una **copia** de
+  `t`; el tensor original sigue siendo del llamante. `fijar(nodo, t)` cambia el valor de una hoja por
+  una copia y limpia su gradiente; devuelve falso si el nodo no es hoja. Tras `fijar` hay que construir
+  un grafo nuevo: las operaciones ya creadas conservan sus valores calculados.
+- `valor(nodo)` y `gradiente(nodo)` devuelven **copias** que se liberan con `tensorf.liberar`;
+  `gradiente` devuelve 0 si no se ha ejecutado `atras`. `valor_escalar(nodo)` devuelve el único
+  elemento si el total es 1 y `0.0` en otro caso; `es_hoja(nodo)` consulta si es una hoja.
+- Operaciones diferenciables: `suma`, `resta`, `multiplicacion`, `division`, `producto`, `relu`,
+  `sigmoide`, `tanh`, `softmax`, `transpuesta`, `escalar`, `sumar_escalar`, `suma_total`, `media`,
+  `suma_eje`, `media_eje`, `maximo_eje`, `minimo_eje`, `reformar` y `a_precision`. El valor de cada nodo
+  coincide con el de la operación homónima de `tensorf`; los fallos devuelven 0.
+- `atras(nodo)` borra los gradientes de todos los nodos vivos y propaga desde `nodo`. El gradiente de
+  la raíz se siembra con `1.0` en todos sus elementos (equivale a derivar la suma de las salidas; si la
+  raíz es un escalar, es `1.0`). No libera nodos; un `atras` posterior vuelve a limpiar los gradientes.
+- Los gradientes se guardan con la precisión del valor de su nodo. Las contribuciones se reducen a la
+  forma y precisión del padre, sumando las dimensiones que se difundieron. `suma_total` y `media`
+  producen un tensor de rango 0 en precisión 64; las reducciones por eje conservan la precisión.
+- El gradiente de `producto` sigue las convenciones de NumPy: vectores 1D y broadcasting de lotes.
+  El de `maximo_eje`/`minimo_eje` va a la primera posición que alcanza el máximo o el mínimo. El de
+  `reformar` y `transpuesta` deshace la forma; el de `a_precision` redondea el gradiente a la
+  precisión del padre.
+- `marca()` devuelve una marca opaca del grafo actual; `soltar_hasta(marca)` libera los nodos creados
+  después de esa marca y sus tensores, dejando vivos los anteriores. `liberar(nodo)` libera todos los
+  nodos y sus tensores; los manejadores dejan de ser válidos. Una marca deja de valer si se liberan
+  los nodos a los que apunta.
+- Las hojas, los valores y los gradientes son tensores de `tensorf`; se aplican los mismos límites de
+  rango y total. El módulo `autograd` escalar y el módulo `tensorf` no cambian.

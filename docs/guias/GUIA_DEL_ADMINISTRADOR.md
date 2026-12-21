@@ -264,7 +264,7 @@ Nooki genera C en la carpeta temporal del sistema:
 | Archivo | Cuándo |
 |---|---|
 | `nooki_<stem>.c` | siempre que se compila |
-| `nooki_ia_<stem>.c` | si el programa usa `tensor`, `tensorf`, `tabla`, `autograd`, `redes`, `aleatorio` o `ml` |
+| `nooki_ia_<stem>.c` | si el programa usa `tensor`, `tensorf`, `tabla`, `autograd`, `autogradf`, `redes`, `aleatorio` o `ml` |
 | `nooki_ui_<stem>.c` | si el programa usa `ventana` o `imagenes` |
 | `nooki_salida_<stem>.exe` | si la ruta de salida tiene caracteres no ASCII (Windows) |
 

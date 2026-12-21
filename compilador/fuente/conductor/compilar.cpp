@@ -1280,6 +1280,176 @@ publico funcion a_precision(t: entero, precision: entero) -> entero {
 }
 )nooki";
     }
+    if (modulo == "autogradf") {
+        return R"nooki(// Biblioteca estándar: autograd sobre tensores flotantes.
+// Cada nodo guarda un tensor con dueño; `atras` recorre el grafo y acumula
+// gradientes. `valor` y `gradiente` devuelven copias que hay que liberar con
+// `tensorf.liberar`; los nodos y sus tensores se liberan con `liberar` (todo) o
+// con `soltar_hasta` (lo creado despues de una marca).
+
+externo funcion nooki_ia_ag_hoja(t: entero) -> entero
+externo funcion nooki_ia_ag_fijar(nodo: entero, t: entero) -> entero
+externo funcion nooki_ia_ag_valor(nodo: entero) -> entero
+externo funcion nooki_ia_ag_gradiente(nodo: entero) -> entero
+externo funcion nooki_ia_ag_valor_escalar(nodo: entero) -> flotante
+externo funcion nooki_ia_ag_es_hoja(nodo: entero) -> entero
+externo funcion nooki_ia_ag_marca() -> entero
+externo funcion nooki_ia_ag_soltar_hasta(marca: entero) -> vacio
+externo funcion nooki_ia_ag_liberar(nodo: entero) -> vacio
+externo funcion nooki_ia_ag_suma(a: entero, b: entero) -> entero
+externo funcion nooki_ia_ag_resta(a: entero, b: entero) -> entero
+externo funcion nooki_ia_ag_multiplicacion(a: entero, b: entero) -> entero
+externo funcion nooki_ia_ag_division(a: entero, b: entero) -> entero
+externo funcion nooki_ia_ag_producto(a: entero, b: entero) -> entero
+externo funcion nooki_ia_ag_relu(a: entero) -> entero
+externo funcion nooki_ia_ag_sigmoide(a: entero) -> entero
+externo funcion nooki_ia_ag_tanh(a: entero) -> entero
+externo funcion nooki_ia_ag_softmax(a: entero) -> entero
+externo funcion nooki_ia_ag_transpuesta(a: entero) -> entero
+externo funcion nooki_ia_ag_escalar(a: entero, factor: flotante) -> entero
+externo funcion nooki_ia_ag_sumar_escalar(a: entero, factor: flotante) -> entero
+externo funcion nooki_ia_ag_suma_total(a: entero) -> entero
+externo funcion nooki_ia_ag_media(a: entero) -> entero
+externo funcion nooki_ia_ag_suma_eje(a: entero, eje: entero) -> entero
+externo funcion nooki_ia_ag_media_eje(a: entero, eje: entero) -> entero
+externo funcion nooki_ia_ag_maximo_eje(a: entero, eje: entero) -> entero
+externo funcion nooki_ia_ag_minimo_eje(a: entero, eje: entero) -> entero
+externo funcion nooki_ia_ag_reformar(a: entero, forma: &Vector<entero>) -> entero
+externo funcion nooki_ia_ag_a_precision(a: entero, precision: entero) -> entero
+externo funcion nooki_ia_ag_atras(nodo: entero) -> vacio
+
+// Crea una hoja que copia el tensor `t` (el tensor original sigue siendo del
+// llamante).
+publico funcion hoja(t: entero) -> entero {
+    retornar nooki_ia_ag_hoja(t)
+}
+
+// Cambia el tensor de una hoja por una copia de `t` y limpia su gradiente.
+publico funcion fijar(nodo: entero, t: entero) -> booleano {
+    retornar nooki_ia_ag_fijar(nodo, t) != 0
+}
+
+// Copia del tensor que vale este nodo; liberala con `tensorf.liberar`.
+publico funcion valor(nodo: entero) -> entero {
+    retornar nooki_ia_ag_valor(nodo)
+}
+
+// Copia del gradiente tras `atras`, o 0 si no se ha calculado.
+publico funcion gradiente(nodo: entero) -> entero {
+    retornar nooki_ia_ag_gradiente(nodo)
+}
+
+// El unico elemento del tensor si es de un elemento; 0.0 en otro caso.
+publico funcion valor_escalar(nodo: entero) -> flotante {
+    retornar nooki_ia_ag_valor_escalar(nodo)
+}
+
+publico funcion es_hoja(nodo: entero) -> booleano {
+    retornar nooki_ia_ag_es_hoja(nodo) != 0
+}
+
+// Marca del grafo actual: `soltar_hasta(marca)` libera los nodos creados despues.
+publico funcion marca() -> entero {
+    retornar nooki_ia_ag_marca()
+}
+
+publico funcion soltar_hasta(marca: entero) -> vacio {
+    nooki_ia_ag_soltar_hasta(marca)
+}
+
+// Libera todos los nodos y sus tensores; los manejadores dejan de valer.
+publico funcion liberar(nodo: entero) -> vacio {
+    nooki_ia_ag_liberar(nodo)
+}
+
+publico funcion suma(a: entero, b: entero) -> entero {
+    retornar nooki_ia_ag_suma(a, b)
+}
+
+publico funcion resta(a: entero, b: entero) -> entero {
+    retornar nooki_ia_ag_resta(a, b)
+}
+
+publico funcion multiplicacion(a: entero, b: entero) -> entero {
+    retornar nooki_ia_ag_multiplicacion(a, b)
+}
+
+publico funcion division(a: entero, b: entero) -> entero {
+    retornar nooki_ia_ag_division(a, b)
+}
+
+publico funcion producto(a: entero, b: entero) -> entero {
+    retornar nooki_ia_ag_producto(a, b)
+}
+
+publico funcion relu(a: entero) -> entero {
+    retornar nooki_ia_ag_relu(a)
+}
+
+publico funcion sigmoide(a: entero) -> entero {
+    retornar nooki_ia_ag_sigmoide(a)
+}
+
+publico funcion tanh(a: entero) -> entero {
+    retornar nooki_ia_ag_tanh(a)
+}
+
+publico funcion softmax(a: entero) -> entero {
+    retornar nooki_ia_ag_softmax(a)
+}
+
+publico funcion transpuesta(a: entero) -> entero {
+    retornar nooki_ia_ag_transpuesta(a)
+}
+
+publico funcion escalar(a: entero, factor: flotante) -> entero {
+    retornar nooki_ia_ag_escalar(a, factor)
+}
+
+publico funcion sumar_escalar(a: entero, factor: flotante) -> entero {
+    retornar nooki_ia_ag_sumar_escalar(a, factor)
+}
+
+publico funcion suma_total(a: entero) -> entero {
+    retornar nooki_ia_ag_suma_total(a)
+}
+
+publico funcion media(a: entero) -> entero {
+    retornar nooki_ia_ag_media(a)
+}
+
+publico funcion suma_eje(a: entero, eje: entero) -> entero {
+    retornar nooki_ia_ag_suma_eje(a, eje)
+}
+
+publico funcion media_eje(a: entero, eje: entero) -> entero {
+    retornar nooki_ia_ag_media_eje(a, eje)
+}
+
+publico funcion maximo_eje(a: entero, eje: entero) -> entero {
+    retornar nooki_ia_ag_maximo_eje(a, eje)
+}
+
+publico funcion minimo_eje(a: entero, eje: entero) -> entero {
+    retornar nooki_ia_ag_minimo_eje(a, eje)
+}
+
+publico funcion reformar(a: entero, forma: &Vector<entero>) -> entero {
+    retornar nooki_ia_ag_reformar(a, forma)
+}
+
+publico funcion a_precision(a: entero, precision: entero) -> entero {
+    retornar nooki_ia_ag_a_precision(a, precision)
+}
+
+// Propaga desde el nodo. La suma de todas las salidas se toma como objetivo:
+// si el nodo vale un escalar, su gradiente inicial es 1.0; si vale un tensor,
+// se siembra un 1.0 en cada elemento.
+publico funcion atras(nodo: entero) -> vacio {
+    nooki_ia_ag_atras(nodo)
+}
+)nooki";
+    }
     if (modulo == "resultado") {
         return R"(// Biblioteca estándar: el resultado de una operación que puede fallar.
 publico enumeracion resultado {
@@ -4085,7 +4255,7 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
         hace_falta_ui = true;
     }
     if (clave == "tensor" || clave == "tabla" || clave == "autograd" || clave == "redes" ||
-        clave == "aleatorio" || clave == "tensorf") {
+        clave == "aleatorio" || clave == "tensorf" || clave == "autogradf") {
         hace_falta_ia = true;
     }
     // Los hilos necesitan su capa C, que no viaja en el preludio.

@@ -1,0 +1,98 @@
+// Entrenamiento manual de una regresion lineal con autograd: una hoja para
+// cada peso, una marca por epoca, actualizacion con fijar y descenso de
+// gradiente.
+usar tensorf
+usar autogradf
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion actualizar(nodo: entero, g: entero, tasa: flotante) -> vacio {
+    variable v = autogradf.valor(nodo)
+    variable forma = tensorf.forma(v)
+    variable valores = tensorf.a_vector(v)
+    variable gv = tensorf.a_vector(g)
+    tensorf.liberar(v)
+    variable i = 0
+    mientras (i < valores.largo()) {
+        valores.modificar(i, valores.obtener(i) - tasa * gv.obtener(i))
+        i = i + 1
+    }
+    variable t = tensorf.desde(&valores, &forma, 64)
+    autogradf.fijar(nodo, t)
+    tensorf.liberar(t)
+}
+
+funcion principal() -> entero {
+    variable f41 = Vector<entero>.nuevo()
+    f41.agregar(4)
+    f41.agregar(1)
+    variable f11 = Vector<entero>.nuevo()
+    f11.agregar(1)
+    f11.agregar(1)
+    variable dx = Vector<flotante>.nuevo()
+    variable dy = Vector<flotante>.nuevo()
+    variable i = 0
+    mientras (i < 4) {
+        dx.agregar(i como flotante)
+        dy.agregar(2.0 * i como flotante + 1.0)
+        i = i + 1
+    }
+    variable dz = Vector<flotante>.nuevo()
+    dz.agregar(0.0)
+    variable x = hoja(&dx, &f41)
+    variable y = hoja(&dy, &f41)
+    variable w = hoja(&dz, &f11)
+    variable b = hoja(&dz, &f11)
+    variable tasa = 0.05
+    variable epoca = 0
+    mientras (epoca < 300) {
+        variable marca = autogradf.marca()
+        variable pred = autogradf.suma(autogradf.producto(x, w), b)
+        variable error = autogradf.resta(pred, y)
+        variable loss = autogradf.media(autogradf.multiplicacion(error, error))
+        autogradf.atras(loss)
+        variable gw = autogradf.gradiente(w)
+        variable gb = autogradf.gradiente(b)
+        actualizar(w, gw, tasa)
+        actualizar(b, gb, tasa)
+        tensorf.liberar(gw)
+        tensorf.liberar(gb)
+        autogradf.soltar_hasta(marca)
+        epoca = epoca + 1
+    }
+    variable marca_final = autogradf.marca()
+    variable pred_final = autogradf.suma(autogradf.producto(x, w), b)
+    variable error_final = autogradf.resta(pred_final, y)
+    variable loss_final = autogradf.media(autogradf.multiplicacion(error_final, error_final))
+    variable vf = autogradf.valor(loss_final)
+    variable valor_final = tensorf.a_escalar(vf)
+    tensorf.liberar(vf)
+    variable vw = autogradf.valor(w)
+    variable wv = tensorf.a_vector(vw)
+    tensorf.liberar(vw)
+    variable vb = autogradf.valor(b)
+    variable bv = tensorf.a_vector(vb)
+    tensorf.liberar(vb)
+    variable dw = wv.obtener(0) - 2.0
+    si (dw < 0.0) {
+        dw = 0.0 - dw
+    }
+    variable db = bv.obtener(0) - 1.0
+    si (db < 0.0) {
+        db = 0.0 - db
+    }
+    variable ok = "no"
+    si (valor_final < 0.001 && dw < 0.01 && db < 0.01) {
+        ok = "si"
+    }
+    imprimir("entrenado: " + ok)
+    autogradf.soltar_hasta(marca_final)
+    autogradf.liberar(0)
+    retornar 0
+}

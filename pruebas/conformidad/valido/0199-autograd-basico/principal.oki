@@ -1,0 +1,137 @@
+// Autograd sobre tensores: hojas, gradientes, broadcasting, operaciones
+// basicas, fijar hojas y marcas para liberar grafos.
+usar tensorf
+usar autogradf
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion gradiente_de(nodo: entero) -> Vector<flotante> {
+    variable g = autogradf.gradiente(nodo)
+    variable v = tensorf.a_vector(g)
+    tensorf.liberar(g)
+    retornar v
+}
+
+funcion principal() -> entero {
+    variable f2 = Vector<entero>.nuevo()
+    f2.agregar(2)
+    variable f3 = Vector<entero>.nuevo()
+    f3.agregar(3)
+    variable f23 = Vector<entero>.nuevo()
+    f23.agregar(2)
+    f23.agregar(3)
+    variable d = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        d.agregar(i como flotante)
+        i = i + 1
+    }
+    variable dy = Vector<flotante>.nuevo()
+    dy.agregar(10.0)
+    dy.agregar(20.0)
+    dy.agregar(30.0)
+    variable d3 = Vector<flotante>.nuevo()
+    d3.agregar(1.0)
+    d3.agregar(2.0)
+    d3.agregar(3.0)
+    variable dd = Vector<flotante>.nuevo()
+    i = 2
+    mientras (i <= 12) {
+        dd.agregar(i como flotante)
+        i = i + 2
+    }
+
+    // suma con broadcasting
+    variable x = hoja(&d, &f23)
+    variable y = hoja(&dy, &f3)
+    variable l = autogradf.suma_total(autogradf.suma(x, y))
+    autogradf.atras(l)
+    variable gx: Vector<flotante> = gradiente_de(x)
+    variable gy: Vector<flotante> = gradiente_de(y)
+    imprimir("suma " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(gx.obtener(0)) + " " + textos.de_flotante(gx.obtener(5)) + " " + textos.de_flotante(gy.obtener(0)) + " " + textos.de_flotante(gy.obtener(2)))
+    autogradf.liberar(l)
+
+    // resta con broadcasting
+    x = hoja(&d, &f23)
+    y = hoja(&d3, &f3)
+    l = autogradf.suma_total(autogradf.resta(x, y))
+    autogradf.atras(l)
+    variable gx1: Vector<flotante> = gradiente_de(x)
+    variable gy1: Vector<flotante> = gradiente_de(y)
+    imprimir("resta " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(gx1.obtener(0)) + " " + textos.de_flotante(gy1.obtener(0)))
+    autogradf.liberar(l)
+
+    // multiplicacion con broadcasting
+    x = hoja(&d, &f23)
+    y = hoja(&d3, &f3)
+    l = autogradf.suma_total(autogradf.multiplicacion(x, y))
+    autogradf.atras(l)
+    variable gx2: Vector<flotante> = gradiente_de(x)
+    variable gy2: Vector<flotante> = gradiente_de(y)
+    imprimir("mul " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(gx2.obtener(0)) + " " + textos.de_flotante(gx2.obtener(5)) + " " + textos.de_flotante(gy2.obtener(2)))
+    autogradf.liberar(l)
+
+    // division
+    x = hoja(&d, &f23)
+    y = hoja(&dd, &f23)
+    l = autogradf.suma_total(autogradf.division(x, y))
+    autogradf.atras(l)
+    variable gx3: Vector<flotante> = gradiente_de(x)
+    variable gy3: Vector<flotante> = gradiente_de(y)
+    imprimir("division " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(gx3.obtener(0)) + " " + textos.de_flotante(gy3.obtener(0)) + " " + textos.de_flotante(gy3.obtener(2)))
+    autogradf.liberar(l)
+
+    // escalares
+    x = hoja(&d, &f23)
+    l = autogradf.suma_total(autogradf.escalar(x, 3.0))
+    autogradf.atras(l)
+    variable gx4: Vector<flotante> = gradiente_de(x)
+    imprimir("escalar " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(gx4.obtener(0)))
+    autogradf.liberar(l)
+    x = hoja(&d, &f23)
+    l = autogradf.suma_total(autogradf.sumar_escalar(x, 5.0))
+    autogradf.atras(l)
+    variable gx5: Vector<flotante> = gradiente_de(x)
+    imprimir("sumar_escalar " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(gx5.obtener(0)))
+    autogradf.liberar(l)
+
+    // fijar una hoja
+    x = hoja(&d3, &f3)
+    l = autogradf.suma_total(x)
+    autogradf.atras(l)
+    imprimir("fijar antes " + textos.de_flotante(autogradf.valor_escalar(l)))
+    variable dnew = Vector<flotante>.nuevo()
+    dnew.agregar(10.0)
+    dnew.agregar(20.0)
+    dnew.agregar(30.0)
+    variable tn = tensorf.desde(&dnew, &f3, 64)
+    variable fijado = autogradf.fijar(x, tn)
+    tensorf.liberar(tn)
+    variable l2 = autogradf.suma_total(x)
+    autogradf.atras(l2)
+    variable gx6: Vector<flotante> = gradiente_de(x)
+    imprimir("fijar " + textos.de_entero(fijado como entero) + " " + textos.de_flotante(autogradf.valor_escalar(l2)) + " " + textos.de_flotante(gx6.obtener(0)))
+    autogradf.liberar(l2)
+
+    // marcas: se libera el grafo nuevo y la hoja sigue viva
+    variable d2 = Vector<flotante>.nuevo()
+    d2.agregar(2.0)
+    d2.agregar(4.0)
+    variable h = hoja(&d2, &f2)
+    variable marca = autogradf.marca()
+    l = autogradf.suma_total(h)
+    autogradf.atras(l)
+    variable gx7: Vector<flotante> = gradiente_de(h)
+    imprimir("marca " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(gx7.obtener(0)))
+    autogradf.soltar_hasta(marca)
+    l2 = autogradf.suma_total(h)
+    imprimir("marca2 " + textos.de_flotante(autogradf.valor_escalar(l2)))
+    autogradf.liberar(l2)
+    retornar 0
+}

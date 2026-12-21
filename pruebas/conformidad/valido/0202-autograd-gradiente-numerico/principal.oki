@@ -1,0 +1,150 @@
+// Un grafo compuesto (producto + softmax + suma) se compara con diferencias
+// finitas en todos los elementos de dos hojas.
+usar tensorf
+usar autogradf
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion gradiente_de(nodo: entero) -> Vector<flotante> {
+    variable g = autogradf.gradiente(nodo)
+    variable v = tensorf.a_vector(g)
+    tensorf.liberar(g)
+    retornar v
+}
+
+funcion evaluar(x: entero, b: entero) -> flotante {
+    variable marca = autogradf.marca()
+    variable z = autogradf.producto(x, b)
+    variable s = autogradf.softmax(z)
+    variable l = autogradf.suma_total(s)
+    variable v = autogradf.valor(l)
+    variable r = tensorf.a_escalar(v)
+    tensorf.liberar(v)
+    autogradf.soltar_hasta(marca)
+    retornar r
+}
+
+funcion num_grad(x: entero, b: entero, indice: entero) -> flotante {
+    variable vx = autogradf.valor(x)
+    variable forma = tensorf.forma(vx)
+    variable vals = tensorf.a_vector(vx)
+    tensorf.liberar(vx)
+    variable h = 0.00001
+    variable vmas = Vector<flotante>.nuevo()
+    variable vmen = Vector<flotante>.nuevo()
+    variable i = 0
+    mientras (i < vals.largo()) {
+        vmas.agregar(vals.obtener(i))
+        vmen.agregar(vals.obtener(i))
+        i = i + 1
+    }
+    vmas.modificar(indice, vals.obtener(indice) + h)
+    vmen.modificar(indice, vals.obtener(indice) - h)
+    variable tmas = tensorf.desde(&vmas, &forma, 64)
+    variable tmen = tensorf.desde(&vmen, &forma, 64)
+    variable tbase = tensorf.desde(&vals, &forma, 64)
+    autogradf.fijar(x, tmas)
+    variable mas = evaluar(x, b)
+    autogradf.fijar(x, tmen)
+    variable menos = evaluar(x, b)
+    autogradf.fijar(x, tbase)
+    tensorf.liberar(tmas)
+    tensorf.liberar(tmen)
+    tensorf.liberar(tbase)
+    retornar (mas - menos) / (2.0 * h)
+}
+
+funcion num_grad_b(x: entero, b: entero, indice: entero) -> flotante {
+    variable vb = autogradf.valor(b)
+    variable forma = tensorf.forma(vb)
+    variable vals = tensorf.a_vector(vb)
+    tensorf.liberar(vb)
+    variable h = 0.00001
+    variable vmas = Vector<flotante>.nuevo()
+    variable vmen = Vector<flotante>.nuevo()
+    variable i = 0
+    mientras (i < vals.largo()) {
+        vmas.agregar(vals.obtener(i))
+        vmen.agregar(vals.obtener(i))
+        i = i + 1
+    }
+    vmas.modificar(indice, vals.obtener(indice) + h)
+    vmen.modificar(indice, vals.obtener(indice) - h)
+    variable tmas = tensorf.desde(&vmas, &forma, 64)
+    variable tmen = tensorf.desde(&vmen, &forma, 64)
+    variable tbase = tensorf.desde(&vals, &forma, 64)
+    autogradf.fijar(b, tmas)
+    variable mas = evaluar(x, b)
+    autogradf.fijar(b, tmen)
+    variable menos = evaluar(x, b)
+    autogradf.fijar(b, tbase)
+    tensorf.liberar(tmas)
+    tensorf.liberar(tmen)
+    tensorf.liberar(tbase)
+    retornar (mas - menos) / (2.0 * h)
+}
+
+funcion principal() -> entero {
+    variable f23 = Vector<entero>.nuevo()
+    f23.agregar(2)
+    f23.agregar(3)
+    variable f32 = Vector<entero>.nuevo()
+    f32.agregar(3)
+    f32.agregar(2)
+    variable dx = Vector<flotante>.nuevo()
+    variable db = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        dx.agregar(i como flotante / 10.0)
+        db.agregar(i como flotante / 8.0)
+        i = i + 1
+    }
+    variable x = hoja(&dx, &f23)
+    variable b = hoja(&db, &f32)
+    variable marca = autogradf.marca()
+    variable z = autogradf.producto(x, b)
+    variable s = autogradf.softmax(z)
+    variable l = autogradf.suma_total(s)
+    autogradf.atras(l)
+    variable gx: Vector<flotante> = gradiente_de(x)
+    variable gb: Vector<flotante> = gradiente_de(b)
+    autogradf.soltar_hasta(marca)
+
+    variable max_x = 0.0
+    i = 0
+    mientras (i < gx.largo()) {
+        variable d = gx.obtener(i) - num_grad(x, b, i)
+        si (d < 0.0) {
+            d = 0.0 - d
+        }
+        si (d > max_x) {
+            max_x = d
+        }
+        i = i + 1
+    }
+    variable max_b = 0.0
+    i = 0
+    mientras (i < gb.largo()) {
+        variable d2 = gb.obtener(i) - num_grad_b(x, b, i)
+        si (d2 < 0.0) {
+            d2 = 0.0 - d2
+        }
+        si (d2 > max_b) {
+            max_b = d2
+        }
+        i = i + 1
+    }
+    variable ok = "no"
+    si (max_x < 0.0001 && max_b < 0.0001) {
+        ok = "si"
+    }
+    imprimir("gradientes: " + ok)
+    autogradf.liberar(0)
+    retornar 0
+}

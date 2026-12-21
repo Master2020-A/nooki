@@ -3,7 +3,29 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.38.0] — 2026-12-20
+
+### Sprint 283 — Autograd sobre tensores (2026-12-20)
+
+- Nuevo módulo `autogradf`: hojas sobre `tensorf` (copia), `fijar`, `valor`/`gradiente` (copias),
+  `valor_escalar`, `es_hoja`, `atras`, `marca`/`soltar_hasta` y `liberar`.
+- Operaciones diferenciables: `suma`, `resta`, `multiplicacion`, `division`, `producto` (vectores 1D,
+  lotes y broadcasting), `relu`, `sigmoide`, `tanh`, `softmax`, `transpuesta`, `escalar`,
+  `sumar_escalar`, `suma_total`, `media`, `suma_eje`, `media_eje`, `maximo_eje`, `minimo_eje`,
+  `reformar` y `a_precision`.
+- `atras` siembra 1.0 en todos los elementos de la raíz (suma de las salidas; 1.0 si es un escalar),
+  limpia los gradientes y los propaga reduciendo el broadcasting; los gradientes se guardan con la
+  precisión del nodo. `maximo_eje`/`minimo_eje` van a la primera posición del extremo.
+- Grafos por pasos con `marca`/`soltar_hasta`; `fijar` actualiza hojas y `liberar` suelta todo.
+  `valor`/`gradiente` devuelven copias y los nodos poseen sus tensores.
+- Casos `0199-autograd-basico`, `0200-autograd-activaciones`, `0201-autograd-producto`,
+  `0202-autograd-gradiente-numerico` y `0203-autograd-entrenar`; 273 casos de conformidad, 202
+  medidos en memoria.
+- Documentación: spec §55, manual §23 (autograd sobre tensores), guía, LEEME (28 módulos) y
+  referencia regenerada.
+
 ## [1.37.0] — 2026-12-20
+
 
 ### Sprint 282 — Tensores flotantes (2026-12-20)
 

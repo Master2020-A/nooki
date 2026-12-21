@@ -5470,6 +5470,1016 @@ long long nooki_ia_tf_producto(long long ha, long long hb) {
     }
     return h;
 }
+)nooki"
+           R"nooki(/* === AUTOGRAD SOBRE TENSORES (v1.38) === */
+
+enum {
+    NOOKI_AG_HOJA = 0,
+    NOOKI_AG_SUMA = 1,
+    NOOKI_AG_RESTA = 2,
+    NOOKI_AG_MULTIPLICACION = 3,
+    NOOKI_AG_DIVISION = 4,
+    NOOKI_AG_PRODUCTO = 5,
+    NOOKI_AG_RELU = 6,
+    NOOKI_AG_SIGMOIDE = 7,
+    NOOKI_AG_TANH = 8,
+    NOOKI_AG_SOFTMAX = 9,
+    NOOKI_AG_ESCALAR = 10,
+    NOOKI_AG_SUMAR_ESCALAR = 11,
+    NOOKI_AG_SUMA_TOTAL = 12,
+    NOOKI_AG_MEDIA = 13,
+    NOOKI_AG_SUMA_EJE = 14,
+    NOOKI_AG_MEDIA_EJE = 15,
+    NOOKI_AG_MAXIMO_EJE = 16,
+    NOOKI_AG_MINIMO_EJE = 17,
+    NOOKI_AG_REFORMAR = 18,
+    NOOKI_AG_TRANSPUESTA = 19,
+    NOOKI_AG_PRECISION = 20
+};
+
+typedef struct nooki_ag_nodo {
+    long long valor;
+    long long grad;
+    int operacion;
+    double factor;
+    long long eje;
+    struct nooki_ag_nodo* izquierda;
+    struct nooki_ag_nodo* derecha;
+    struct nooki_ag_nodo* siguiente_global;
+    int visitado;
+} nooki_ag_nodo;
+
+static nooki_ag_nodo* nooki_ag_todos = NULL;
+
+static nooki_ag_nodo* nooki_ag_de(long long manejador) {
+    if (manejador <= 0) {
+        return NULL;
+    }
+    return (nooki_ag_nodo*)(intptr_t)manejador;
+}
+
+static long long nooki_ag_manejador(nooki_ag_nodo* nodo) {
+    return (long long)(intptr_t)nodo;
+}
+
+static nooki_ag_nodo* nooki_ag_crear(long long valor, int operacion,
+                                     nooki_ag_nodo* izquierda, nooki_ag_nodo* derecha,
+                                     double factor, long long eje) {
+    if (valor == 0) {
+        return NULL;
+    }
+    nooki_ag_nodo* nodo = (nooki_ag_nodo*)malloc(sizeof(nooki_ag_nodo));
+    if (nodo == NULL) {
+        nooki_ia_tf_liberar(valor);
+        return NULL;
+    }
+    nodo->valor = valor;
+    nodo->grad = 0;
+    nodo->operacion = operacion;
+    nodo->factor = factor;
+    nodo->eje = eje;
+    nodo->izquierda = izquierda;
+    nodo->derecha = derecha;
+    nodo->siguiente_global = nooki_ag_todos;
+    nodo->visitado = 0;
+    nooki_ag_todos = nodo;
+    return nodo;
+}
+
+static long long nooki_ag_copiar_tensor(long long h) {
+    nooki_tf* t = nooki_tf_de(h);
+    if (t == NULL) {
+        return 0;
+    }
+    const long long r = nooki_tf_crear(t->forma, t->rango, t->precision, 0.0);
+    nooki_tf* tr = nooki_tf_de(r);
+    if (tr == NULL) {
+        return 0;
+    }
+    for (long long i = 0; i < t->total; ++i) {
+        nooki_tf_escribir(tr, i, nooki_tf_leer(t, i));
+    }
+    return r;
+}
+
+/* Reduce un gradiente a la forma y precision del valor de un padre. Toma
+ * posesion de `g` y devuelve un tensor nuevo (o el mismo `g` si ya cuadra). */
+static long long nooki_ag_reducir_a(long long g, const nooki_tf* objetivo) {
+    nooki_tf* tg = nooki_tf_de(g);
+    if (tg == NULL || objetivo == NULL || tg->rango < objetivo->rango) {
+        if (g != 0) {
+            nooki_ia_tf_liberar(g);
+        }
+        return 0;
+    }
+    const int desplazamiento = tg->rango - objetivo->rango;
+    int iguales = (tg->rango == objetivo->rango && tg->precision == objetivo->precision);
+    for (int k = 0; k < objetivo->rango; ++k) {
+        const long long gd = tg->forma[desplazamiento + k];
+        const long long od = objetivo->forma[k];
+        if (od != gd && od != 1) {
+            nooki_ia_tf_liberar(g);
+            return 0;
+        }
+        if (iguales && od != gd) {
+            iguales = 0;
+        }
+    }
+    if (iguales) {
+        return g;
+    }
+    const long long r =
+        nooki_tf_crear(objetivo->forma, objetivo->rango, objetivo->precision, 0.0);
+    nooki_tf* tr = nooki_tf_de(r);
+    if (tr == NULL) {
+        nooki_ia_tf_liberar(g);
+        return 0;
+    }
+    long long coords[NOOKI_TF_MAX_RANGO];
+    for (long long i = 0; i < tg->total; ++i) {
+        long long resto = i;
+        for (int k = tg->rango - 1; k >= 0; --k) {
+            coords[k] = resto % tg->forma[k];
+            resto /= tg->forma[k];
+        }
+        long long out = 0;
+        for (int k = 0; k < objetivo->rango; ++k) {
+            const long long c = (objetivo->forma[k] == 1) ? 0 : coords[desplazamiento + k];
+            out = out * objetivo->forma[k] + c;
+        }
+        nooki_tf_escribir(tr, out, nooki_tf_leer(tr, out) + nooki_tf_leer(tg, i));
+    }
+    nooki_ia_tf_liberar(g);
+    return r;
+}
+
+/* Suma una contribucion al gradiente de un padre; toma posesion de `g`. */
+static void nooki_ag_sumar(nooki_ag_nodo* padre, long long g) {
+    if (padre == NULL) {
+        if (g != 0) {
+            nooki_ia_tf_liberar(g);
+        }
+        return;
+    }
+    nooki_tf* tv = nooki_tf_de(padre->valor);
+    if (tv == NULL) {
+        if (g != 0) {
+            nooki_ia_tf_liberar(g);
+        }
+        return;
+    }
+    const long long reducido = nooki_ag_reducir_a(g, tv);
+    if (reducido == 0) {
+        return;
+    }
+    if (padre->grad == 0) {
+        padre->grad = reducido;
+        return;
+    }
+    const long long suma = nooki_ia_tf_suma(padre->grad, reducido);
+    nooki_ia_tf_liberar(padre->grad);
+    nooki_ia_tf_liberar(reducido);
+    padre->grad = suma;
+}
+
+static long long nooki_ag_lleno_como(const nooki_tf* t, double valor) {
+    if (t == NULL) {
+        return 0;
+    }
+    return nooki_tf_crear(t->forma, t->rango, t->precision, valor);
+}
+
+long long nooki_ia_ag_hoja(long long manejador) {
+    if (nooki_tf_de(manejador) == NULL) {
+        return 0;
+    }
+    const long long copia = nooki_ag_copiar_tensor(manejador);
+    if (copia == 0) {
+        return 0;
+    }
+    nooki_ag_nodo* nodo = nooki_ag_crear(copia, NOOKI_AG_HOJA, NULL, NULL, 0.0, 0);
+    return nodo == NULL ? 0 : nooki_ag_manejador(nodo);
+}
+
+long long nooki_ia_ag_fijar(long long manejador, long long tensor) {
+    nooki_ag_nodo* nodo = nooki_ag_de(manejador);
+    if (nodo == NULL || nodo->operacion != NOOKI_AG_HOJA || nooki_tf_de(tensor) == NULL) {
+        return 0;
+    }
+    const long long copia = nooki_ag_copiar_tensor(tensor);
+    if (copia == 0) {
+        return 0;
+    }
+    nooki_ia_tf_liberar(nodo->valor);
+    if (nodo->grad != 0) {
+        nooki_ia_tf_liberar(nodo->grad);
+        nodo->grad = 0;
+    }
+    nodo->valor = copia;
+    return 1;
+}
+
+long long nooki_ia_ag_valor(long long manejador) {
+    nooki_ag_nodo* nodo = nooki_ag_de(manejador);
+    return nodo == NULL ? 0 : nooki_ag_copiar_tensor(nodo->valor);
+}
+
+long long nooki_ia_ag_gradiente(long long manejador) {
+    nooki_ag_nodo* nodo = nooki_ag_de(manejador);
+    if (nodo == NULL || nodo->grad == 0) {
+        return 0;
+    }
+    return nooki_ag_copiar_tensor(nodo->grad);
+}
+
+double nooki_ia_ag_valor_escalar(long long manejador) {
+    nooki_ag_nodo* nodo = nooki_ag_de(manejador);
+    nooki_tf* t = nodo == NULL ? NULL : nooki_tf_de(nodo->valor);
+    if (t == NULL || t->total != 1) {
+        return 0.0;
+    }
+    return nooki_tf_leer(t, 0);
+}
+
+long long nooki_ia_ag_es_hoja(long long manejador) {
+    nooki_ag_nodo* nodo = nooki_ag_de(manejador);
+    return nodo != NULL && nodo->operacion == NOOKI_AG_HOJA ? 1 : 0;
+}
+
+long long nooki_ia_ag_marca(void) {
+    return (long long)(intptr_t)nooki_ag_todos;
+}
+
+void nooki_ia_ag_soltar_hasta(long long marca) {
+    nooki_ag_nodo* limite = (nooki_ag_nodo*)(intptr_t)marca;
+    while (nooki_ag_todos != NULL && nooki_ag_todos != limite) {
+        nooki_ag_nodo* siguiente = nooki_ag_todos->siguiente_global;
+        nooki_ia_tf_liberar(nooki_ag_todos->valor);
+        if (nooki_ag_todos->grad != 0) {
+            nooki_ia_tf_liberar(nooki_ag_todos->grad);
+        }
+        free(nooki_ag_todos);
+        nooki_ag_todos = siguiente;
+    }
+}
+
+void nooki_ia_ag_liberar(long long manejador) {
+    (void)manejador;
+    nooki_ia_ag_soltar_hasta(0);
+}
+static long long nooki_ag_binario(long long ha, long long hb, int operacion) {
+    nooki_ag_nodo* a = nooki_ag_de(ha);
+    nooki_ag_nodo* b = nooki_ag_de(hb);
+    if (a == NULL || b == NULL) {
+        return 0;
+    }
+    long long v = 0;
+    if (operacion == NOOKI_AG_SUMA) {
+        v = nooki_ia_tf_suma(a->valor, b->valor);
+    } else if (operacion == NOOKI_AG_RESTA) {
+        v = nooki_ia_tf_resta(a->valor, b->valor);
+    } else if (operacion == NOOKI_AG_MULTIPLICACION) {
+        v = nooki_ia_tf_multiplicacion(a->valor, b->valor);
+    } else if (operacion == NOOKI_AG_DIVISION) {
+        v = nooki_ia_tf_division(a->valor, b->valor);
+    } else if (operacion == NOOKI_AG_PRODUCTO) {
+        v = nooki_ia_tf_producto(a->valor, b->valor);
+    }
+    if (v == 0) {
+        return 0;
+    }
+    nooki_ag_nodo* nodo = nooki_ag_crear(v, operacion, a, b, 0.0, 0);
+    return nodo == NULL ? 0 : nooki_ag_manejador(nodo);
+}
+
+static long long nooki_ag_unario(long long h, int operacion) {
+    nooki_ag_nodo* a = nooki_ag_de(h);
+    if (a == NULL) {
+        return 0;
+    }
+    long long v = 0;
+    if (operacion == NOOKI_AG_RELU) {
+        v = nooki_ia_tf_relu(a->valor);
+    } else if (operacion == NOOKI_AG_SIGMOIDE) {
+        v = nooki_ia_tf_sigmoide(a->valor);
+    } else if (operacion == NOOKI_AG_TANH) {
+        v = nooki_ia_tf_tanh(a->valor);
+    } else if (operacion == NOOKI_AG_SOFTMAX) {
+        v = nooki_ia_tf_softmax(a->valor);
+    } else if (operacion == NOOKI_AG_TRANSPUESTA) {
+        v = nooki_ia_tf_transpuesta(a->valor);
+    }
+    if (v == 0) {
+        return 0;
+    }
+    nooki_ag_nodo* nodo = nooki_ag_crear(v, operacion, a, NULL, 0.0, 0);
+    return nodo == NULL ? 0 : nooki_ag_manejador(nodo);
+}
+
+long long nooki_ia_ag_suma(long long a, long long b) {
+    return nooki_ag_binario(a, b, NOOKI_AG_SUMA);
+}
+
+long long nooki_ia_ag_resta(long long a, long long b) {
+    return nooki_ag_binario(a, b, NOOKI_AG_RESTA);
+}
+
+long long nooki_ia_ag_multiplicacion(long long a, long long b) {
+    return nooki_ag_binario(a, b, NOOKI_AG_MULTIPLICACION);
+}
+
+long long nooki_ia_ag_division(long long a, long long b) {
+    return nooki_ag_binario(a, b, NOOKI_AG_DIVISION);
+}
+
+long long nooki_ia_ag_producto(long long a, long long b) {
+    return nooki_ag_binario(a, b, NOOKI_AG_PRODUCTO);
+}
+
+long long nooki_ia_ag_relu(long long a) {
+    return nooki_ag_unario(a, NOOKI_AG_RELU);
+}
+
+long long nooki_ia_ag_sigmoide(long long a) {
+    return nooki_ag_unario(a, NOOKI_AG_SIGMOIDE);
+}
+
+long long nooki_ia_ag_tanh(long long a) {
+    return nooki_ag_unario(a, NOOKI_AG_TANH);
+}
+
+long long nooki_ia_ag_softmax(long long a) {
+    return nooki_ag_unario(a, NOOKI_AG_SOFTMAX);
+}
+
+long long nooki_ia_ag_transpuesta(long long a) {
+    return nooki_ag_unario(a, NOOKI_AG_TRANSPUESTA);
+}
+
+static long long nooki_ag_con_factor(long long h, double factor, int operacion) {
+    nooki_ag_nodo* a = nooki_ag_de(h);
+    if (a == NULL) {
+        return 0;
+    }
+    long long v = 0;
+    if (operacion == NOOKI_AG_ESCALAR) {
+        v = nooki_ia_tf_escalar(a->valor, factor);
+    } else {
+        v = nooki_ia_tf_sumar_escalar(a->valor, factor);
+    }
+    if (v == 0) {
+        return 0;
+    }
+    nooki_ag_nodo* nodo = nooki_ag_crear(v, operacion, a, NULL, factor, 0);
+    return nodo == NULL ? 0 : nooki_ag_manejador(nodo);
+}
+
+long long nooki_ia_ag_escalar(long long a, double factor) {
+    return nooki_ag_con_factor(a, factor, NOOKI_AG_ESCALAR);
+}
+
+long long nooki_ia_ag_sumar_escalar(long long a, double factor) {
+    return nooki_ag_con_factor(a, factor, NOOKI_AG_SUMAR_ESCALAR);
+}
+
+static long long nooki_ag_escalar_reduccion(long long h, int operacion) {
+    nooki_ag_nodo* a = nooki_ag_de(h);
+    if (a == NULL) {
+        return 0;
+    }
+    const double valor = operacion == NOOKI_AG_SUMA_TOTAL
+                             ? nooki_ia_tf_suma_total(a->valor)
+                             : nooki_ia_tf_media(a->valor);
+    const long long v = nooki_tf_crear(NULL, 0, 64, valor);
+    if (v == 0) {
+        return 0;
+    }
+    nooki_ag_nodo* nodo = nooki_ag_crear(v, operacion, a, NULL, 0.0, 0);
+    return nodo == NULL ? 0 : nooki_ag_manejador(nodo);
+}
+
+long long nooki_ia_ag_suma_total(long long a) {
+    return nooki_ag_escalar_reduccion(a, NOOKI_AG_SUMA_TOTAL);
+}
+
+long long nooki_ia_ag_media(long long a) {
+    return nooki_ag_escalar_reduccion(a, NOOKI_AG_MEDIA);
+}
+
+static long long nooki_ag_reduccion_eje(long long h, long long eje, int operacion) {
+)nooki"
+           R"nooki(    nooki_ag_nodo* a = nooki_ag_de(h);
+    if (a == NULL) {
+        return 0;
+    }
+    long long v = 0;
+    if (operacion == NOOKI_AG_SUMA_EJE) {
+        v = nooki_ia_tf_suma_eje(a->valor, eje);
+    } else if (operacion == NOOKI_AG_MEDIA_EJE) {
+        v = nooki_ia_tf_media_eje(a->valor, eje);
+    } else if (operacion == NOOKI_AG_MAXIMO_EJE) {
+        v = nooki_ia_tf_maximo_eje(a->valor, eje);
+    } else {
+        v = nooki_ia_tf_minimo_eje(a->valor, eje);
+    }
+    if (v == 0) {
+        return 0;
+    }
+    nooki_ag_nodo* nodo = nooki_ag_crear(v, operacion, a, NULL, 0.0, eje);
+    return nodo == NULL ? 0 : nooki_ag_manejador(nodo);
+}
+
+long long nooki_ia_ag_suma_eje(long long a, long long eje) {
+    return nooki_ag_reduccion_eje(a, eje, NOOKI_AG_SUMA_EJE);
+}
+
+long long nooki_ia_ag_media_eje(long long a, long long eje) {
+    return nooki_ag_reduccion_eje(a, eje, NOOKI_AG_MEDIA_EJE);
+}
+
+long long nooki_ia_ag_maximo_eje(long long a, long long eje) {
+    return nooki_ag_reduccion_eje(a, eje, NOOKI_AG_MAXIMO_EJE);
+}
+
+long long nooki_ia_ag_minimo_eje(long long a, long long eje) {
+    return nooki_ag_reduccion_eje(a, eje, NOOKI_AG_MINIMO_EJE);
+}
+
+long long nooki_ia_ag_reformar(long long a, const nooki_vector_entero* forma) {
+    nooki_ag_nodo* na = nooki_ag_de(a);
+    if (na == NULL || forma == NULL) {
+        return 0;
+    }
+    const long long v = nooki_ia_tf_reformar(na->valor, forma);
+    if (v == 0) {
+        return 0;
+    }
+    nooki_ag_nodo* nodo = nooki_ag_crear(v, NOOKI_AG_REFORMAR, na, NULL, 0.0, 0);
+    return nodo == NULL ? 0 : nooki_ag_manejador(nodo);
+}
+
+long long nooki_ia_ag_a_precision(long long a, long long precision) {
+    nooki_ag_nodo* na = nooki_ag_de(a);
+    if (na == NULL) {
+        return 0;
+    }
+    const long long v = nooki_ia_tf_a_precision(na->valor, precision);
+    if (v == 0) {
+        return 0;
+    }
+    nooki_ag_nodo* nodo = nooki_ag_crear(v, NOOKI_AG_PRECISION, na, NULL, 0.0, 0);
+    return nodo == NULL ? 0 : nooki_ag_manejador(nodo);
+}
+typedef struct {
+    nooki_ag_nodo** datos;
+    int cuantos;
+    int capacidad;
+} nooki_ag_pila;
+
+static void nooki_ag_empujar(nooki_ag_pila* pila, nooki_ag_nodo* nodo) {
+    if (pila->cuantos >= pila->capacidad) {
+        const int nueva = pila->capacidad == 0 ? 16 : pila->capacidad * 2;
+        nooki_ag_nodo** datos = (nooki_ag_nodo**)realloc(
+            pila->datos, (size_t)nueva * sizeof(nooki_ag_nodo*));
+        if (datos == NULL) {
+            return;
+        }
+        pila->datos = datos;
+        pila->capacidad = nueva;
+    }
+    pila->datos[pila->cuantos++] = nodo;
+}
+
+static void nooki_ag_orden(nooki_ag_nodo* nodo, nooki_ag_pila* pila) {
+    if (nodo == NULL || nodo->visitado) {
+        return;
+    }
+    nodo->visitado = 1;
+    if (nodo->izquierda != NULL) {
+        nooki_ag_orden(nodo->izquierda, pila);
+    }
+    if (nodo->derecha != NULL) {
+        nooki_ag_orden(nodo->derecha, pila);
+    }
+    nooki_ag_empujar(pila, nodo);
+}
+
+static void nooki_ag_limpiar_gradientes(void) {
+    for (nooki_ag_nodo* nodo = nooki_ag_todos; nodo != NULL;
+         nodo = nodo->siguiente_global) {
+        if (nodo->grad != 0) {
+            nooki_ia_tf_liberar(nodo->grad);
+            nodo->grad = 0;
+        }
+        nodo->visitado = 0;
+    }
+}
+
+static long long nooki_ag_retro_relu(nooki_ag_nodo* nodo, long long g) {
+    nooki_tf* x = nooki_tf_de(nodo->izquierda->valor);
+    nooki_tf* tg = nooki_tf_de(g);
+    if (x == NULL || tg == NULL || x->total != tg->total) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(x->forma, x->rango, x->precision, 0.0);
+    nooki_tf* r = nooki_tf_de(h);
+    if (r == NULL) {
+        return 0;
+    }
+    for (long long i = 0; i < x->total; ++i) {
+        const double xv = nooki_tf_leer(x, i);
+        const double gv = nooki_tf_leer(tg, i);
+        nooki_tf_escribir(r, i, xv > 0.0 ? gv : 0.0);
+    }
+    return h;
+}
+
+static long long nooki_ag_retro_sigmoide(nooki_ag_nodo* nodo, long long g) {
+    nooki_tf* y = nooki_tf_de(nodo->valor);
+    nooki_tf* tg = nooki_tf_de(g);
+    if (y == NULL || tg == NULL || y->total != tg->total) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(y->forma, y->rango, y->precision, 0.0);
+    nooki_tf* r = nooki_tf_de(h);
+    if (r == NULL) {
+        return 0;
+    }
+    for (long long i = 0; i < y->total; ++i) {
+        const double yv = nooki_tf_leer(y, i);
+        nooki_tf_escribir(r, i, nooki_tf_leer(tg, i) * yv * (1.0 - yv));
+    }
+    return h;
+}
+
+static long long nooki_ag_retro_tanh(nooki_ag_nodo* nodo, long long g) {
+    nooki_tf* y = nooki_tf_de(nodo->valor);
+    nooki_tf* tg = nooki_tf_de(g);
+    if (y == NULL || tg == NULL || y->total != tg->total) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(y->forma, y->rango, y->precision, 0.0);
+    nooki_tf* r = nooki_tf_de(h);
+    if (r == NULL) {
+        return 0;
+    }
+    for (long long i = 0; i < y->total; ++i) {
+        const double yv = nooki_tf_leer(y, i);
+        nooki_tf_escribir(r, i, nooki_tf_leer(tg, i) * (1.0 - yv * yv));
+    }
+    return h;
+}
+
+static long long nooki_ag_retro_softmax(nooki_ag_nodo* nodo, long long g) {
+    nooki_tf* y = nooki_tf_de(nodo->valor);
+    nooki_tf* tg = nooki_tf_de(g);
+    if (y == NULL || tg == NULL || y->rango == 0 || y->total != tg->total) {
+        return 0;
+    }
+    const long long n = y->forma[y->rango - 1];
+    const long long trozos = y->total / n;
+    const long long h = nooki_tf_crear(y->forma, y->rango, y->precision, 0.0);
+    nooki_tf* r = nooki_tf_de(h);
+    if (r == NULL) {
+        return 0;
+    }
+    for (long long s = 0; s < trozos; ++s) {
+        const long long base = s * n;
+        double suma = 0.0;
+        for (long long j = 0; j < n; ++j) {
+            suma += nooki_tf_leer(tg, base + j) * nooki_tf_leer(y, base + j);
+        }
+        for (long long j = 0; j < n; ++j) {
+            const double yv = nooki_tf_leer(y, base + j);
+            nooki_tf_escribir(r, base + j, yv * (nooki_tf_leer(tg, base + j) - suma));
+        }
+    }
+    return h;
+}
+
+static long long nooki_ag_retro_eje(const nooki_tf* padre, long long g, long long eje,
+                                    int modo) {
+    if (padre == NULL || padre->rango == 0) {
+        return 0;
+    }
+    long long axis = eje;
+    if (axis < 0) {
+        axis += padre->rango;
+    }
+    if (axis < 0 || axis >= padre->rango) {
+        return 0;
+    }
+    nooki_tf* tg = nooki_tf_de(g);
+    if (tg == NULL) {
+        return 0;
+    }
+    const int rango = padre->rango;
+    const long long dim = padre->forma[axis];
+    long long forma[NOOKI_TF_MAX_RANGO];
+    int fuera_rango = 0;
+    for (int i = 0; i < rango; ++i) {
+        if (i != (int)axis) {
+            forma[fuera_rango++] = padre->forma[i];
+        }
+    }
+    const long long total = padre->total / dim;
+    const long long h = nooki_tf_crear(padre->forma, rango, padre->precision, 0.0);
+    nooki_tf* r = nooki_tf_de(h);
+    if (r == NULL) {
+        return 0;
+    }
+    long long coords[NOOKI_TF_MAX_RANGO];
+    if (modo == 0 || modo == 1) {
+        const double escala = modo == 1 ? 1.0 / (double)dim : 1.0;
+        for (long long i = 0; i < padre->total; ++i) {
+            long long resto = i;
+            for (int k = rango - 1; k >= 0; --k) {
+                coords[k] = resto % padre->forma[k];
+                resto /= padre->forma[k];
+            }
+            long long out = 0;
+            for (int k = 0; k < rango; ++k) {
+                if (k == (int)axis) {
+                    continue;
+                }
+                out = out * padre->forma[k] + coords[k];
+            }
+            nooki_tf_escribir(r, i, nooki_tf_leer(tg, out) * escala);
+        }
+        return h;
+    }
+    long long stride = 1;
+    for (int i = (int)axis + 1; i < rango; ++i) {
+        stride *= padre->forma[i];
+    }
+    for (long long out = 0; out < total; ++out) {
+        long long resto = out;
+        for (int k = fuera_rango - 1; k >= 0; --k) {
+            coords[k] = resto % forma[k];
+            resto /= forma[k];
+        }
+        long long base = 0;
+        int oi = 0;
+        for (int d = 0; d < rango; ++d) {
+            base *= padre->forma[d];
+            if (d != (int)axis) {
+                base += coords[oi++];
+            }
+        }
+        long long mejor = 0;
+        double mejor_valor = nooki_tf_leer(padre, base);
+        for (long long k = 1; k < dim; ++k) {
+            const double v = nooki_tf_leer(padre, base + k * stride);
+            if (modo == 2 ? v > mejor_valor : v < mejor_valor) {
+                mejor = k;
+                mejor_valor = v;
+            }
+        }
+        nooki_tf_escribir(r, base + mejor * stride, nooki_tf_leer(tg, out));
+    }
+    return h;
+}
+
+static long long nooki_ag_retro_reformar(const nooki_tf* padre, long long g) {
+    nooki_tf* tg = nooki_tf_de(g);
+    if (padre == NULL || tg == NULL || padre->total != tg->total) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(padre->forma, padre->rango, padre->precision, 0.0);
+    nooki_tf* r = nooki_tf_de(h);
+    if (r == NULL) {
+        return 0;
+    }
+    for (long long i = 0; i < tg->total; ++i) {
+        nooki_tf_escribir(r, i, nooki_tf_leer(tg, i));
+    }
+    return h;
+}
+
+static void nooki_ag_retro_producto(nooki_ag_nodo* nodo, long long gh) {
+    nooki_ag_nodo* na = nodo->izquierda;
+    nooki_ag_nodo* nb = nodo->derecha;
+    nooki_tf* A = na == NULL ? NULL : nooki_tf_de(na->valor);
+    nooki_tf* B = nb == NULL ? NULL : nooki_tf_de(nb->valor);
+    nooki_tf* G = nooki_tf_de(gh);
+    if (A == NULL || B == NULL || G == NULL || A->rango == 0 || B->rango == 0) {
+        return;
+    }
+    const int a_uno = (A->rango == 1);
+    const int b_uno = (B->rango == 1);
+    long long ea[NOOKI_TF_MAX_RANGO];
+    long long eb[NOOKI_TF_MAX_RANGO];
+    int rae;
+    int rbe;
+    long long m;
+    long long k;
+    long long n;
+    if (a_uno) {
+        ea[0] = 1;
+        ea[1] = A->forma[0];
+        rae = 2;
+        m = 1;
+        k = A->forma[0];
+    } else {
+        if (A->rango > NOOKI_TF_MAX_RANGO) {
+            return;
+        }
+        for (int i = 0; i < A->rango; ++i) {
+            ea[i] = A->forma[i];
+        }
+        rae = A->rango;
+        m = ea[rae - 2];
+        k = ea[rae - 1];
+    }
+    if (b_uno) {
+        if (B->forma[0] != k) {
+            return;
+        }
+        eb[0] = B->forma[0];
+        eb[1] = 1;
+        rbe = 2;
+        n = 1;
+    } else {
+        if (B->rango > NOOKI_TF_MAX_RANGO) {
+            return;
+        }
+        for (int i = 0; i < B->rango; ++i) {
+            eb[i] = B->forma[i];
+        }
+        rbe = B->rango;
+        if (eb[rbe - 2] != k) {
+            return;
+        }
+        n = eb[rbe - 1];
+    }
+    const int ba = rae - 2;
+    const int bb = rbe - 2;
+    const int extras = (a_uno ? 0 : 1) + (b_uno ? 0 : 1);
+    const int ob = G->rango - extras;
+    if (ob < 0 || ob < ba || ob < bb) {
+        return;
+    }
+    long long lote[NOOKI_TF_MAX_RANGO];
+    long long total_lote = 1;
+    for (int d = 0; d < ob; ++d) {
+        lote[d] = G->forma[d];
+        if (lote[d] <= 0 || lote[d] > NOOKI_TF_MAX_TOTAL / total_lote) {
+            return;
+        }
+        total_lote *= lote[d];
+    }
+    const long long por_lote = (a_uno ? 1 : m) * (b_uno ? 1 : n);
+    if (G->total != total_lote * por_lote) {
+        return;
+    }
+    long long forma_a[NOOKI_TF_MAX_RANGO];
+    long long forma_b[NOOKI_TF_MAX_RANGO];
+    int ra = ob;
+    int rb = ob;
+    for (int d = 0; d < ob; ++d) {
+        forma_a[d] = lote[d];
+        forma_b[d] = lote[d];
+    }
+    if (a_uno) {
+        forma_a[ra++] = k;
+    } else {
+        forma_a[ra++] = m;
+        forma_a[ra++] = k;
+    }
+    if (b_uno) {
+        forma_b[rb++] = k;
+    } else {
+        forma_b[rb++] = k;
+        forma_b[rb++] = n;
+    }
+    if (ra > NOOKI_TF_MAX_RANGO || rb > NOOKI_TF_MAX_RANGO) {
+        return;
+    }
+    const long long ha = nooki_tf_crear(forma_a, ra, G->precision, 0.0);
+    const long long hb = nooki_tf_crear(forma_b, rb, G->precision, 0.0);
+)nooki"
+           R"nooki(    if (ha == 0 || hb == 0) {
+        if (ha != 0) {
+            nooki_ia_tf_liberar(ha);
+        }
+        if (hb != 0) {
+            nooki_ia_tf_liberar(hb);
+        }
+        return;
+    }
+    nooki_tf* gA = nooki_tf_de(ha);
+    nooki_tf* gB = nooki_tf_de(hb);
+    long long coords[NOOKI_TF_MAX_RANGO];
+    for (long long bi = 0; bi < total_lote; ++bi) {
+        long long resto = bi;
+        for (int d = ob - 1; d >= 0; --d) {
+            coords[d] = resto % lote[d];
+            resto /= lote[d];
+        }
+        long long lote_a = 0;
+        for (int d = 0; d < ba; ++d) {
+            const long long c = (ea[d] == 1) ? 0 : coords[ob - ba + d];
+            lote_a = lote_a * ea[d] + c;
+        }
+        long long lote_b = 0;
+        for (int d = 0; d < bb; ++d) {
+            const long long c = (eb[d] == 1) ? 0 : coords[ob - bb + d];
+            lote_b = lote_b * eb[d] + c;
+        }
+        const long long base_a = lote_a * (m * k);
+        const long long base_b = lote_b * (k * n);
+        for (long long i = 0; i < m; ++i) {
+            for (long long j = 0; j < n; ++j) {
+                long long gi;
+                if (a_uno && b_uno) {
+                    gi = 0;
+                } else if (a_uno) {
+                    gi = bi * n + j;
+                } else if (b_uno) {
+                    gi = bi * m + i;
+                } else {
+                    gi = bi * (m * n) + i * n + j;
+                }
+                const double gv = nooki_tf_leer(G, gi);
+                for (long long p = 0; p < k; ++p) {
+                    const double av = nooki_tf_leer(A, base_a + i * k + p);
+                    const double bv = nooki_tf_leer(B, base_b + p * n + j);
+                    const long long ia =
+                        a_uno ? (bi * k + p) : (bi * (m * k) + i * k + p);
+                    const long long ib =
+                        b_uno ? (bi * k + p) : (bi * (k * n) + p * n + j);
+                    nooki_tf_escribir(gA, ia, nooki_tf_leer(gA, ia) + gv * bv);
+                    nooki_tf_escribir(gB, ib, nooki_tf_leer(gB, ib) + av * gv);
+                }
+            }
+        }
+    }
+    nooki_ag_sumar(na, ha);
+    nooki_ag_sumar(nb, hb);
+}
+
+void nooki_ia_ag_atras(long long manejador) {
+    nooki_ag_nodo* raiz = nooki_ag_de(manejador);
+    if (raiz == NULL) {
+        return;
+    }
+    nooki_ag_limpiar_gradientes();
+    nooki_ag_pila pila;
+    pila.datos = NULL;
+    pila.cuantos = 0;
+    pila.capacidad = 0;
+    nooki_ag_orden(raiz, &pila);
+    if (pila.datos == NULL) {
+        return;
+    }
+    nooki_ag_nodo* izq = raiz->izquierda;
+    nooki_ag_nodo* der = raiz->derecha;
+    const nooki_tf* rv = nooki_tf_de(raiz->valor);
+    raiz->grad = nooki_ag_lleno_como(rv, 1.0);
+    for (int i = pila.cuantos - 1; i >= 0; --i) {
+        nooki_ag_nodo* nodo = pila.datos[i];
+        const long long g = nodo->grad;
+        if (g == 0) {
+            continue;
+        }
+        nooki_ag_nodo* a = nodo->izquierda;
+        nooki_ag_nodo* b = nodo->derecha;
+        switch (nodo->operacion) {
+            case NOOKI_AG_SUMA:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ag_copiar_tensor(g));
+                }
+                if (b != NULL) {
+                    nooki_ag_sumar(b, nooki_ag_copiar_tensor(g));
+                }
+                break;
+            case NOOKI_AG_RESTA:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ag_copiar_tensor(g));
+                }
+                if (b != NULL) {
+                    nooki_ag_sumar(b, nooki_ia_tf_escalar(g, -1.0));
+                }
+                break;
+            case NOOKI_AG_MULTIPLICACION:
+                if (a != NULL && b != NULL) {
+                    nooki_ag_sumar(a, nooki_ia_tf_multiplicacion(g, b->valor));
+                    nooki_ag_sumar(b, nooki_ia_tf_multiplicacion(g, a->valor));
+                }
+                break;
+            case NOOKI_AG_DIVISION:
+                if (a != NULL && b != NULL) {
+                    nooki_ag_sumar(a, nooki_ia_tf_division(g, b->valor));
+                    const long long num = nooki_ia_tf_multiplicacion(g, a->valor);
+                    const long long den =
+                        nooki_ia_tf_multiplicacion(b->valor, b->valor);
+                    const long long coc =
+                        (num != 0 && den != 0) ? nooki_ia_tf_division(num, den) : 0;
+                    if (num != 0) {
+                        nooki_ia_tf_liberar(num);
+                    }
+                    if (den != 0) {
+                        nooki_ia_tf_liberar(den);
+                    }
+                    if (coc != 0) {
+                        const long long neg = nooki_ia_tf_escalar(coc, -1.0);
+                        nooki_ia_tf_liberar(coc);
+                        if (neg != 0) {
+                            nooki_ag_sumar(b, neg);
+                        }
+                    }
+                }
+                break;
+            case NOOKI_AG_PRODUCTO:
+                nooki_ag_retro_producto(nodo, g);
+                break;
+            case NOOKI_AG_RELU:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ag_retro_relu(nodo, g));
+                }
+                break;
+            case NOOKI_AG_SIGMOIDE:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ag_retro_sigmoide(nodo, g));
+                }
+                break;
+            case NOOKI_AG_TANH:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ag_retro_tanh(nodo, g));
+                }
+                break;
+            case NOOKI_AG_SOFTMAX:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ag_retro_softmax(nodo, g));
+                }
+                break;
+            case NOOKI_AG_ESCALAR:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ia_tf_escalar(g, nodo->factor));
+                }
+                break;
+            case NOOKI_AG_SUMAR_ESCALAR:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ag_copiar_tensor(g));
+                }
+                break;
+            case NOOKI_AG_SUMA_TOTAL:
+            case NOOKI_AG_MEDIA:
+                if (a != NULL) {
+                    const nooki_tf* tv = nooki_tf_de(a->valor);
+                    const nooki_tf* tg = nooki_tf_de(g);
+                    if (tv != NULL && tg != NULL) {
+                        double valor = nooki_tf_leer(tg, 0);
+                        if (nodo->operacion == NOOKI_AG_MEDIA) {
+                            valor /= (double)tv->total;
+                        }
+                        nooki_ag_sumar(a, nooki_ag_lleno_como(tv, valor));
+                    }
+                }
+                break;
+            case NOOKI_AG_SUMA_EJE:
+            case NOOKI_AG_MEDIA_EJE:
+            case NOOKI_AG_MAXIMO_EJE:
+            case NOOKI_AG_MINIMO_EJE:
+                if (a != NULL) {
+                    int modo = 0;
+                    if (nodo->operacion == NOOKI_AG_MEDIA_EJE) {
+                        modo = 1;
+                    } else if (nodo->operacion == NOOKI_AG_MAXIMO_EJE) {
+                        modo = 2;
+                    } else if (nodo->operacion == NOOKI_AG_MINIMO_EJE) {
+                        modo = 3;
+                    }
+                    nooki_ag_sumar(
+                        a, nooki_ag_retro_eje(nooki_tf_de(a->valor), g, nodo->eje, modo));
+                }
+                break;
+            case NOOKI_AG_REFORMAR:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ag_retro_reformar(nooki_tf_de(a->valor), g));
+                }
+                break;
+            case NOOKI_AG_TRANSPUESTA:
+                if (a != NULL) {
+                    nooki_ag_sumar(a, nooki_ia_tf_transpuesta(g));
+                }
+                break;
+            case NOOKI_AG_PRECISION:
+                if (a != NULL) {
+                    const nooki_tf* tv = nooki_tf_de(a->valor);
+                    if (tv != NULL) {
+                        nooki_ag_sumar(a, nooki_ia_tf_a_precision(g, tv->precision));
+                    }
+                }
+                break;
+            default:
+                break;
+        }
+    }
+    (void)izq;
+    (void)der;
+    free(pila.datos);
+}
 )nooki";
 }
 

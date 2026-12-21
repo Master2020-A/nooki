@@ -74,13 +74,13 @@ herramienta clínica.
 | Errores como valores (`resultado` y `?`), sin excepciones | sí |
 | Colecciones: `Vector<entero>`, `Vector<texto>`, `Vector<flotante>`, `Mapa<texto, entero>`, `Mapa<texto, flotante>` | sí |
 | Módulos con visibilidad y proyectos con `biblioteca/` | sí |
-| Biblioteca estándar escrita en Nooki | 27 módulos: datos, textos, JSON, HTTP, red, hilos, interfaz gráfica, IA, aleatorio, ml, tensorf y procesos |
+| Biblioteca estándar escrita en Nooki | 28 módulos: datos, textos, JSON, HTTP, red, hilos, interfaz gráfica, IA, aleatorio, ml, tensorf, autogradf y procesos |
 | Interfaz gráfica de escritorio | sí (Windows y Linux; macOS compila, sin backend de ventana) |
-| Redes neuronales y datos | sí: redes configurables (capas dinámicas, relu/tanh/sigmoide, SGD/momento/RMSProp/Adam, L2, dropout, parada temprana, pesos de clase), azar reproducible, particiones, normalización, AUC/Brier y otras métricas, CSV, tensores enteros y flotantes (float32/64, broadcasting, matmul, reducciones), tablas |
+| Redes neuronales y datos | sí: redes configurables (capas dinámicas, relu/tanh/sigmoide, SGD/momento/RMSProp/Adam, L2, dropout, parada temprana, pesos de clase), azar reproducible, particiones, normalización, AUC/Brier y otras métricas, CSV, tensores enteros y flotantes (float32/64, broadcasting, matmul, reducciones), autograd sobre tensores (hojas, `atras`, marcas), tablas |
 | Control de hardware: punteros, `reservar`/`liberar`, `desde_direccion` y `asm!` | sí, dentro de `inseguro` |
-| **Verificación** | **268 casos de conformidad · 20 suites · Windows, Linux y ASan+UBSan** |
+| **Verificación** | **273 casos de conformidad · 20 suites · Windows, Linux y ASan+UBSan** |
 
-**Versión actual: 1.37.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
+**Versión actual: 1.38.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
 error de compilación. Lo que falta son características planificadas, no fallos.
 
 ## Probar sin instalar nada
@@ -188,7 +188,7 @@ Cada cambio pasa por tres filtros:
 1. **Veinte suites** del compilador (diecinueve en Windows: la de TLS necesita `openssl`): léxico,
    parser, semántica, diagnósticos, CLI, expresiones, sentencias, pánicos, rutas, manifiestos, LSP,
    ventanas, imágenes, manual, documentación, ejemplos, fuzzing, rendimiento, conformidad y TLS.
-2. **268 programas de conformidad**: los válidos se compilan, se ejecutan y su salida se compara con
+2. **273 programas de conformidad**: los válidos se compilan, se ejecutan y su salida se compara con
    la esperada; los inválidos pasan por léxico, parser y verificación y deben emitir exactamente los
    códigos que declaran.
 3. **Fuzzing** (entradas aleatorias contra todas las fases), **benchmarks**, la aritmética comprobada y

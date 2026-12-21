@@ -1,0 +1,135 @@
+// Gradientes del producto matricial: 2D, matriz-vector, vector-matriz,
+// vector-vector y lotes con broadcasting en los dos sentidos.
+usar tensorf
+usar autogradf
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion gradiente_de(nodo: entero) -> Vector<flotante> {
+    variable g = autogradf.gradiente(nodo)
+    variable v = tensorf.a_vector(g)
+    tensorf.liberar(g)
+    retornar v
+}
+
+funcion principal() -> entero {
+    variable f23 = Vector<entero>.nuevo()
+    f23.agregar(2)
+    f23.agregar(3)
+    variable f32 = Vector<entero>.nuevo()
+    f32.agregar(3)
+    f32.agregar(2)
+    variable f3 = Vector<entero>.nuevo()
+    f3.agregar(3)
+    variable f213 = Vector<entero>.nuevo()
+    f213.agregar(2)
+    f213.agregar(1)
+    f213.agregar(3)
+    variable f132 = Vector<entero>.nuevo()
+    f132.agregar(1)
+    f132.agregar(3)
+    f132.agregar(2)
+    variable f123 = Vector<entero>.nuevo()
+    f123.agregar(1)
+    f123.agregar(2)
+    f123.agregar(3)
+    variable f232 = Vector<entero>.nuevo()
+    f232.agregar(2)
+    f232.agregar(3)
+    f232.agregar(2)
+    variable d6 = Vector<flotante>.nuevo()
+    variable b6 = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        d6.agregar(i como flotante)
+        b6.agregar((i + 6) como flotante)
+        i = i + 1
+    }
+    variable w3 = Vector<flotante>.nuevo()
+    w3.agregar(7.0)
+    w3.agregar(9.0)
+    w3.agregar(11.0)
+    variable v3 = Vector<flotante>.nuevo()
+    v3.agregar(1.0)
+    v3.agregar(2.0)
+    v3.agregar(3.0)
+
+    // 2D x 2D
+    variable a = hoja(&d6, &f23)
+    variable b = hoja(&b6, &f32)
+    variable l = autogradf.suma_total(autogradf.producto(a, b))
+    autogradf.atras(l)
+    variable ga: Vector<flotante> = gradiente_de(a)
+    variable gb: Vector<flotante> = gradiente_de(b)
+    imprimir("producto " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(ga.obtener(0)) + " " + textos.de_flotante(ga.obtener(1)) + " " + textos.de_flotante(ga.obtener(2)) + " " + textos.de_flotante(ga.obtener(3)) + " " + textos.de_flotante(gb.obtener(0)) + " " + textos.de_flotante(gb.obtener(1)) + " " + textos.de_flotante(gb.obtener(2)) + " " + textos.de_flotante(gb.obtener(5)))
+    autogradf.liberar(l)
+
+    // matriz x vector
+    a = hoja(&d6, &f23)
+    variable w = hoja(&w3, &f3)
+    l = autogradf.suma_total(autogradf.producto(a, w))
+    autogradf.atras(l)
+    variable ga1: Vector<flotante> = gradiente_de(a)
+    variable gw: Vector<flotante> = gradiente_de(w)
+    imprimir("m@v " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(ga1.obtener(0)) + " " + textos.de_flotante(ga1.obtener(2)) + " " + textos.de_flotante(gw.obtener(2)))
+    autogradf.liberar(l)
+
+    // vector x matriz
+    variable v = hoja(&v3, &f3)
+    b = hoja(&b6, &f32)
+    l = autogradf.suma_total(autogradf.producto(v, b))
+    autogradf.atras(l)
+    variable gv: Vector<flotante> = gradiente_de(v)
+    variable gb1: Vector<flotante> = gradiente_de(b)
+    imprimir("v@m " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(gv.obtener(0)) + " " + textos.de_flotante(gv.obtener(2)) + " " + textos.de_flotante(gb1.obtener(0)) + " " + textos.de_flotante(gb1.obtener(5)))
+    autogradf.liberar(l)
+
+    // vector x vector
+    v = hoja(&v3, &f3)
+    w = hoja(&w3, &f3)
+    l = autogradf.suma_total(autogradf.producto(v, w))
+    autogradf.atras(l)
+    variable gv1: Vector<flotante> = gradiente_de(v)
+    variable gw1: Vector<flotante> = gradiente_de(w)
+    imprimir("v.v " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(gv1.obtener(0)) + " " + textos.de_flotante(gw1.obtener(2)))
+    autogradf.liberar(l)
+
+    // lotes: A(2,1,3) y B(1,3,2), B se difunde
+    variable da = Vector<flotante>.nuevo()
+    i = 1
+    mientras (i <= 6) {
+        da.agregar(i como flotante)
+        i = i + 1
+    }
+    a = hoja(&da, &f213)
+    b = hoja(&d6, &f132)
+    l = autogradf.suma_total(autogradf.producto(a, b))
+    autogradf.atras(l)
+    variable ga2: Vector<flotante> = gradiente_de(a)
+    variable gb2: Vector<flotante> = gradiente_de(b)
+    imprimir("lote " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(ga2.obtener(0)) + " " + textos.de_flotante(ga2.obtener(3)) + " " + textos.de_flotante(gb2.obtener(0)) + " " + textos.de_flotante(gb2.obtener(5)))
+    autogradf.liberar(l)
+
+    // lotes: A(1,2,3) y B(2,3,2), A se difunde
+    variable d12 = Vector<flotante>.nuevo()
+    i = 1
+    mientras (i <= 12) {
+        d12.agregar(i como flotante)
+        i = i + 1
+    }
+    a = hoja(&d6, &f123)
+    b = hoja(&d12, &f232)
+    l = autogradf.suma_total(autogradf.producto(a, b))
+    autogradf.atras(l)
+    variable ga3: Vector<flotante> = gradiente_de(a)
+    variable gb3: Vector<flotante> = gradiente_de(b)
+    imprimir("lote2 " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(ga3.obtener(0)) + " " + textos.de_flotante(ga3.obtener(5)) + " " + textos.de_flotante(gb3.obtener(0)) + " " + textos.de_flotante(gb3.obtener(11)))
+    autogradf.liberar(l)
+    retornar 0
+}

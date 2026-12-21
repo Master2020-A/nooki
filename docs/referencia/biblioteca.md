@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-**27 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
+**28 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
 copiadas de la fuente que va dentro del compilador.
 
 ### `accesibilidad`
@@ -115,6 +115,99 @@ publico funcion atras(nodo: entero) -> vacio {
 ```
 ```text
 publico funcion liberar(nodo: entero) -> vacio {
+```
+
+### `autogradf`
+
+```text
+publico funcion hoja(t: entero) -> entero {
+```
+```text
+publico funcion fijar(nodo: entero, t: entero) -> booleano {
+```
+```text
+publico funcion valor(nodo: entero) -> entero {
+```
+```text
+publico funcion gradiente(nodo: entero) -> entero {
+```
+```text
+publico funcion valor_escalar(nodo: entero) -> flotante {
+```
+```text
+publico funcion es_hoja(nodo: entero) -> booleano {
+```
+```text
+publico funcion marca() -> entero {
+```
+```text
+publico funcion soltar_hasta(marca: entero) -> vacio {
+```
+```text
+publico funcion liberar(nodo: entero) -> vacio {
+```
+```text
+publico funcion suma(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion resta(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion multiplicacion(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion division(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion producto(a: entero, b: entero) -> entero {
+```
+```text
+publico funcion relu(a: entero) -> entero {
+```
+```text
+publico funcion sigmoide(a: entero) -> entero {
+```
+```text
+publico funcion tanh(a: entero) -> entero {
+```
+```text
+publico funcion softmax(a: entero) -> entero {
+```
+```text
+publico funcion transpuesta(a: entero) -> entero {
+```
+```text
+publico funcion escalar(a: entero, factor: flotante) -> entero {
+```
+```text
+publico funcion sumar_escalar(a: entero, factor: flotante) -> entero {
+```
+```text
+publico funcion suma_total(a: entero) -> entero {
+```
+```text
+publico funcion media(a: entero) -> entero {
+```
+```text
+publico funcion suma_eje(a: entero, eje: entero) -> entero {
+```
+```text
+publico funcion media_eje(a: entero, eje: entero) -> entero {
+```
+```text
+publico funcion maximo_eje(a: entero, eje: entero) -> entero {
+```
+```text
+publico funcion minimo_eje(a: entero, eje: entero) -> entero {
+```
+```text
+publico funcion reformar(a: entero, forma: &Vector<entero>) -> entero {
+```
+```text
+publico funcion a_precision(a: entero, precision: entero) -> entero {
+```
+```text
+publico funcion atras(nodo: entero) -> vacio {
 ```
 
 ### `controles`

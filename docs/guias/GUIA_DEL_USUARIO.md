@@ -1637,6 +1637,15 @@ y activaciones estables (`relu`, `sigmoide`, `tanh`, `softmax`). El tensor enter
 autograd escalar (`autograd`) siguen como estaban. El manual (§23) y la especificación (§54) tienen
 los detalles.
 
+### Autograd sobre tensores
+
+`autogradf` (v1.38) envuelve tensores de `tensorf`: `hoja(t)` crea una hoja y `suma`, `resta`,
+`multiplicacion`, `division`, `producto`, `relu`, `sigmoide`, `tanh`, `softmax`, las reducciones,
+`reformar`, `transpuesta` y `a_precision` añaden operaciones; `atras(nodo)` calcula los gradientes,
+`gradiente` los devuelve y `valor` da el valor del nodo. `fijar` actualiza una hoja y
+`marca`/`soltar_hasta` liberan los grafos temporales. El autograd escalar (`autograd`) sigue igual.
+El manual (§23) y la especificación (§55) tienen los detalles.
+
 ---
 
 ## 20. Las herramientas del día a día

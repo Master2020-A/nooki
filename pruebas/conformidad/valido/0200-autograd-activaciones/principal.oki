@@ -1,0 +1,185 @@
+// Gradientes de activaciones, reducciones globales y por eje, formas y
+// precision. Los valores son comprobables a mano.
+usar tensorf
+usar autogradf
+usar textos
+
+funcion hoja(datos: &Vector<flotante>, forma: &Vector<entero>) -> entero {
+    variable t = tensorf.desde(datos, forma, 64)
+    variable n = autogradf.hoja(t)
+    tensorf.liberar(t)
+    retornar n
+}
+
+funcion gradiente_de(nodo: entero) -> Vector<flotante> {
+    variable g = autogradf.gradiente(nodo)
+    variable v = tensorf.a_vector(g)
+    tensorf.liberar(g)
+    retornar v
+}
+
+funcion principal() -> entero {
+    variable f2 = Vector<entero>.nuevo()
+    f2.agregar(2)
+    variable f3 = Vector<entero>.nuevo()
+    f3.agregar(3)
+    variable f4 = Vector<entero>.nuevo()
+    f4.agregar(4)
+    variable f6 = Vector<entero>.nuevo()
+    f6.agregar(6)
+    variable f23 = Vector<entero>.nuevo()
+    f23.agregar(2)
+    f23.agregar(3)
+    variable f32 = Vector<entero>.nuevo()
+    f32.agregar(3)
+    f32.agregar(2)
+    variable f1 = Vector<entero>.nuevo()
+    f1.agregar(1)
+
+    // relu
+    variable d4 = Vector<flotante>.nuevo()
+    d4.agregar(0.0 - 2.0)
+    d4.agregar(0.0)
+    d4.agregar(3.0)
+    d4.agregar(0.0 - 1.0)
+    variable x = hoja(&d4, &f4)
+    variable l = autogradf.suma_total(autogradf.relu(x))
+    autogradf.atras(l)
+    variable g: Vector<flotante> = gradiente_de(x)
+    imprimir("relu " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g.obtener(0)) + " " + textos.de_flotante(g.obtener(2)) + " " + textos.de_flotante(g.obtener(3)))
+    autogradf.liberar(l)
+
+    // sigmoide
+    variable d3 = Vector<flotante>.nuevo()
+    d3.agregar(0.0)
+    d3.agregar(1.0)
+    d3.agregar(0.0 - 1.0)
+    x = hoja(&d3, &f3)
+    l = autogradf.suma_total(autogradf.sigmoide(x))
+    autogradf.atras(l)
+    variable g1: Vector<flotante> = gradiente_de(x)
+    imprimir("sigmoide " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g1.obtener(0)) + " " + textos.de_flotante(g1.obtener(1)))
+    autogradf.liberar(l)
+
+    // tanh
+    variable d2 = Vector<flotante>.nuevo()
+    d2.agregar(0.0)
+    d2.agregar(1.0)
+    x = hoja(&d2, &f2)
+    l = autogradf.suma_total(autogradf.tanh(x))
+    autogradf.atras(l)
+    variable g2: Vector<flotante> = gradiente_de(x)
+    imprimir("tanh " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g2.obtener(0)) + " " + textos.de_flotante(g2.obtener(1)))
+    autogradf.liberar(l)
+
+    // softmax con pesos
+    variable dsm = Vector<flotante>.nuevo()
+    dsm.agregar(1.0)
+    dsm.agregar(2.0)
+    dsm.agregar(3.0)
+    dsm.agregar(0.0)
+    dsm.agregar(0.0)
+    dsm.agregar(0.0)
+    variable dw = Vector<flotante>.nuevo()
+    dw.agregar(1.0)
+    dw.agregar(0.0)
+    dw.agregar(0.0)
+    dw.agregar(0.0)
+    dw.agregar(0.0)
+    dw.agregar(1.0)
+    x = hoja(&dsm, &f23)
+    variable w = hoja(&dw, &f23)
+    l = autogradf.suma_total(autogradf.multiplicacion(autogradf.softmax(x), w))
+    autogradf.atras(l)
+    variable g3: Vector<flotante> = gradiente_de(x)
+    variable gw: Vector<flotante> = gradiente_de(w)
+    imprimir("softmax " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g3.obtener(0)) + " " + textos.de_flotante(g3.obtener(1)) + " " + textos.de_flotante(g3.obtener(2)))
+    imprimir("softmax gw " + textos.de_flotante(gw.obtener(0)) + " " + textos.de_flotante(gw.obtener(5)))
+    autogradf.liberar(l)
+
+    // media y suma total
+    variable d6 = Vector<flotante>.nuevo()
+    variable i = 1
+    mientras (i <= 6) {
+        d6.agregar(i como flotante)
+        i = i + 1
+    }
+    x = hoja(&d6, &f6)
+    l = autogradf.media(x)
+    autogradf.atras(l)
+    variable g4: Vector<flotante> = gradiente_de(x)
+    imprimir("media " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g4.obtener(0)))
+    autogradf.liberar(l)
+
+    // reducciones por eje
+    variable e = Vector<flotante>.nuevo()
+    i = 1
+    mientras (i <= 6) {
+        e.agregar(i como flotante)
+        i = i + 1
+    }
+    x = hoja(&e, &f23)
+    l = autogradf.suma_total(autogradf.suma_eje(x, 1))
+    autogradf.atras(l)
+    variable g5: Vector<flotante> = gradiente_de(x)
+    imprimir("suma_eje " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g5.obtener(0)) + " " + textos.de_flotante(g5.obtener(5)))
+    autogradf.liberar(l)
+
+    x = hoja(&e, &f23)
+    l = autogradf.suma_total(autogradf.media_eje(x, 0))
+    autogradf.atras(l)
+    variable g6: Vector<flotante> = gradiente_de(x)
+    imprimir("media_eje " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g6.obtener(0)) + " " + textos.de_flotante(g6.obtener(5)))
+    autogradf.liberar(l)
+
+    variable dmx = Vector<flotante>.nuevo()
+    dmx.agregar(1.0)
+    dmx.agregar(5.0)
+    dmx.agregar(2.0)
+    dmx.agregar(4.0)
+    dmx.agregar(3.0)
+    dmx.agregar(6.0)
+    x = hoja(&dmx, &f23)
+    l = autogradf.suma_total(autogradf.maximo_eje(x, 1))
+    autogradf.atras(l)
+    variable g7: Vector<flotante> = gradiente_de(x)
+    imprimir("max_eje " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g7.obtener(1)) + " " + textos.de_flotante(g7.obtener(5)))
+    autogradf.liberar(l)
+
+    x = hoja(&dmx, &f23)
+    l = autogradf.suma_total(autogradf.minimo_eje(x, 0))
+    autogradf.atras(l)
+    variable g8: Vector<flotante> = gradiente_de(x)
+    imprimir("min_eje " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g8.obtener(0)) + " " + textos.de_flotante(g8.obtener(2)) + " " + textos.de_flotante(g8.obtener(4)))
+    autogradf.liberar(l)
+
+    // reformar y transpuesta
+    x = hoja(&e, &f23)
+    l = autogradf.suma_total(autogradf.reformar(x, &f32))
+    autogradf.atras(l)
+    variable g9: Vector<flotante> = gradiente_de(x)
+    imprimir("reformar " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g9.obtener(0)))
+    autogradf.liberar(l)
+
+    x = hoja(&e, &f23)
+    l = autogradf.suma_total(autogradf.transpuesta(x))
+    autogradf.atras(l)
+    variable g10: Vector<flotante> = gradiente_de(x)
+    imprimir("transpuesta " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(g10.obtener(0)))
+    autogradf.liberar(l)
+
+    // a_precision
+    variable d1 = Vector<flotante>.nuevo()
+    d1.agregar(1.25)
+    x = hoja(&d1, &f1)
+    variable c32 = autogradf.a_precision(x, 32)
+    l = autogradf.suma_total(c32)
+    autogradf.atras(l)
+    variable vc = autogradf.valor(c32)
+    variable gc = autogradf.gradiente(x)
+    imprimir("precision " + textos.de_entero(tensorf.precision(vc)) + " " + textos.de_flotante(autogradf.valor_escalar(l)) + " " + textos.de_flotante(tensorf.a_escalar(gc)))
+    tensorf.liberar(vc)
+    tensorf.liberar(gc)
+    autogradf.liberar(l)
+    retornar 0
+}
