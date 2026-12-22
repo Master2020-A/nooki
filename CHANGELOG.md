@@ -3,7 +3,23 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.49.0] — 2026-12-21
+
+### Sprint 295 — Importación ONNX (2026-12-21)
+
+- `capas.cargar_onnx(ruta)` importa cadenas lineales de capas densas desde ONNX: `MatMul`/`Add`,
+  `Gemm` con `transB`/`alpha`/`beta`, y activaciones `Relu`/`Sigmoid`/`Tanh`/`Softmax`; ignora
+  `Identity` y `Dropout`. Devuelve un modelo `secuencial` de `capas` o 0 si el grafo no es compatible.
+- Lector protobuf propio sin dependencias; admite pesos `FLOAT`/`DOUBLE` en `raw_data` o campos
+  tipados. Validado con un grafo externo con `Gemm` generado con Python y comprobado con ONNX Runtime,
+  ademas del round-trip exportar/importar.
+- Caso `0228-onnx-importar`; 298 casos de conformidad, 227 medidos en memoria, 141 ejemplos del
+  manual, 31 modulos y 501 firmas.
+- Documentacion: spec §67, manual §23 (importacion ONNX), guia, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.48.0] — 2026-12-21
+
 
 ### Sprint 294 — Cuantizacion post-entrenamiento (2026-12-21)
 

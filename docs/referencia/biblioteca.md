@@ -308,6 +308,9 @@ publico funcion exportar_onnx(objeto: entero, ruta: &texto) -> booleano {
 ```text
 publico funcion cuantizar(objeto: entero, bits: entero) -> booleano {
 ```
+```text
+publico funcion cargar_onnx(ruta: &texto) -> entero {
+```
 
 ### `confianza`
 

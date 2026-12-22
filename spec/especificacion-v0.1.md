@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.48
+# Especificación del lenguaje NOOKI v1.49
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61), la v1.45 (§62), la v1.46 (§63) y la v1.48 (§64, §65 y §66) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61), la v1.45 (§62), la v1.46 (§63), la v1.48 (§64, §65 y §66) y la v1.49 (§67) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -3169,3 +3169,17 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
   (64 bits); esta operacion no reduce el archivo ni produce un modelo int8.
 - El objetivo es medir la perdida de exactitud y preparar una cuantizacion real posterior; despues de
   cuantizar se puede seguir evaluando con `ml`/`redes` o exportando con ONNX.
+
+## 67. Ampliación de la v1.49 — NORMATIVO
+
+### 67.1 Importación ONNX
+
+- `capas.cargar_onnx(ruta)` lee un ONNX y devuelve un modelo `secuencial` de `capas` equivalente, o
+  0 si no puede importarlo. Admite una cadena lineal de capas densas: `MatMul` seguido de `Add`
+  opcional, o `Gemm` (con `transB`, `alpha` y `beta`); activaciones `Relu`, `Sigmoid`, `Tanh` y
+  `Softmax`; y `Identity`/`Dropout` de inferencia. Los pesos pueden venir en `FLOAT`/`DOUBLE`, en
+  `raw_data` o en los campos tipados.
+- Exige exactamente una entrada real (se descartan inicializadores que figuran como entradas) y una
+  salida. Rechaza grafos con ramas, sumas residuales, convoluciones, constantes u otras operaciones.
+  Los pesos importados se guardan en precision 64 y el modelo resultante se usa como cualquier
+  secuencial de `capas`.

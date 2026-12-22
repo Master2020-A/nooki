@@ -3761,6 +3761,37 @@ funcion principal() -> entero {
 }
 ```
 
+### Importación ONNX
+
+`capas.cargar_onnx(ruta)` importa una cadena lineal de capas densas desde ONNX y devuelve un modelo
+`secuencial` de `capas` (o 0 si no lo soporta). Admite `MatMul`+`Add`, `Gemm` con `transB`/`alpha`/
+`beta`, activaciones `relu`, `sigmoide`, `tanh` y `softmax`, e `Identity`/`Dropout`; no admite ramas,
+residuales, convoluciones ni constantes. Los pesos se guardan en precisión 64.
+
+```nooki
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion principal() -> entero {
+    variable modelo = capas.secuencial()
+    capas.agregar(modelo, capas.densa(2, 3, 1))
+    capas.agregar(modelo, capas.relu())
+    capas.agregar(modelo, capas.densa(3, 2, 2))
+    capas.agregar(modelo, capas.softmax())
+    capas.exportar_onnx(modelo, "modelo.onnx")
+    variable importado = capas.cargar_onnx("modelo.onnx")
+    variable importa = "no"
+    si (importado != 0) { importa = "si" }
+    imprimir("importa " + importa)
+    capas.liberar(importado)
+    capas.liberar(modelo)
+    autogradf.liberar(0)
+    retornar 0
+}
+```
+
 ### Cuantización
 
 `redes.cuantizar(red, bits)` y `capas.cuantizar(objeto, bits)` hacen una cuantización

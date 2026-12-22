@@ -1705,6 +1705,14 @@ externo funcion nooki_ia_cap_cuantizar(objeto: entero, bits: entero) -> entero
 publico funcion cuantizar(objeto: entero, bits: entero) -> booleano {
     retornar nooki_ia_cap_cuantizar(objeto, bits) != 0
 }
+
+externo funcion nooki_ia_cap_cargar_onnx(ruta: &texto) -> entero
+
+// Importa cadenas de capas densas desde ONNX (MatMul/Add/Gemm y
+// activaciones). Devuelve un modelo secuencial de capas, o 0 si no lo soporta.
+publico funcion cargar_onnx(ruta: &texto) -> entero {
+    retornar nooki_ia_cap_cargar_onnx(ruta)
+}
 )nooki";
     }
     if (modulo == "confianza") {

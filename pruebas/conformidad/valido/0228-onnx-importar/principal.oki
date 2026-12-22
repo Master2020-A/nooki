@@ -1,0 +1,68 @@
+// Importacion ONNX: se exporta un modelo secuencial y se vuelve a cargar;
+// las salidas coinciden salvo el redondeo FLOAT32 del archivo.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion salida_de(modelo: entero, datos: &Vector<flotante>, forma: &Vector<entero>) -> Vector<flotante> {
+    variable marca = autogradf.marca()
+    variable t = tensorf.desde(datos, forma, 64)
+    variable x = autogradf.hoja(t)
+    tensorf.liberar(t)
+    variable y = capas.adelante(modelo, x)
+    variable v = valores_de(y)
+    autogradf.soltar_hasta(marca)
+    retornar v
+}
+
+funcion principal() -> entero {
+    variable f2 = Vector<entero>.nuevo()
+    f2.agregar(2)
+    variable dx = Vector<flotante>.nuevo()
+    dx.agregar(0.5)
+    dx.agregar(0.0 - 1.0)
+    variable modelo = capas.secuencial()
+    capas.agregar(modelo, capas.densa(2, 3, 1))
+    capas.agregar(modelo, capas.relu())
+    capas.agregar(modelo, capas.densa(3, 2, 2))
+    capas.agregar(modelo, capas.softmax())
+    variable v = salida_de(modelo, &dx, &f2)
+    variable exporta = capas.exportar_onnx(modelo, "modelo_import.onnx")
+    variable t_exp = "no"
+    si (exporta) { t_exp = "si" }
+    imprimir("exporta " + t_exp)
+    variable importado = capas.cargar_onnx("modelo_import.onnx")
+    variable t_imp = "no"
+    si (importado != 0) { t_imp = "si" }
+    variable parametros = capas.parametros(importado)
+    imprimir("importa " + t_imp + " parametros " + textos.de_entero(parametros.largo()))
+    variable v2 = Vector<flotante>.nuevo()
+    si (importado != 0) {
+        v2 = salida_de(importado, &dx, &f2)
+    }
+    variable igual = "no"
+    si (v2.largo() == v.largo()) {
+        variable dif = 0.0
+        variable i = 0
+        mientras (i < v.largo()) {
+            variable d = v.obtener(i) - v2.obtener(i)
+            si (d < 0.0) { d = 0.0 - d }
+            si (d > dif) { dif = d }
+            i = i + 1
+        }
+        si (dif < 0.00001) { igual = "si" }
+    }
+    imprimir("igual " + igual)
+    capas.liberar(importado)
+    capas.liberar(modelo)
+    autogradf.liberar(0)
+    retornar 0
+}
