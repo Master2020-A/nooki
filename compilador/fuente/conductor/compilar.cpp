@@ -2507,6 +2507,33 @@ publico funcion conjunto_de_modelo(red: entero) -> entero {
 publico funcion liberar_red(red: entero) -> vacio {
     nooki_ia_gen_liberar(red)
 }
+
+/* --- Migracion a la base nueva ---
+ * Exporta la red a un modelo secuencial de `capas` con los mismos pesos y
+ * activaciones. La red antigua no cambia y se libera por separado. El modelo
+ * devuelto se libera con `capas.liberar`; sus nodos, con `autogradf`.
+ * El dropout del modelo configurable queda desactivado por defecto. */
+
+externo funcion nooki_ia_red_a_capas(red: entero) -> entero
+externo funcion nooki_ia_red_a_capas_simple(red: entero) -> entero
+externo funcion nooki_ia_red_a_capas_clase(red: entero) -> entero
+externo funcion nooki_ia_red_a_capas_profunda(red: entero) -> entero
+
+publico funcion a_capas(red: entero) -> entero {
+    retornar nooki_ia_red_a_capas(red)
+}
+
+publico funcion a_capas_simple(red: entero) -> entero {
+    retornar nooki_ia_red_a_capas_simple(red)
+}
+
+publico funcion a_capas_clase(red: entero) -> entero {
+    retornar nooki_ia_red_a_capas_clase(red)
+}
+
+publico funcion a_capas_profunda(red: entero) -> entero {
+    retornar nooki_ia_red_a_capas_profunda(red)
+}
 )";
     }
     if (modulo == "autograd") {

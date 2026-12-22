@@ -1650,6 +1650,10 @@ tienen los detalles.
 `marca`/`soltar_hasta` liberan los grafos temporales. `maximo` y `minimo` globales también son diferenciables. El autograd escalar (`autograd`) sigue igual.
 El manual (§23) y la especificación (§55) tienen los detalles.
 
+### Migración de redes
+
+`redes` sigue teniendo sus funciones históricas. Para llevar una red a la base nueva, `redes.a_capas(red)` (configurable) y `redes.a_capas_simple/clase/profunda(red)` devuelven un modelo equivalente de `capas`; la red antigua no se modifica. La evaluación y el plan están en `docs/guias/MIGRACION_REDES.md`.
+
 ### Capas y modelos secuenciales
 
 `capas` (v1.39) añade capas densas, activaciones, dropout y modelos `secuencial` sobre `autogradf`; `densa_precision` permite pesos y salida en 32 o 64 bits. Desde la v1.42 también hay `embedding`, `convolucion2d`, `rnn`, `lstm`, `gru`, `atencion`, `transformer` y `residual`.

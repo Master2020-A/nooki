@@ -1,0 +1,111 @@
+// Puente de migración: las cuatro familias de `redes` se exportan a `capas`
+// con los mismos pesos y producen las mismas salidas.
+usar tensorf
+usar autogradf
+usar capas
+usar redes
+usar textos
+
+funcion salida_capas(modelo: entero, x: &Vector<flotante>, forma: &Vector<entero>) -> Vector<flotante> {
+    variable marca = autogradf.marca()
+    variable tx = tensorf.desde(x, forma, 64)
+    variable n = autogradf.hoja(tx)
+    tensorf.liberar(tx)
+    variable y = capas.adelante(modelo, n)
+    variable v = autogradf.valor(y)
+    variable r = tensorf.a_vector(v)
+    tensorf.liberar(v)
+    autogradf.soltar_hasta(marca)
+    retornar r
+}
+
+funcion cerca(a: flotante, b: flotante) -> booleano {
+    variable d = a - b
+    si (d < 0.0) { d = 0.0 - d }
+    retornar d < 0.00000001
+}
+
+funcion vecinos(a: &Vector<flotante>, b: &Vector<flotante>) -> booleano {
+    si (a.largo() != b.largo()) { retornar falso }
+    variable i = 0
+    mientras (i < a.largo()) {
+        si (!cerca(a.obtener(i), b.obtener(i))) { retornar falso }
+        i = i + 1
+    }
+    retornar verdadero
+}
+
+funcion principal() -> entero {
+    variable f4 = Vector<entero>.nuevo()
+    f4.agregar(4)
+    variable f2 = Vector<entero>.nuevo()
+    f2.agregar(2)
+    variable dx = Vector<flotante>.nuevo()
+    dx.agregar(0.1)
+    dx.agregar(0.2)
+    dx.agregar(0.3)
+    dx.agregar(0.4)
+    variable dx2 = Vector<flotante>.nuevo()
+    dx2.agregar(0.1)
+    dx2.agregar(0.2)
+
+    // Red simple.
+    variable rs = redes.nueva(2, 3)
+    variable vs = redes.predecir(rs, 0.1, 0.2, 0.0, 0.0)
+    variable ms = redes.a_capas_simple(rs)
+    variable cs = salida_capas(ms, &dx2, &f2)
+    variable txt_s = "no"
+    si (cerca(vs, cs.obtener(0))) { txt_s = "si" }
+    imprimir("simple: " + txt_s)
+    capas.liberar(ms)
+    redes.liberar(rs)
+    autogradf.liberar(0)
+
+    // Red de clases.
+    variable rc = redes.nueva_clases(4, 3, 3)
+    variable mc = redes.a_capas_clase(rc)
+    variable cc = salida_capas(mc, &dx, &f4)
+    variable ok_c = verdadero
+    variable i = 0
+    mientras (i < 3) {
+        si (!cerca(redes.probabilidad_datos(rc, &dx, i), cc.obtener(i))) { ok_c = falso }
+        i = i + 1
+    }
+    variable txt_c = "no"
+    si (ok_c) { txt_c = "si" }
+    imprimir("clase: " + txt_c)
+    capas.liberar(mc)
+    redes.liberar_clase(rc)
+    autogradf.liberar(0)
+
+    // Red profunda: comparar la clase y la confianza máximas.
+    variable rd = redes.nueva_profunda(4, 3, 3)
+    variable md = redes.a_capas_profunda(rd)
+    variable cd = salida_capas(md, &dx, &f4)
+    variable maxi = 0.0
+    i = 0
+    mientras (i < cd.largo()) {
+        si (cd.obtener(i) > maxi) { maxi = cd.obtener(i) }
+        i = i + 1
+    }
+    variable txt_d = "no"
+    si (cerca(redes.confianza_profunda(rd, &dx), maxi)) { txt_d = "si" }
+    imprimir("profunda: " + txt_d)
+    capas.liberar(md)
+    redes.liberar_profunda(rd)
+    autogradf.liberar(0)
+
+    // Red configurable.
+    variable rg = redes.clasificador(4, 3, 7)
+    variable ag1 = redes.agregar_capa(rg, 4, "relu")
+    variable mg = redes.a_capas(rg)
+    variable cg = salida_capas(mg, &dx, &f4)
+    variable pg = redes.probabilidades(rg, &dx)
+    variable txt_g = "no"
+    si (vecinos(&cg, &pg)) { txt_g = "si" }
+    imprimir("modelo: " + txt_g)
+    capas.liberar(mg)
+    redes.liberar_red(rg)
+    autogradf.liberar(0)
+    retornar 0
+}

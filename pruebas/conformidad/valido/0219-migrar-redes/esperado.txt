@@ -1,0 +1,4 @@
+simple: si
+clase: si
+profunda: si
+modelo: si

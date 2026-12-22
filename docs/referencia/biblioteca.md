@@ -1112,6 +1112,18 @@ publico funcion conjunto_de_modelo(red: entero) -> entero {
 ```text
 publico funcion liberar_red(red: entero) -> vacio {
 ```
+```text
+publico funcion a_capas(red: entero) -> entero {
+```
+```text
+publico funcion a_capas_simple(red: entero) -> entero {
+```
+```text
+publico funcion a_capas_clase(red: entero) -> entero {
+```
+```text
+publico funcion a_capas_profunda(red: entero) -> entero {
+```
 
 ### `resultado`
 

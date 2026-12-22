@@ -3353,6 +3353,44 @@ enteros en rango; `reunir` y `im2col` hacen el trabajo pesado y las capas nuevas
 operaciones de `autogradf`. `parametros` incluye todas las hojas de estas capas (1 en embedding, 2 en
 convolución, RNN y LSTM, 6 en GRU, 8 en atención y 12 en transformer).
 
+### Migración de redes
+
+Las redes antiguas siguen funcionando. Para llevarlas a la base nueva, `redes.a_capas(red)`,
+`redes.a_capas_simple(red)`, `redes.a_capas_clase(red)` y `redes.a_capas_profunda(red)` devuelven un
+modelo `capas` equivalente con los pesos y activaciones actuales. La red antigua y el modelo nuevo son
+independientes; el puente no copia pérdida, optimizador ni parada temprana, y el dropout exportado
+queda desactivado. La evaluación y el plan de migración están en
+`docs/guias/MIGRACION_REDES.md`.
+
+```nooki
+usar tensorf
+usar autogradf
+usar capas
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable red = redes.nueva(2, 3)
+    variable modelo = redes.a_capas_simple(red)
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(2)
+    variable datos = Vector<flotante>.nuevo()
+    datos.agregar(0.1)
+    datos.agregar(0.2)
+    variable t = tensorf.desde(&datos, &forma, 64)
+    variable x = autogradf.hoja(t)
+    tensorf.liberar(t)
+    variable y = capas.adelante(modelo, x)
+    variable v = autogradf.valor(y)
+    imprimir(textos.de_flotante(tensorf.a_escalar(v)))
+    tensorf.liberar(v)
+    capas.liberar(modelo)
+    redes.liberar(red)
+    autogradf.liberar(0)
+    retornar 0
+}
+```
+
 ### Una red que aprende
 
 ```nooki

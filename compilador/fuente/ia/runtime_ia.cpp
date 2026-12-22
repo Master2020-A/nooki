@@ -8222,6 +8222,211 @@ static long long nooki_cap_transformer_adelante(nooki_capa* capa, long long x) {
     }
     return nooki_ia_ag_suma(h, ff);
 }
+)nooki"
+           R"nooki(/* === PUENTE DE MIGRACION DE REDES (v1.43) === */
+
+static int nooki_mig_fijar_hoja(long long hoja, const double* datos, const long long* forma,
+                                int rango) {
+    if (hoja == 0 || datos == NULL) {
+        return 0;
+    }
+    const long long h = nooki_tf_crear(forma, rango, 64, 0.0);
+    nooki_tf* t = nooki_tf_de(h);
+    if (t == NULL) {
+        return 0;
+    }
+    for (long long i = 0; i < t->total; ++i) {
+        nooki_tf_escribir(t, i, datos[i]);
+    }
+    const int bien = nooki_ia_ag_fijar(hoja, h) != 0;
+    nooki_ia_tf_liberar(h);
+    return bien;
+}
+
+static int nooki_mig_agregar_densa(long long modelo, int entradas, int salidas,
+                                   const double* pesos, const double* sesgos, long long semilla) {
+    const long long capa = nooki_ia_cap_densa(entradas, salidas, semilla);
+    if (capa == 0) {
+        return 0;
+    }
+    const long long forma_peso[2] = {entradas, salidas};
+    const long long forma_sesgo[1] = {salidas};
+    const long long peso = nooki_ia_cap_parametro(capa, 0);
+    const long long sesgo = nooki_ia_cap_parametro(capa, 1);
+    const int bien = nooki_mig_fijar_hoja(peso, pesos, forma_peso, 2) &&
+                     nooki_mig_fijar_hoja(sesgo, sesgos, forma_sesgo, 1);
+    if (!bien) {
+        nooki_ia_cap_liberar(capa);
+        return 0;
+    }
+    if (!nooki_ia_cap_agregar(modelo, capa)) {
+        nooki_ia_cap_liberar(capa);
+        return 0;
+    }
+    return 1;
+}
+
+static int nooki_mig_agregar_activacion(long long modelo, int activacion) {
+    long long capa = 0;
+    if (activacion == NOOKI_GEN_SIGMOIDE) {
+        capa = nooki_ia_cap_sigmoide();
+    } else if (activacion == NOOKI_GEN_TANH) {
+        capa = nooki_ia_cap_tanh();
+    } else if (activacion == NOOKI_GEN_RELU) {
+        capa = nooki_ia_cap_relu();
+    } else if (activacion == NOOKI_GEN_SOFTMAX) {
+        capa = nooki_ia_cap_softmax();
+    } else if (activacion == NOOKI_GEN_LINEAL) {
+        return 1;
+    } else {
+        return 0;
+    }
+    if (capa == 0) {
+        return 0;
+    }
+    if (!nooki_ia_cap_agregar(modelo, capa)) {
+        nooki_ia_cap_liberar(capa);
+        return 0;
+    }
+    return 1;
+}
+
+static long long nooki_mig_semilla(unsigned int semilla, int indice) {
+    return (long long)(semilla * 2654435761u + (unsigned int)indice * 2246822519u);
+}
+
+long long nooki_ia_red_a_capas_simple(long long manejador) {
+    nooki_red* red = nooki_red_de(manejador);
+    if (red == NULL || red->tipo != 1) {
+        return 0;
+    }
+    const int entradas = red->entradas;
+    const int ocultas = red->ocultas;
+    double* w1 = (double*)malloc((size_t)entradas * (size_t)ocultas * sizeof(double));
+    double* b1 = (double*)malloc((size_t)ocultas * sizeof(double));
+    double* w2 = (double*)malloc((size_t)ocultas * sizeof(double));
+    if (w1 == NULL || b1 == NULL || w2 == NULL) {
+        free(w1);
+        free(b1);
+        free(w2);
+        return 0;
+    }
+    for (int i = 0; i < entradas * ocultas; ++i) {
+        w1[i] = red->pesos1[i]->valor;
+    }
+    for (int h = 0; h < ocultas; ++h) {
+        b1[h] = red->sesgos1[h]->valor;
+        w2[h] = red->pesos2[h]->valor;
+    }
+    const double b2 = red->sesgo2->valor;
+    const long long modelo = nooki_ia_cap_secuencial();
+    int bien = modelo != 0;
+    bien = bien && nooki_mig_agregar_densa(modelo, entradas, ocultas, w1, b1, 1);
+    bien = bien && nooki_mig_agregar_activacion(modelo, NOOKI_GEN_SIGMOIDE);
+    bien = bien && nooki_mig_agregar_densa(modelo, ocultas, 1, w2, &b2, 2);
+    bien = bien && nooki_mig_agregar_activacion(modelo, NOOKI_GEN_SIGMOIDE);
+    free(w1);
+    free(b1);
+    free(w2);
+    if (!bien) {
+        if (modelo != 0) {
+            nooki_ia_cap_liberar(modelo);
+        }
+        return 0;
+    }
+    return modelo;
+}
+
+long long nooki_ia_red_a_capas_clase(long long manejador) {
+    nooki_red_clases* red = nooki_clases_de(manejador);
+    if (red == NULL) {
+        return 0;
+    }
+    const long long modelo = nooki_ia_cap_secuencial();
+    int bien = modelo != 0;
+    bien = bien && nooki_mig_agregar_densa(modelo, red->entradas, red->ocultas, red->w1,
+                                            red->b1, 1);
+    bien = bien && nooki_mig_agregar_activacion(modelo, NOOKI_GEN_SIGMOIDE);
+    bien = bien && nooki_mig_agregar_densa(modelo, red->ocultas, red->clases, red->w2,
+                                            red->b2, 2);
+    bien = bien && nooki_mig_agregar_activacion(modelo, NOOKI_GEN_SOFTMAX);
+    if (!bien) {
+        if (modelo != 0) {
+            nooki_ia_cap_liberar(modelo);
+        }
+        return 0;
+    }
+    return modelo;
+}
+
+long long nooki_ia_red_a_capas_profunda(long long manejador) {
+    nooki_red_profunda* red = nooki_profunda_de(manejador);
+    if (red == NULL) {
+        return 0;
+    }
+    const long long modelo = nooki_ia_cap_secuencial();
+    int bien = modelo != 0;
+    bien = bien && nooki_mig_agregar_densa(modelo, red->entradas, red->ocultas, red->w1,
+                                            red->b1, 1);
+    bien = bien && nooki_mig_agregar_activacion(modelo, NOOKI_GEN_SIGMOIDE);
+    bien = bien && nooki_mig_agregar_densa(modelo, red->ocultas, red->ocultas, red->w2,
+                                            red->b2, 2);
+    bien = bien && nooki_mig_agregar_activacion(modelo, NOOKI_GEN_SIGMOIDE);
+    bien = bien && nooki_mig_agregar_densa(modelo, red->ocultas, red->clases, red->w3,
+                                            red->b3, 3);
+    bien = bien && nooki_mig_agregar_activacion(modelo, NOOKI_GEN_SOFTMAX);
+    if (!bien) {
+        if (modelo != 0) {
+            nooki_ia_cap_liberar(modelo);
+        }
+        return 0;
+    }
+    return modelo;
+}
+
+long long nooki_ia_red_a_capas(long long manejador) {
+    nooki_gen_red* red = nooki_gen_de(manejador);
+    if (red == NULL || !nooki_gen_finalizar(red) || !nooki_gen_config_valida(red)) {
+        return 0;
+    }
+    const long long modelo = nooki_ia_cap_secuencial();
+    if (modelo == 0) {
+        return 0;
+    }
+    int bien = 1;
+    for (int i = 0; i < red->n_ocultas && bien; ++i) {
+        const nooki_gen_capa* c = &red->ocultas[i];
+        bien = nooki_mig_agregar_densa(modelo, c->entradas, c->salidas, c->pesos, c->sesgos,
+                                       nooki_mig_semilla(red->semilla, i));
+        if (bien) {
+            bien = nooki_mig_agregar_activacion(modelo, c->activacion);
+        }
+        if (bien && red->dropout > 0.0) {
+            const long long capa =
+                nooki_ia_cap_dropout(red->dropout, nooki_mig_semilla(red->semilla, 100 + i));
+            if (capa == 0 || !nooki_ia_cap_agregar(modelo, capa)) {
+                if (capa != 0) {
+                    nooki_ia_cap_liberar(capa);
+                }
+                bien = 0;
+            }
+        }
+    }
+    if (bien) {
+        const nooki_gen_capa* c = &red->salida;
+        bien = nooki_mig_agregar_densa(modelo, c->entradas, c->salidas, c->pesos, c->sesgos,
+                                       nooki_mig_semilla(red->semilla, 200));
+        if (bien) {
+            bien = nooki_mig_agregar_activacion(modelo, red->activacion_salida);
+        }
+    }
+    if (!bien) {
+        nooki_ia_cap_liberar(modelo);
+        return 0;
+    }
+    nooki_ia_cap_modo(modelo, 0);
+    return modelo;
+}
 )nooki";
 }
 

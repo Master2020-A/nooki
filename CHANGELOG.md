@@ -3,7 +3,25 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.43.0] — 2026-12-21
+
+### Sprint 288 — Puente de migración de redes (2026-12-21)
+
+- `redes.a_capas_simple`, `redes.a_capas_clase`, `redes.a_capas_profunda` y `redes.a_capas` exportan
+  las cuatro familias de `redes` a un modelo `capas.secuencial` con los mismos pesos y activaciones.
+  La red antigua no se modifica; el modelo nuevo se libera con `capas.liberar` y sus nodos con
+  `autogradf`.
+- El dropout configurable se conserva como capas de dropout y el modelo exportado queda en modo
+  evaluación. El puente no transfiere pérdida, optimizador, lotes, parada temprana ni pesos de clase;
+  la API antigua sigue intacta.
+- Evaluación de la migración en `docs/guias/MIGRACION_REDES.md`: inventario, riesgos de compatibilidad
+  y plan por etapas. Caso `0219-migrar-redes`, que compara las salidas de las cuatro familias antes y
+  después de convertir; 289 casos de conformidad, 218 medidos en memoria, 135 ejemplos del manual,
+  29 módulos y 483 firmas.
+- Documentación: spec §60, manual §23 (migración), guía, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.42.0] — 2026-12-21
+
 
 ### Sprint 287 — Embedding, convolución, recurrentes y transformer (2026-12-21)
 

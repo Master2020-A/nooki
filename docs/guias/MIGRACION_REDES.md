@@ -1,0 +1,52 @@
+# Evaluación de la migración de `redes`
+
+## Resumen
+
+`redes` mantiene cuatro familias con backends distintos: la red simple (`nueva`), la de clases
+(`nueva_clases`), la profunda (`nueva_profunda`) y la configurable (`clasificador`/`regresor`). La
+v1.43.0 **evalúa** esa deuda y entrega un **puente de migración**: `redes.a_capas*` copia una red
+existente a un modelo `capas` equivalente. La API y los formatos binarios antiguos no cambian.
+
+No se reemplaza todavía el backend por defecto. Hacerlo sin etapa intermedia obligaría a reproducir
+optimizadores (Adam, RMSProp, momento), pérdidas estables de entropía/binaria, parada temprana,
+pesos de clase, serialización y los resultados fijados por los casos y por el ejemplo 20. El puente
+permite migrar modelos y construir ya con `capas`/`autogradf` sin romper programas existentes.
+
+## Inventario
+
+| Familia | Creación | Activaciones | Entrenamiento | Formato |
+|---|---|---|---|---|
+| Simple | `redes.nueva` | sigmoide | autograd escalar, MSE, SGD por ejemplo | binario propio |
+| Clases | `redes.nueva_clases` | sigmoide + softmax | retropropagación manual, entropía | binario propio |
+| Profunda | `redes.nueva_profunda` | dos sigmoides + softmax | retropropagación manual, entropía | binario propio |
+| Configurable | `redes.clasificador` / `regresor` | capas dinámicas, activaciones y salida elegibles | retropropagación manual, SGD/momento/RMSProp/Adam, lotes, L2, dropout, parada, pesos de clase | binario con configuración y estado |
+
+## Hecho en 1.43.0
+
+- `redes.a_capas_simple`, `redes.a_capas_clase`, `redes.a_capas_profunda` y `redes.a_capas`
+  construyen un modelo `capas.secuencial` con los mismos pesos y activaciones.
+- La red antigua y el modelo nuevo son independientes: liberar uno no libera el otro.
+- El dropout configurable se conserva, pero el modelo exportado queda en modo evaluación.
+- La conversión no copia pérdida, optimizador, lotes, parada ni pesos de clase; para seguir
+  entrenando se usan las herramientas de `capas`/`autogradf`.
+- Verificación: caso `0219-migrar-redes`, que compara salidas y confianza de las cuatro familias
+  antes y después de convertir.
+
+## Riesgos y decisiones
+
+- Los formatos de archivo antiguos son parte de la compatibilidad; no se cambian en esta etapa.
+- Los casos y el ejemplo 20 fijan resultados numéricos concretos; un cambio de inicialización u
+  optimizador puede alterarlos aunque la matemática sea equivalente.
+- Las redes actuales dependen de RNG propios; reemplazar el backend exige replicar semillas, orden
+  de barajado y estado de optimizador para no romper la reproducibilidad.
+- El puente es de una sola dirección: de `redes` a `capas`. Volver a los formatos antiguos requiere
+  implementar el mapeo inverso.
+
+## Siguiente etapa propuesta
+
+1. Añadir a `tensorf`/`autogradf` la pérdida de entropía/binaria estable (logaritmo y reducciones) y
+   los optimizadores con estado reutilizables.
+2. Migrar internamente la red simple y conservar `NOOKIRED` como formato de lectura/escritura.
+3. Migrar las redes de clases y profunda con pruebas de paridad.
+4. Migrar la red configurable por partes: entrenamiento, validación/parada temprana, pesos de clase,
+   guardado/carga y clonado. Después cambiar el backend por defecto con pruebas de no regresión.

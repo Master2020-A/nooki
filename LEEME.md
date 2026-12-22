@@ -76,11 +76,11 @@ herramienta clínica.
 | Módulos con visibilidad y proyectos con `biblioteca/` | sí |
 | Biblioteca estándar escrita en Nooki | 29 módulos: datos, textos, JSON, HTTP, red, hilos, interfaz gráfica, IA, aleatorio, ml, tensorf, autogradf, capas y procesos |
 | Interfaz gráfica de escritorio | sí (Windows y Linux; macOS compila, sin backend de ventana) |
-| Redes neuronales y datos | sí: redes configurables (capas dinámicas, relu/tanh/sigmoide, SGD/momento/RMSProp/Adam, L2, dropout, parada temprana, pesos de clase), azar reproducible, particiones, normalización, AUC/Brier y otras métricas, CSV, tensores enteros y flotantes (float32/64, broadcasting, matmul, reducciones), autograd sobre tensores (hojas, `atras`, marcas), capas densas/activaciones/dropout secuenciales con descenso, extremos globales diferenciables, densas en 32/64 y propiedad de vectores corregida, rebanar/tomar/concatenar/reunir/im2col, capas embedding/convolución 2D/RNN/LSTM/GRU/atención/transformer, tablas |
+| Redes neuronales y datos | sí: redes configurables (capas dinámicas, relu/tanh/sigmoide, SGD/momento/RMSProp/Adam, L2, dropout, parada temprana, pesos de clase), azar reproducible, particiones, normalización, AUC/Brier y otras métricas, CSV, tensores enteros y flotantes (float32/64, broadcasting, matmul, reducciones), autograd sobre tensores (hojas, `atras`, marcas), capas densas/activaciones/dropout secuenciales con descenso, extremos globales diferenciables, densas en 32/64 y propiedad de vectores corregida, rebanar/tomar/concatenar/reunir/im2col, capas embedding/convolución 2D/RNN/LSTM/GRU/atención/transformer, puente `redes.a_capas`, tablas |
 | Control de hardware: punteros, `reservar`/`liberar`, `desde_direccion` y `asm!` | sí, dentro de `inseguro` |
-| **Verificación** | **288 casos de conformidad · 20 suites · Windows, Linux y ASan+UBSan** |
+| **Verificación** | **289 casos de conformidad · 20 suites · Windows, Linux y ASan+UBSan** |
 
-**Versión actual: 1.42.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
+**Versión actual: 1.43.0.** No hay defectos conocidos: todos los huecos de propiedad están cerrados o son
 error de compilación. Lo que falta son características planificadas, no fallos.
 
 ## Probar sin instalar nada
@@ -188,7 +188,7 @@ Cada cambio pasa por tres filtros:
 1. **Veinte suites** del compilador (diecinueve en Windows: la de TLS necesita `openssl`): léxico,
    parser, semántica, diagnósticos, CLI, expresiones, sentencias, pánicos, rutas, manifiestos, LSP,
    ventanas, imágenes, manual, documentación, ejemplos, fuzzing, rendimiento, conformidad y TLS.
-2. **288 programas de conformidad**: los válidos se compilan, se ejecutan y su salida se compara con
+2. **289 programas de conformidad**: los válidos se compilan, se ejecutan y su salida se compara con
    la esperada; los inválidos pasan por léxico, parser y verificación y deben emitir exactamente los
    códigos que declaran.
 3. **Fuzzing** (entradas aleatorias contra todas las fases), **benchmarks**, la aritmética comprobada y

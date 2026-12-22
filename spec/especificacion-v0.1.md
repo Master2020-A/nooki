@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.42
+# Especificación del lenguaje NOOKI v1.43
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58) y la v1.42 (§59) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59) y la v1.43 (§60) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -3051,3 +3051,24 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
   sus hojas, `descenso` actualiza todas las que tengan gradiente y `liberar` libera la estructura (y
   las capas hijas) sin liberar los nodos de `autogradf`. Las formas de entrada incompatibles devuelven
   0 y las salidas son tensores nuevos.
+
+## 60. Ampliación de la v1.43 — NORMATIVO
+
+### 60.1 Puente de migración de `redes` a `capas`
+
+- `redes.a_capas(red)` exporta una red configurable (`clasificador`/`regresor`) a un modelo
+  `secuencial` de `capas` con capas densas, activaciones y dropout equivalentes, y devuelve el
+  manejador del modelo. `redes.a_capas_simple(red)`, `redes.a_capas_clase(red)` y
+  `redes.a_capas_profunda(red)` hacen lo mismo con las redes de `nueva`, `nueva_clases` y
+  `nueva_profunda`.
+- La conversión copia los pesos y sesgos actuales; la red antigua no cambia y se libera por separado.
+  El modelo nuevo es independiente y se libera con `capas.liberar`; sus nodos pertenecen a
+  `autogradf` y se liberan con `autogradf.liberar` o `marca`/`soltar_hasta`. Devuelve 0 si el
+  manejador no corresponde a esa familia o la red configurable no es válida.
+- Las activaciones se traducen a las capas de `capas` (sigmoide, tanh, relu, softmax; lineal no
+  añade capa). El dropout configurable se conserva como capas de dropout, pero el modelo devuelto
+  queda en modo de evaluación (`capas.modo(..., falso)`); para seguir entrenándolo hay que activarlo.
+- El puente no transfiere la configuración de pérdida, optimizador, lotes, parada temprana ni pesos
+  de clase: el modelo resultante es de `capas`/`autogradf` y se entrena con esas herramientas. La API
+  antigua de `redes` sigue funcionando sin cambios; esta ampliación es una ruta de migración
+  compatible, no una sustitución del backend por defecto.
