@@ -3,7 +3,42 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.48.0] — 2026-12-21
+
+### Sprint 294 — Cuantizacion post-entrenamiento (2026-12-21)
+
+- `redes.cuantizar(red, bits)` y `capas.cuantizar(objeto, bits)` redondean pesos y sesgos a una
+  rejilla simetrica por tensor de 2..16 bits; los valores siguen en flotante (sin compresion real
+  todavia). Sirve para medir la perdida de exactitud antes de una cuantizacion int8.
+- Caso `0227-cuantizacion`; 297 casos de conformidad, 226 medidos en memoria, 140 ejemplos del manual,
+  31 modulos y 500 firmas.
+- Documentacion: spec §66, manual §23 (cuantizacion), guia, LEEME, referencia regenerada y CHANGELOG.
+
+### Sprint 293 — Privacidad: mecanismos diferenciales (2026-12-21)
+
+- Nuevo módulo `privacidad`: `laplace(valor, sensibilidad, epsilon)`,
+  `gaussiana(valor, sensibilidad, epsilon, delta)` y
+  `media_privada(valores, minimo, maximo, epsilon)`.
+- El ruido usa el generador global de `aleatorio`; la semilla de `aleatorio` hace reproducibles las
+  pruebas. Los mecanismos son bloques para consultas escalares; no incluyen contabilidad de
+  presupuestos ni entrenamiento con privacidad diferencial.
+- Caso `0226-privacidad`; 296 casos de conformidad, 225 medidos en memoria, 139 ejemplos del manual,
+  31 módulos y 498 firmas.
+- Documentación: spec §65, manual §23 (privacidad), guía, LEEME, referencia regenerada y CHANGELOG.
+
+### Sprint 292 — Confianza: temperatura y métricas por grupo (2026-12-21)
+
+- `confianza.temperatura(red, grupo)` ajusta por rejilla (0.05..20.0) la temperatura que minimiza
+  la entropía cruzada del conjunto; `probabilidad_calibrada(red, x, temperatura, cual)` aplica esa
+  temperatura a una entrada.
+- `exactitud_por_grupo(red, grupo, etiquetas, grupos)` y `brecha_grupos(...)` miden la exactitud por
+  grupo y la diferencia máxima entre grupos para analizar sesgo/equidad.
+- Caso `0225-confianza-temperatura`; 295 casos de conformidad, 224 medidos en memoria, 138 ejemplos
+  del manual, 30 módulos y 495 firmas.
+- Documentación: spec §64, manual §23 (confianza), guía, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.46.0] — 2026-12-21
+
 
 ### Sprint 291 — Escala: producto de tensores en paralelo (2026-12-21)
 

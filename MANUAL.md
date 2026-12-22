@@ -3657,6 +3657,12 @@ grupo, cubos)` agrupa las predicciones por confianza y compara la confianza medi
 semilla)` baraja cada columna de entrada y mide cuánto cae la exactitud (o cuánto sube el error en
 regresión). Las métricas de calibración solo aceptan redes de clasificación.
 
+`temperatura(red, grupo)` busca una temperatura que minimiza la pérdida de entropía cruzada (útil
+con un conjunto de validación que tenga errores); `probabilidad_calibrada(red, x, temperatura, cual)`
+aplica esa temperatura a una entrada. `exactitud_por_grupo(red, grupo, etiquetas, grupos)` y
+`brecha_grupos(...)` miden la exactitud por grupo y su diferencia máxima; las etiquetas de grupo son
+un `Vector<entero>` con una entrada por fila.
+
 ```nooki
 usar redes
 usar confianza
@@ -3682,8 +3688,47 @@ funcion principal() -> entero {
     imprimir("cobertura " + textos.de_flotante(confianza.cobertura(red, d, 0.5)))
     variable imp = confianza.importancias(red, d, 2, 1)
     imprimir("importancias " + textos.de_entero(imp.largo()))
+    imprimir("temperatura " + textos.de_flotante(confianza.temperatura(red, d)))
+    variable grupos = Vector<entero>.nuevo()
+    grupos.agregar(0)
+    grupos.agregar(1)
+    grupos.agregar(0)
+    grupos.agregar(1)
+    grupos.agregar(0)
+    grupos.agregar(1)
+    grupos.agregar(0)
+    grupos.agregar(1)
+    variable acc = confianza.exactitud_por_grupo(red, d, &grupos, 2)
+    imprimir("grupos " + textos.de_entero(acc.largo()) + " brecha " + textos.de_flotante(confianza.brecha_grupos(red, d, &grupos, 2)))
     redes.liberar_red(red)
     redes.liberar_conjunto(d)
+    retornar 0
+}
+```
+
+### Privacidad
+
+`privacidad` ofrece mecanismos para consultas escalares: `laplace(valor, sensibilidad, epsilon)`,
+`gaussiana(valor, sensibilidad, epsilon, delta)` y `media_privada(valores, minimo, maximo, epsilon)`.
+El ruido usa el generador global de `aleatorio`, así que fijar `aleatorio.semilla` hace reproducibles
+las pruebas. Son bloques de privacidad diferencial; la composición de presupuestos y el entrenamiento
+privado no están incluidos. Con `epsilon <= 0` o un `delta` inválido no se añade ruido.
+
+```nooki
+usar aleatorio
+usar privacidad
+usar textos
+
+funcion principal() -> entero {
+    aleatorio.semilla(7)
+    variable v = Vector<flotante>.nuevo()
+    v.agregar(1.0)
+    v.agregar(2.0)
+    v.agregar(3.0)
+    v.agregar(4.0)
+    imprimir(textos.de_flotante(privacidad.laplace(10.0, 1.0, 1.0)))
+    imprimir(textos.de_flotante(privacidad.gaussiana(0.0, 1.0, 0.5, 0.000001)))
+    imprimir(textos.de_flotante(privacidad.media_privada(&v, 0.0, 10.0, 1.0)))
     retornar 0
 }
 ```
@@ -3710,6 +3755,32 @@ funcion principal() -> entero {
     capas.agregar(modelo, capas.densa(3, 2, 2))
     capas.agregar(modelo, capas.softmax())
     imprimir(capas.exportar_onnx(modelo, "modelo.onnx"))
+    capas.liberar(modelo)
+    autogradf.liberar(0)
+    retornar 0
+}
+```
+
+### Cuantización
+
+`redes.cuantizar(red, bits)` y `capas.cuantizar(objeto, bits)` hacen una cuantización
+post-entrenamiento simétrica por tensor: redondean pesos y sesgos a una rejilla de 2..16 bits. Los
+valores siguen almacenados como flotante, así que esta versión no comprime el archivo todavía; sirve
+para medir la pérdida de exactitud antes de cuantizar de verdad. Los bits fuera de rango se rechazan
+sin modificar el modelo.
+
+```nooki
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion principal() -> entero {
+    variable modelo = capas.secuencial()
+    capas.agregar(modelo, capas.densa(2, 3, 1))
+    capas.agregar(modelo, capas.relu())
+    capas.agregar(modelo, capas.densa(3, 2, 2))
+    imprimir(capas.cuantizar(modelo, 8))
     capas.liberar(modelo)
     autogradf.liberar(0)
     retornar 0

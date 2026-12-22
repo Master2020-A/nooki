@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-**30 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
+**31 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
 copiadas de la fuente que va dentro del compilador.
 
 ### `accesibilidad`
@@ -305,11 +305,20 @@ publico funcion liberar(objeto: entero) -> vacio {
 ```text
 publico funcion exportar_onnx(objeto: entero, ruta: &texto) -> booleano {
 ```
+```text
+publico funcion cuantizar(objeto: entero, bits: entero) -> booleano {
+```
 
 ### `confianza`
 
 ```text
 publico funcion confianza_media(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion temperatura(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion probabilidad_calibrada(red: entero, x: &Vector<flotante>, temperatura: flotante,
 ```
 ```text
 publico funcion ece(red: entero, grupo: entero, cubos: entero) -> flotante {
@@ -319,6 +328,12 @@ publico funcion cobertura(red: entero, grupo: entero, umbral: flotante) -> flota
 ```
 ```text
 publico funcion precision_cobertura(red: entero, grupo: entero, umbral: flotante) -> flotante {
+```
+```text
+publico funcion exactitud_por_grupo(red: entero, grupo: entero, etiquetas: &Vector<entero>,
+```
+```text
+publico funcion brecha_grupos(red: entero, grupo: entero, etiquetas: &Vector<entero>,
 ```
 ```text
 publico funcion importancias(red: entero, grupo: entero, repeticiones: entero,
@@ -879,6 +894,18 @@ publico funcion jaccard(a: &texto, b: &texto) -> entero {
 publico funcion cuantas(palabras: &Vector<texto>) -> entero {
 ```
 
+### `privacidad`
+
+```text
+publico funcion laplace(valor: flotante, sensibilidad: flotante, epsilon: flotante) -> flotante {
+```
+```text
+publico funcion gaussiana(valor: flotante, sensibilidad: flotante, epsilon: flotante,
+```
+```text
+publico funcion media_privada(valores: &Vector<flotante>, minimo: flotante, maximo: flotante,
+```
+
 ### `red`
 
 ```text
@@ -1147,6 +1174,9 @@ publico funcion a_capas_profunda(red: entero) -> entero {
 ```
 ```text
 publico funcion exportar_onnx(red: entero, ruta: &texto) -> booleano {
+```
+```text
+publico funcion cuantizar(red: entero, bits: entero) -> booleano {
 ```
 
 ### `resultado`

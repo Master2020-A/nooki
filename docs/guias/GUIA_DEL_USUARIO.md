@@ -1625,7 +1625,7 @@ Desde la v1.36, `aleatorio` da azar reproducible (`semilla`, `numero`, `decimal`
 `barajar` y variantes) y `ml` prepara y evalúa: `partir`/`estratificar`, `validacion_cruzada`,
 normalización con parámetros aprendidos (`ajustar_minmax`, `ajustar_z`, `aplicar`), faltantes
 (`faltante`, `es_faltante`, `imputar_medias`), one-hot, pesos balanceados, matriz de confusión,
-sensibilidad, especificidad, precisión, F1, AUC, Brier, MAE, RMSE y R². `confianza` (v1.44) añade calibración (ECE), cobertura/precisión a umbral e importancia por permutación. `capas.exportar_onnx` y `redes.exportar_onnx` (v1.45) exportan modelos densos a ONNX. `tensorf.paralelo` (v1.46) activa el producto matricial multitarea, determinista y desactivable. `csv.a_linea` y
+sensibilidad, especificidad, precisión, F1, AUC, Brier, MAE, RMSE y R². `confianza` (v1.44) añade calibración (ECE), cobertura/precisión a umbral e importancia por permutación. Desde la v1.47 también ajusta temperatura y mide exactitud por grupo. `privacidad` (v1.48) añade mecanismos de Laplace/Gauss y media privada. `cuantizar` (v1.48) aplica cuantización post-entrenamiento simétrica. `capas.exportar_onnx` y `redes.exportar_onnx` (v1.45) exportan modelos densos a ONNX. `tensorf.paralelo` (v1.46) activa el producto matricial multitarea, determinista y desactivable. `csv.a_linea` y
 `csv.escribir` escriben CSV, y `ml.conjunto_de_tabla` pasa una consulta de `datos` (DuckDB) a un
 conjunto. Se documenta en el manual (§23) y en la especificación (§53).
 

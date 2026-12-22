@@ -1,0 +1,23 @@
+// Privacidad: mecanismos de Laplace/Gauss y media privada con semillas fijas.
+usar aleatorio
+usar privacidad
+usar textos
+
+funcion principal() -> entero {
+    aleatorio.semilla(7)
+    variable l = privacidad.laplace(10.0, 1.0, 1.0)
+    imprimir("laplace " + textos.de_flotante(l))
+    aleatorio.semilla(11)
+    variable g = privacidad.gaussiana(0.0, 1.0, 0.5, 0.000001)
+    imprimir("gaussiana " + textos.de_flotante(g))
+    variable v = Vector<flotante>.nuevo()
+    v.agregar(1.0)
+    v.agregar(2.0)
+    v.agregar(3.0)
+    v.agregar(4.0)
+    aleatorio.semilla(5)
+    variable m = privacidad.media_privada(&v, 0.0, 10.0, 1.0)
+    imprimir("media " + textos.de_flotante(m))
+    imprimir("sin ruido " + textos.de_flotante(privacidad.laplace(5.0, 0.0, 1.0)))
+    retornar 0
+}

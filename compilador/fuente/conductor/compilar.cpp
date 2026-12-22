@@ -1697,6 +1697,14 @@ externo funcion nooki_ia_cap_exportar_onnx(objeto: entero, ruta: &texto) -> ente
 publico funcion exportar_onnx(objeto: entero, ruta: &texto) -> booleano {
     retornar nooki_ia_cap_exportar_onnx(objeto, ruta) != 0
 }
+
+externo funcion nooki_ia_cap_cuantizar(objeto: entero, bits: entero) -> entero
+
+// Cuantizacion post-entrenamiento simulada: redondea cada tensor de parametros
+// a una rejilla simetrica de 2..16 bits. Los valores siguen en flotante.
+publico funcion cuantizar(objeto: entero, bits: entero) -> booleano {
+    retornar nooki_ia_cap_cuantizar(objeto, bits) != 0
+}
 )nooki";
     }
     if (modulo == "confianza") {
@@ -1736,6 +1744,87 @@ funcion probabilidad_clase(red: entero, grupo: entero, fila: entero, cual: enter
 }
 
 // Confianza de la prediccion: probabilidad de la clase elegida.
+
+// Logaritmo natural por reduccion a [1,2) y serie de atanh.
+funcion logaritmo_natural(x: flotante) -> flotante {
+    si (x <= 0.0) {
+        retornar -745.0
+    }
+    variable y = x
+    variable k = 0
+    mientras (y >= 2.0) {
+        y = y * 0.5
+        k = k + 1
+    }
+    mientras (y < 1.0) {
+        y = y * 2.0
+        k = k - 1
+    }
+    variable t = (y - 1.0) / (y + 1.0)
+    variable t2 = t * t
+    variable termino = t
+    variable suma = 0.0
+    variable n = 1
+    mientras (n <= 41) {
+        suma = suma + termino / (n como flotante)
+        termino = termino * t2
+        n = n + 2
+    }
+    retornar 2.0 * suma + (k como flotante) * 0.6931471805599453
+}
+
+// Exponencial natural con reduccion de rango y serie de Taylor.
+funcion exponencial_natural(x: flotante) -> flotante {
+    variable y = x / 0.6931471805599453
+    si (y >= 0.0) {
+        y = y + 0.5
+    } sino {
+        y = y - 0.5
+    }
+    variable k = y como entero
+    variable r = x - (k como flotante) * 0.6931471805599453
+    variable suma = 1.0
+    variable termino = 1.0
+    variable n = 1
+    mientras (n <= 30) {
+        termino = termino * r / (n como flotante)
+        suma = suma + termino
+        n = n + 1
+    }
+    variable i = 0
+    si (k > 0) {
+        mientras (i < k) {
+            suma = suma * 2.0
+            i = i + 1
+        }
+    } sino {
+        mientras (i > k) {
+            suma = suma * 0.5
+            i = i - 1
+        }
+    }
+    retornar suma
+}
+
+// Probabilidad de una clase a partir del vector de salidas de la red.
+funcion probabilidad_entrada(red: entero, salidas: &Vector<flotante>, cual: entero) -> flotante {
+    variable perdida = redes.tipo_perdida(red)
+    si (perdida == 0) {
+        si (cual < 0 || cual >= salidas.largo()) {
+            retornar 0.0
+        }
+        retornar salidas.obtener(cual)
+    }
+    si (perdida == 1 && redes.salidas(red) == 1) {
+        variable p = salidas.obtener(0)
+        si (cual == 1) {
+            retornar p
+        }
+        retornar 1.0 - p
+    }
+    retornar 0.0
+}
+
 funcion confianza_fila(red: entero, grupo: entero, fila: entero) -> flotante {
     variable cuantas = numero_clases(red)
     si (cuantas <= 0) {
@@ -1765,6 +1854,102 @@ publico funcion confianza_media(red: entero, grupo: entero) -> flotante {
         i = i + 1
     }
     retornar suma / (filas como flotante)
+}
+
+
+funcion nll_temperatura(red: entero, grupo: entero, temperatura: flotante) -> flotante {
+    variable cuantas = numero_clases(red)
+    variable filas = redes.conjunto_filas(grupo)
+    si (cuantas <= 1 || filas <= 0 || temperatura <= 0.0) {
+        retornar -1.0
+    }
+    variable total = 0.0
+    variable i = 0
+    mientras (i < filas) {
+        variable etiqueta = redes.conjunto_clase_de(grupo, i)
+        si (etiqueta < 0 || etiqueta >= cuantas) {
+            retornar -1.0
+        }
+        variable suma = 0.0
+        variable elegida = 0.0
+        variable c = 0
+        mientras (c < cuantas) {
+            variable p = probabilidad_clase(red, grupo, i, c)
+            si (p < 0.000000000001) {
+                p = 0.000000000001
+            }
+            variable e = exponencial_natural(logaritmo_natural(p) / temperatura)
+            suma = suma + e
+            si (c == etiqueta) {
+                elegida = e
+            }
+            c = c + 1
+        }
+        si (suma <= 0.0 || elegida <= 0.0) {
+            retornar -1.0
+        }
+        total = total + (0.0 - logaritmo_natural(elegida / suma))
+        i = i + 1
+    }
+    retornar total / (filas como flotante)
+}
+
+// Temperatura T que minimiza la perdida de entropia cruzada del conjunto.
+publico funcion temperatura(red: entero, grupo: entero) -> flotante {
+    si (numero_clases(red) <= 1) {
+        retornar -1.0
+    }
+    variable filas = redes.conjunto_filas(grupo)
+    si (filas <= 0) {
+        retornar -1.0
+    }
+    variable mejor_t = 1.0
+    variable mejor = nll_temperatura(red, grupo, mejor_t)
+    si (mejor < 0.0) {
+        retornar -1.0
+    }
+    variable t = 0.05
+    mientras (t <= 20.0) {
+        variable valor = nll_temperatura(red, grupo, t)
+        si (valor >= 0.0 && valor < mejor) {
+            mejor = valor
+            mejor_t = t
+        }
+        t = t + 0.05
+    }
+    retornar mejor_t
+}
+
+// Probabilidad de una clase tras aplicar la temperatura a las salidas.
+publico funcion probabilidad_calibrada(red: entero, x: &Vector<flotante>, temperatura: flotante,
+                                       cual: entero) -> flotante {
+    si (temperatura <= 0.0) {
+        retornar 0.0
+    }
+    variable cuantas = numero_clases(red)
+    si (cuantas <= 0 || cual < 0 || cual >= cuantas) {
+        retornar 0.0
+    }
+    variable salidas = redes.probabilidades(red, x)
+    variable suma = 0.0
+    variable elegida = 0.0
+    variable c = 0
+    mientras (c < cuantas) {
+        variable p = probabilidad_entrada(red, &salidas, c)
+        si (p < 0.000000000001) {
+            p = 0.000000000001
+        }
+        variable e = exponencial_natural(logaritmo_natural(p) / temperatura)
+        suma = suma + e
+        si (c == cual) {
+            elegida = e
+        }
+        c = c + 1
+    }
+    si (suma <= 0.0) {
+        retornar 0.0
+    }
+    retornar elegida / suma
 }
 
 // Error de calibracion esperado: agrupa por confianza y compara la confianza
@@ -1895,9 +2080,84 @@ funcion mezclar(indices: &Vector<entero>, semilla: entero) -> vacio {
         variable a = indices.obtener(i)
         variable b = indices.obtener(j)
         indices.modificar(i, b)
-        indices.modificar(j, a)
+)nooki"
+               R"nooki(        indices.modificar(j, a)
         i = i - 1
     }
+}
+
+
+// Exactitud por grupo definido en un vector de etiquetas (una por fila).
+// Devuelve -1 para los grupos sin filas; vacio si la red no es de clasificacion.
+publico funcion exactitud_por_grupo(red: entero, grupo: entero, etiquetas: &Vector<entero>,
+                                    grupos: entero) -> Vector<flotante> {
+    variable resultado = Vector<flotante>.nuevo()
+    si (grupos < 1 || numero_clases(red) <= 0) {
+        retornar resultado
+    }
+    variable filas = redes.conjunto_filas(grupo)
+    si (filas <= 0 || etiquetas.largo() < filas) {
+        retornar resultado
+    }
+    variable conteo = Vector<entero>.nuevo()
+    variable aciertos = Vector<entero>.nuevo()
+    variable i = 0
+    mientras (i < grupos) {
+        resultado.agregar(-1.0)
+        conteo.agregar(0)
+        aciertos.agregar(0)
+        i = i + 1
+    }
+    variable fila = 0
+    mientras (fila < filas) {
+        variable g = etiquetas.obtener(fila)
+        si (g >= 0 && g < grupos) {
+            variable n = conteo.obtener(g)
+            conteo.modificar(g, n + 1)
+            si (redes.clasificar_fila(red, grupo, fila) == redes.conjunto_clase_de(grupo, fila)) {
+                variable a = aciertos.obtener(g)
+                aciertos.modificar(g, a + 1)
+            }
+        }
+        fila = fila + 1
+    }
+    i = 0
+    mientras (i < grupos) {
+        variable n = conteo.obtener(i)
+        si (n > 0) {
+            resultado.modificar(i, (aciertos.obtener(i) como flotante) / (n como flotante))
+        }
+        i = i + 1
+    }
+    retornar resultado
+}
+
+// Maxima diferencia de exactitud entre grupos con filas; -1 si no aplica.
+publico funcion brecha_grupos(red: entero, grupo: entero, etiquetas: &Vector<entero>,
+                              grupos: entero) -> flotante {
+    variable valores = exactitud_por_grupo(red, grupo, etiquetas, grupos)
+    si (valores.largo() <= 0) {
+        retornar -1.0
+    }
+    variable minimo = 2.0
+    variable maximo = -1.0
+    variable i = 0
+    mientras (i < valores.largo()) {
+        variable v = valores.obtener(i)
+        si (v >= 0.0) {
+            si (v < minimo) {
+                minimo = v
+            }
+            si (v > maximo) {
+                maximo = v
+            }
+        }
+        i = i + 1
+    }
+    si (maximo < 0.0) {
+        retornar -1.0
+    }
+    retornar maximo - minimo
 }
 
 // Importancia por permutacion: caida de exactitud (clasificacion) o aumento
@@ -1986,6 +2246,140 @@ publico funcion importancias(red: entero, grupo: entero, repeticiones: entero,
         columna = columna + 1
     }
     retornar resultado
+}
+)nooki";
+    }
+    if (modulo == "privacidad") {
+        return R"nooki(// Biblioteca estándar: mecanismos basicos de privacidad diferencial.
+// Usa el generador global de `aleatorio`; fija la semilla con aleatorio.semilla
+// antes de pedir ruido si se necesita reproducibilidad.
+usar aleatorio
+
+// Logaritmo natural por reduccion a [1,2) y serie de atanh.
+funcion logaritmo_natural(x: flotante) -> flotante {
+    si (x <= 0.0) {
+        retornar -745.0
+    }
+    variable y = x
+    variable k = 0
+    mientras (y >= 2.0) {
+        y = y * 0.5
+        k = k + 1
+    }
+    mientras (y < 1.0) {
+        y = y * 2.0
+        k = k - 1
+    }
+    variable t = (y - 1.0) / (y + 1.0)
+    variable t2 = t * t
+    variable termino = t
+    variable suma = 0.0
+    variable n = 1
+    mientras (n <= 41) {
+        suma = suma + termino / (n como flotante)
+        termino = termino * t2
+        n = n + 2
+    }
+    retornar 2.0 * suma + (k como flotante) * 0.6931471805599453
+}
+
+funcion raiz_cuadrada(valor: flotante) -> flotante {
+    si (valor <= 0.0) {
+        retornar 0.0
+    }
+    variable y = valor
+    si (y < 1.0) {
+        y = 1.0
+    }
+    variable i = 0
+    mientras (i < 60) {
+        y = 0.5 * (y + valor / y)
+        i = i + 1
+    }
+    retornar y
+}
+
+funcion ruido_laplace(escala: flotante) -> flotante {
+    variable u = aleatorio.decimal()
+    si (u < 0.000000000001) {
+        u = 0.000000000001
+    }
+    si (u > 0.999999999999) {
+        u = 0.999999999999
+    }
+    si (u < 0.5) {
+        retornar escala * logaritmo_natural(2.0 * u)
+    }
+    retornar 0.0 - escala * logaritmo_natural(2.0 * (1.0 - u))
+}
+
+// Mecanismo de Laplace: sensibilidad L1 y presupuesto epsilon.
+publico funcion laplace(valor: flotante, sensibilidad: flotante, epsilon: flotante) -> flotante {
+    si (sensibilidad < 0.0) {
+        sensibilidad = 0.0
+    }
+    si (epsilon <= 0.0) {
+        retornar valor
+    }
+    retornar valor + ruido_laplace(sensibilidad / epsilon)
+}
+
+// Mecanismo gaussiano: sensibilidad L2, epsilon y delta.
+publico funcion gaussiana(valor: flotante, sensibilidad: flotante, epsilon: flotante,
+                          delta: flotante) -> flotante {
+    si (sensibilidad < 0.0) {
+        sensibilidad = 0.0
+    }
+    si (epsilon <= 0.0 || delta <= 0.0 || delta >= 1.0) {
+        retornar valor
+    }
+    variable sigma = sensibilidad / epsilon
+    sigma = sigma * raiz_cuadrada(2.0 * logaritmo_natural(1.25 / delta))
+    variable u = 0.0
+    variable v = 0.0
+    variable s = 0.0
+    variable intentos = 0
+    mientras (intentos < 100) {
+        u = 2.0 * aleatorio.decimal() - 1.0
+        v = 2.0 * aleatorio.decimal() - 1.0
+        s = u * u + v * v
+        si (s > 0.0 && s < 1.0) {
+            intentos = 100
+        } sino {
+            intentos = intentos + 1
+        }
+    }
+    si (s <= 0.0 || s >= 1.0) {
+        retornar valor
+    }
+    variable factor = raiz_cuadrada((0.0 - 2.0 * logaritmo_natural(s)) / s)
+    retornar valor + sigma * u * factor
+}
+
+// Media privada: acota cada valor al intervalo [minimo, maximo] y suma ruido
+// de Laplace con sensibilidad (maximo - minimo) / n.
+publico funcion media_privada(valores: &Vector<flotante>, minimo: flotante, maximo: flotante,
+                              epsilon: flotante) -> flotante {
+    variable n = valores.largo()
+    si (n <= 0 || epsilon <= 0.0 || maximo < minimo) {
+        retornar 0.0
+    }
+    variable suma = 0.0
+    variable i = 0
+    mientras (i < n) {
+        variable x = valores.obtener(i)
+        si (x < minimo) {
+            x = minimo
+        }
+        si (x > maximo) {
+            x = maximo
+        }
+        suma = suma + x
+        i = i + 1
+    }
+    variable media = suma / (n como flotante)
+    variable sensibilidad = (maximo - minimo) / (n como flotante)
+    retornar laplace(media, sensibilidad, epsilon)
 }
 )nooki";
     }
@@ -2848,6 +3242,13 @@ externo funcion nooki_ia_gen_exportar_onnx(red: entero, ruta: &texto) -> entero
 // inferencia. Las activaciones y los pesos actuales se conservan.
 publico funcion exportar_onnx(red: entero, ruta: &texto) -> booleano {
     retornar nooki_ia_gen_exportar_onnx(red, ruta) != 0
+}
+
+externo funcion nooki_ia_gen_cuantizar(red: entero, bits: entero) -> entero
+
+// Cuantizacion post-entrenamiento simulada de una red configurable.
+publico funcion cuantizar(red: entero, bits: entero) -> booleano {
+    retornar nooki_ia_gen_cuantizar(red, bits) != 0
 }
 )";
     }
@@ -4830,7 +5231,7 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
     }
     if (clave == "tensor" || clave == "tabla" || clave == "autograd" || clave == "redes" ||
         clave == "aleatorio" || clave == "tensorf" || clave == "autogradf" || clave == "capas" ||
-        clave == "confianza") {
+        clave == "confianza" || clave == "privacidad") {
         hace_falta_ia = true;
     }
     // Los hilos necesitan su capa C, que no viaja en el preludio.

@@ -8980,6 +8980,113 @@ long long nooki_ia_gen_exportar_onnx(long long manejador, const char* ruta) {
     nooki_onnx_capas_libres(capas, n);
     return bien ? 1 : 0;
 }
+/* === CUANTIZACION POST-ENTRENAMIENTO (v1.49) === */
+
+static long long nooki_cuant_niveles(long long bits) {
+    if (bits < 2 || bits > 16) {
+        return 0;
+    }
+    return (1LL << (bits - 1)) - 1;
+}
+
+static void nooki_cuant_valores(double* datos, long long total, long long niveles) {
+    if (datos == NULL || total <= 0 || niveles <= 0) {
+        return;
+    }
+    double maximo = 0.0;
+    for (long long i = 0; i < total; ++i) {
+        const double v = datos[i];
+        const double a = v < 0.0 ? 0.0 - v : v;
+        if (a > maximo) {
+            maximo = a;
+        }
+    }
+    if (maximo <= 0.0) {
+        return;
+    }
+    const double escala = maximo / (double)niveles;
+    for (long long i = 0; i < total; ++i) {
+        const double q = datos[i] / escala;
+        long long r = (long long)(q >= 0.0 ? q + 0.5 : q - 0.5);
+        if (r > niveles) {
+            r = niveles;
+        }
+        if (r < 0 - niveles) {
+            r = 0 - niveles;
+        }
+        datos[i] = (double)r * escala;
+    }
+}
+
+static void nooki_cuant_hoja(long long hoja, long long niveles) {
+    if (hoja == 0) {
+        return;
+    }
+    const long long copia = nooki_ia_ag_valor(hoja);
+    if (copia == 0) {
+        return;
+    }
+    nooki_tf* tensor = nooki_tf_de(copia);
+    if (tensor != NULL && tensor->total > 0) {
+        double* datos = (double*)malloc((size_t)tensor->total * sizeof(double));
+        if (datos != NULL) {
+            for (long long i = 0; i < tensor->total; ++i) {
+                datos[i] = nooki_tf_leer(tensor, i);
+            }
+            nooki_cuant_valores(datos, tensor->total, niveles);
+            for (long long i = 0; i < tensor->total; ++i) {
+                nooki_tf_escribir(tensor, i, datos[i]);
+            }
+            nooki_ia_ag_fijar(hoja, copia);
+            free(datos);
+        }
+    }
+    nooki_ia_tf_liberar(copia);
+}
+
+static void nooki_cuant_capa(nooki_capa* capa, long long niveles) {
+    if (capa == NULL) {
+        return;
+    }
+    if (capa->tipo == NOOKI_CAP_SECUENCIAL) {
+        for (int i = 0; i < capa->cuantas; ++i) {
+            nooki_cuant_capa(capa->piezas[i], niveles);
+        }
+        return;
+    }
+    for (int i = 0; i < capa->nparams; ++i) {
+        nooki_cuant_hoja(capa->params[i], niveles);
+    }
+}
+
+long long nooki_ia_cap_cuantizar(long long manejador, long long bits) {
+    nooki_capa* capa = nooki_cap_de(manejador);
+    const long long niveles = nooki_cuant_niveles(bits);
+    if (capa == NULL || niveles <= 0) {
+        return 0;
+    }
+    nooki_cuant_capa(capa, niveles);
+    return 1;
+}
+
+long long nooki_ia_gen_cuantizar(long long manejador, long long bits) {
+    nooki_gen_red* red = nooki_gen_de(manejador);
+    const long long niveles = nooki_cuant_niveles(bits);
+    if (red == NULL || niveles <= 0 || !nooki_gen_finalizar(red) ||
+        !nooki_gen_config_valida(red)) {
+        return 0;
+    }
+    for (int i = 0; i < red->n_ocultas; ++i) {
+        nooki_gen_capa* capa = &red->ocultas[i];
+        nooki_cuant_valores(capa->pesos, (long long)capa->entradas * (long long)capa->salidas,
+                            niveles);
+        nooki_cuant_valores(capa->sesgos, (long long)capa->salidas, niveles);
+    }
+    nooki_cuant_valores(red->salida.pesos,
+                        (long long)red->salida.entradas * (long long)red->salida.salidas, niveles);
+    nooki_cuant_valores(red->salida.sesgos, (long long)red->salida.salidas, niveles);
+    return 1;
+}
 )nooki";
 }
 

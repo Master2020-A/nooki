@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.46
+# Especificación del lenguaje NOOKI v1.48
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61), la v1.45 (§62) y la v1.46 (§63) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61), la v1.45 (§62), la v1.46 (§63) y la v1.48 (§64, §65 y §66) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -3122,3 +3122,50 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
   que el modo secuencial. Por tanto, el resultado es determinista e idéntico al producto secuencial.
   El resto de productos (con lotes o por debajo del umbral) sigue el camino secuencial.
 - En Windows el runtime enlaza pthread (winpthreads de MinGW); en Linux/macOS se enlaza `-lpthread`.
+
+## 64. Ampliación de la v1.48 (temperatura y grupos) — NORMATIVO
+
+### 64.1 Temperatura y métricas por grupo en `confianza`
+
+- `confianza.temperatura(red, grupo)` busca en la rejilla `0.05, 0.10, ..., 20.0` la temperatura
+  que minimiza la pérdida de entropía cruzada media del conjunto y la devuelve. Para clasificación
+  binaria se usan las dos probabilidades (p y 1-p). Devuelve -1 si la red no es de clasificación, el
+  conjunto está vacío o no cuadra. Conviene ajustarla con un conjunto de validación que contenga
+  errores.
+- `confianza.probabilidad_calibrada(red, x, temperatura, cual)` aplica esa temperatura a las
+  probabilidades de una entrada y devuelve la probabilidad de la clase `cual`; con temperatura 1
+  coincide con la probabilidad original.
+- `confianza.exactitud_por_grupo(red, grupo, etiquetas, grupos)` devuelve un vector de exactitud por
+  grupo (0..grupos-1), usando `etiquetas[i]` como grupo de la fila i; las posiciones sin filas valen
+  -1. Si la red no es de clasificación o faltan etiquetas devuelve un vector vacío.
+- `confianza.brecha_grupos(red, grupo, etiquetas, grupos)` devuelve la diferencia entre la máxima y
+  la mínima exactitud de los grupos con filas; -1 si no hay grupos válidos.
+
+## 65. Ampliación de la v1.48 (privacidad) — NORMATIVO
+
+### 65.1 Módulo `privacidad`
+
+- `privacidad.laplace(valor, sensibilidad, epsilon)` devuelve `valor` más ruido de Laplace de escala
+  `sensibilidad / epsilon`. `sensibilidad` negativa se trata como cero; con `epsilon <= 0` devuelve el
+  valor sin ruido.
+- `privacidad.gaussiana(valor, sensibilidad, epsilon, delta)` aplica el mecanismo gaussiano con
+  `sigma = sensibilidad * sqrt(2 ln(1.25 / delta)) / epsilon`. Exige `delta` en (0, 1) y `epsilon > 0`;
+  si no, devuelve el valor sin ruido.
+- `privacidad.media_privada(valores, minimo, maximo, epsilon)` acota cada valor a `[minimo, maximo]`,
+  calcula la media y le aplica Laplace con sensibilidad `(maximo - minimo) / n`. Devuelve 0 si el
+  vector está vacío, `epsilon <= 0` o el intervalo es inválido.
+- El ruido usa el generador global de `aleatorio`; para resultados reproducibles se fija su semilla con
+  `aleatorio.semilla`. Los mecanismos son bloques para consultas escalares: la composicion de
+  presupuestos y el entrenamiento con privacidad diferencial quedan fuera de esta biblioteca.
+
+## 66. Ampliación de la v1.48 (cuantización) — NORMATIVO
+
+- `capas.cuantizar(objeto, bits)` y `redes.cuantizar(red, bits)` aplican cuantizacion
+  post-entrenamiento simetrica por tensor: cada tensor de parametros de la capa o red se redondea a
+  la rejilla de `2^(bits-1)-1` niveles positivos y negativos. `bits` debe estar entre 2 y 16; en otro
+  caso devuelve falso sin modificar el modelo.
+- En `redes` se cuantizan pesos y sesgos de las capas ocultas y de salida; en `capas` se cuantizan
+  todos los tensores de parametros del arbol de capas. Los valores siguen almacenados como flotante
+  (64 bits); esta operacion no reduce el archivo ni produce un modelo int8.
+- El objetivo es medir la perdida de exactitud y preparar una cuantizacion real posterior; despues de
+  cuantizar se puede seguir evaluando con `ml`/`redes` o exportando con ONNX.

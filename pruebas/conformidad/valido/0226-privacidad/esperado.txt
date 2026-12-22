@@ -1,0 +1,4 @@
+laplace 10,129322
+gaussiana 12,361527
+media 3,243466
+sin ruido 5
