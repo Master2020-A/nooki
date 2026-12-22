@@ -1448,6 +1448,9 @@ publico funcion minimo_eje(t: entero, eje: entero) -> entero {
 ```text
 publico funcion a_precision(t: entero, precision: entero) -> entero {
 ```
+```text
+publico funcion paralelo(activo: booleano) -> booleano {
+```
 
 ### `textos`
 

@@ -1315,6 +1315,15 @@ publico funcion minimo_eje(t: entero, eje: entero) -> entero {
 publico funcion a_precision(t: entero, precision: entero) -> entero {
     retornar nooki_ia_tf_a_precision(t, precision)
 }
+
+externo funcion nooki_ia_tf_paralelo(activo: entero) -> entero
+
+// Activa o desactiva el producto matricial con varios hilos; devuelve el
+// estado anterior. Cada salida se calcula en un solo hilo, en el mismo orden,
+// asi que los resultados no dependen del numero de procesadores.
+publico funcion paralelo(activo: booleano) -> booleano {
+    retornar nooki_ia_tf_paralelo(activo como entero) != 0
+}
 )nooki";
     }
     if (modulo == "autogradf") {
@@ -5297,6 +5306,15 @@ Resultado compilar(const Opciones& opciones, diagnostico::GestorFuentes& fuentes
         comando += " -lpthread";
 #endif
     }
+#ifdef _WIN32
+    if (hace_falta_ia) {
+        comando += " -lpthread";
+    }
+#else
+    if (hace_falta_ia && !hace_falta_hilos) {
+        comando += " -lpthread";
+    }
+#endif
     if (hace_falta_red) {
         comando += " " + entrecomillar_si_hace_falta(ruta_a_utf8(red_nativo.make_preferred()));
 #if defined(_WIN32)

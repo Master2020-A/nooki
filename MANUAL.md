@@ -3205,6 +3205,37 @@ reciben gradiente). El de `im2col` suma cada ventana en su posición de la entra
 relleno no aportan. `reunir` exige índices enteros en rango y `im2col` exige rango 4 y un kernel que
 quepa.
 
+### Producto en paralelo
+
+`tensorf.paralelo(activo)` activa o desactiva el producto matricial con varios hilos y devuelve el
+estado anterior. Está activo por defecto. Solo se paralela el producto sin lotes cuando supera
+500000 operaciones; cada salida se calcula en un hilo con el mismo orden de suma que el modo
+secuencial, así que los resultados son deterministas. Se usan hasta 16 hilos.
+
+```nooki
+usar tensorf
+usar textos
+
+funcion principal() -> entero {
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(128)
+    forma.agregar(128)
+    variable a = tensorf.lleno(&forma, 1.0, 64)
+    variable b = tensorf.lleno(&forma, 1.0, 64)
+    variable p = tensorf.producto(a, b)
+    variable antes = tensorf.paralelo(falso)
+    variable q = tensorf.producto(a, b)
+    tensorf.paralelo(antes)
+    imprimir(textos.de_flotante(tensorf.leer_plano(p, 0)))
+    imprimir(textos.de_flotante(tensorf.leer_plano(q, 0)))
+    tensorf.liberar(q)
+    tensorf.liberar(p)
+    tensorf.liberar(a)
+    tensorf.liberar(b)
+    retornar 0
+}
+```
+
 ### Autograd sobre tensores
 
 `autogradf` envuelve tensores de `tensorf` en un grafo de operaciones. `hoja(t)` crea una hoja con una

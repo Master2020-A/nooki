@@ -3,7 +3,25 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.46.0] — 2026-12-21
+
+### Sprint 291 — Escala: producto de tensores en paralelo (2026-12-21)
+
+- `tensorf.paralelo(activo)` activa o desactiva el producto matricial multiproceso y devuelve el
+  estado anterior; por defecto está activo.
+- Se paralela el producto sin lotes con al menos 500000 operaciones y dos salidas. Se usan hasta 16
+  hilos, cada uno con un rango disjunto de salidas y el mismo orden de suma interior; el resultado
+  es determinista e idéntico al secuencial.
+- Runtime con pthread en Windows (winpthreads de MinGW) y Linux/macOS; el compilador enlaza
+  `-lpthread` cuando el runtime IA está presente. Medido localmente: tres productos 512×512 pasan
+  de ~1,08 s a ~0,23 s con 48 procesadores lógicos (16 hilos).
+- Caso `0224-tensor-paralelo`; 294 casos de conformidad, 223 medidos en memoria, 138 ejemplos del
+  manual, 30 módulos y 491 firmas.
+- Documentación: spec §63, manual §23 (producto en paralelo), guía, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.45.0] — 2026-12-21
+
 
 ### Sprint 290 — Interoperabilidad: exportación ONNX (2026-12-21)
 

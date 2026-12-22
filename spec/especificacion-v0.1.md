@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.45
+# Especificación del lenguaje NOOKI v1.46
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61) y la v1.45 (§62) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61), la v1.45 (§62) y la v1.46 (§63) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -3108,3 +3108,17 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
 - Los archivos usan ONNX IR versión 8, opset 13, productor `nooki`; las operaciones emitidas son
   `MatMul`, `Add`, `Relu`, `Sigmoid`, `Tanh` y `Softmax`. Las redes simples, de clases y profundas
   pueden exportarse convirtiéndolas antes con `redes.a_capas*`.
+
+## 63. Ampliación de la v1.46 — NORMATIVO
+
+### 63.1 Producto de tensores en paralelo
+
+- `tensorf.paralelo(activo)` activa o desactiva el producto matricial con varios hilos y devuelve el
+  estado anterior (verdadero si estaba activo). Por defecto está activo.
+- Solo se paralela el caso sin dimensiones de lote (`total_lote == 1`) cuando el número de
+  operaciones `filas * columnas * interior` es al menos 500000 y hay al menos dos salidas. Se usan
+  hasta 16 hilos; cada hilo escribe un rango disjunto de salidas.
+- Cada elemento de salida se calcula en un único hilo con el recorrido interior en el mismo orden
+  que el modo secuencial. Por tanto, el resultado es determinista e idéntico al producto secuencial.
+  El resto de productos (con lotes o por debajo del umbral) sigue el camino secuencial.
+- En Windows el runtime enlaza pthread (winpthreads de MinGW); en Linux/macOS se enlaza `-lpthread`.
