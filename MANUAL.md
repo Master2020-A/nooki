@@ -3657,6 +3657,34 @@ funcion principal() -> entero {
 }
 ```
 
+### Interoperabilidad: ONNX
+
+`capas.exportar_onnx(modelo, ruta)` y `redes.exportar_onnx(red, ruta)` escriben el modelo actual como
+ONNX para usarlo desde otro motor. Se soportan modelos secuenciales de capas densas, activaciones
+`relu`/`sigmoide`/`tanh`/`softmax` y dropout (que se omite en la inferencia); la entrada es
+`[lote, entradas]` y la salida `[lote, salidas]`, con pesos `FLOAT`. Si el modelo tiene capas no
+soportadas, la función devuelve falso. El archivo no incluye pérdida, optimizador, lotes ni pesos de
+clase. Las redes simple, de clases y profunda se exportan convirtiéndolas con `redes.a_capas*`.
+
+```nooki
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion principal() -> entero {
+    variable modelo = capas.secuencial()
+    capas.agregar(modelo, capas.densa(2, 3, 1))
+    capas.agregar(modelo, capas.relu())
+    capas.agregar(modelo, capas.densa(3, 2, 2))
+    capas.agregar(modelo, capas.softmax())
+    imprimir(capas.exportar_onnx(modelo, "modelo.onnx"))
+    capas.liberar(modelo)
+    autogradf.liberar(0)
+    retornar 0
+}
+```
+
 ### Un ejemplo completo: recomendador médico
 
 [`ejemplos/20-recomendador`](ejemplos/20-recomendador/principal.oki) junta todo el recorrido: lee un

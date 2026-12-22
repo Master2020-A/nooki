@@ -1,0 +1,2 @@
+capas si 0,654545 0,345455
+rechaza si

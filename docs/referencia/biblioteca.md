@@ -302,6 +302,9 @@ publico funcion modo(objeto: entero, entrenar: booleano) -> vacio {
 ```text
 publico funcion liberar(objeto: entero) -> vacio {
 ```
+```text
+publico funcion exportar_onnx(objeto: entero, ruta: &texto) -> booleano {
+```
 
 ### `confianza`
 
@@ -1141,6 +1144,9 @@ publico funcion a_capas_clase(red: entero) -> entero {
 ```
 ```text
 publico funcion a_capas_profunda(red: entero) -> entero {
+```
+```text
+publico funcion exportar_onnx(red: entero, ruta: &texto) -> booleano {
 ```
 
 ### `resultado`

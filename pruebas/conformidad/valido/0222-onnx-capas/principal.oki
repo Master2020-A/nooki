@@ -1,0 +1,49 @@
+// Exportacion ONNX de un modelo secuencial de capas densas y activaciones.
+// Un modelo con capas no soportadas se rechaza sin escribir archivo.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion principal() -> entero {
+    variable f2 = Vector<entero>.nuevo()
+    f2.agregar(2)
+    variable dx = Vector<flotante>.nuevo()
+    dx.agregar(0.5)
+    dx.agregar(0.0 - 1.0)
+    variable modelo = capas.secuencial()
+    capas.agregar(modelo, capas.densa(2, 3, 1))
+    capas.agregar(modelo, capas.relu())
+    capas.agregar(modelo, capas.densa(3, 2, 2))
+    capas.agregar(modelo, capas.softmax())
+    variable marca = autogradf.marca()
+    variable tx = tensorf.desde(&dx, &f2, 64)
+    variable x = autogradf.hoja(tx)
+    tensorf.liberar(tx)
+    variable salida = capas.adelante(modelo, x)
+    variable v = valores_de(salida)
+    variable ok = capas.exportar_onnx(modelo, "modelo_capas.onnx")
+    variable t_ok = "no"
+    si (ok) { t_ok = "si" }
+    imprimir("capas " + t_ok + " " + textos.de_flotante(v.obtener(0)) + " " + textos.de_flotante(v.obtener(1)))
+    autogradf.soltar_hasta(marca)
+    capas.liberar(modelo)
+    autogradf.liberar(0)
+
+    variable mala = capas.secuencial()
+    capas.agregar(mala, capas.embedding(5, 2, 3))
+    variable rechaza = capas.exportar_onnx(mala, "modelo_no.onnx")
+    variable t_rechaza = "no"
+    si (!rechaza) { t_rechaza = "si" }
+    imprimir("rechaza " + t_rechaza)
+    capas.liberar(mala)
+    autogradf.liberar(0)
+    retornar 0
+}

@@ -3,7 +3,24 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.45.0] — 2026-12-21
+
+### Sprint 290 — Interoperabilidad: exportación ONNX (2026-12-21)
+
+- `capas.exportar_onnx(modelo, ruta)` exporta modelos secuenciales de capas densas y activaciones
+  (relu, sigmoide, tanh, softmax) con dropout ignorado en inferencia.
+- `redes.exportar_onnx(red, ruta)` exporta redes configurables; las demás familias se convierten antes
+  con `redes.a_capas*`.
+- Escritor ONNX propio (IR 8, opset 13): MatMul/Add/Relu/Sigmoid/Tanh/Softmax, entrada y salida con
+  lote dinámico, pesos FLOAT; sin dependencias externas. Validado con ONNX Runtime comparando salidas
+  de Nooki y del modelo exportado (diferencia ~4e-7 por FLOAT32).
+- Casos `0222-onnx-capas` (incluye rechazo de capas no soportadas) y `0223-onnx-redes` (incluye el
+  puente `a_capas`); 293 casos de conformidad, 222 medidos en memoria, 137 ejemplos del manual, 30
+  módulos y 490 firmas.
+- Documentación: spec §62, manual §23 (ONNX), guía, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.44.0] — 2026-12-21
+
 
 ### Sprint 289 — Confianza: calibración, cobertura y explicabilidad (2026-12-21)
 

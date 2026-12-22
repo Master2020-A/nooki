@@ -1,0 +1,29 @@
+// Exportacion ONNX de una red configurable y del modelo convertido con
+// redes.a_capas.
+usar tensorf
+usar autogradf
+usar capas
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable dx = Vector<flotante>.nuevo()
+    dx.agregar(0.5)
+    dx.agregar(0.0 - 1.0)
+    variable red = redes.clasificador(2, 2, 17)
+    redes.agregar_capa(red, 3, "tanh")
+    variable p = redes.probabilidades(red, &dx)
+    variable ok = redes.exportar_onnx(red, "modelo_redes.onnx")
+    variable t_ok = "no"
+    si (ok) { t_ok = "si" }
+    imprimir("redes " + t_ok + " " + textos.de_flotante(p.obtener(0)) + " " + textos.de_flotante(p.obtener(1)))
+    variable modelo = redes.a_capas(red)
+    variable puente = capas.exportar_onnx(modelo, "modelo_convertido.onnx")
+    variable t_puente = "no"
+    si (puente) { t_puente = "si" }
+    imprimir("puente " + t_puente)
+    capas.liberar(modelo)
+    redes.liberar_red(red)
+    autogradf.liberar(0)
+    retornar 0
+}

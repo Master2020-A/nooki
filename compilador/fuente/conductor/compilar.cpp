@@ -1680,6 +1680,14 @@ publico funcion modo(objeto: entero, entrenar: booleano) -> vacio {
 publico funcion liberar(objeto: entero) -> vacio {
     nooki_ia_cap_liberar(objeto)
 }
+
+externo funcion nooki_ia_cap_exportar_onnx(objeto: entero, ruta: &texto) -> entero
+
+// Exporta un modelo secuencial de capas densas y activaciones a ONNX. El
+// dropout se ignora porque el archivo representa la inferencia.
+publico funcion exportar_onnx(objeto: entero, ruta: &texto) -> booleano {
+    retornar nooki_ia_cap_exportar_onnx(objeto, ruta) != 0
+}
 )nooki";
     }
     if (modulo == "confianza") {
@@ -2823,6 +2831,14 @@ publico funcion a_capas_clase(red: entero) -> entero {
 
 publico funcion a_capas_profunda(red: entero) -> entero {
     retornar nooki_ia_red_a_capas_profunda(red)
+}
+
+externo funcion nooki_ia_gen_exportar_onnx(red: entero, ruta: &texto) -> entero
+
+// Exporta una red configurable (clasificador o regresor) a ONNX en modo de
+// inferencia. Las activaciones y los pesos actuales se conservan.
+publico funcion exportar_onnx(red: entero, ruta: &texto) -> booleano {
+    retornar nooki_ia_gen_exportar_onnx(red, ruta) != 0
 }
 )";
     }
