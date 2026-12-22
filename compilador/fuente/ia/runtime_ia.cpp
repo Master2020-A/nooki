@@ -10030,6 +10030,150 @@ long long nooki_ia_cap_cargar_onnx(const char* ruta) {
     free(datos);
     return modelo;
 }
+/* === DP-SGD (v1.50) === */
+// Recorte por ejemplo y ruido gaussiano sobre los gradientes del lote. El
+// parametro `ruido` es el multiplicador sigma; la contabilidad del presupuesto
+// de privacidad queda fuera de esta funcion.
+
+static double nooki_gen_normal_dp(nooki_gen_red* red) {
+    for (int intento = 0; intento < 100; ++intento) {
+        const double u = 2.0 * nooki_gen_azar(&red->rng_entrenamiento) - 1.0;
+        const double v = 2.0 * nooki_gen_azar(&red->rng_entrenamiento) - 1.0;
+        const double s = u * u + v * v;
+        if (s > 0.0 && s < 1.0) {
+            return u * nooki_gen_raiz(-2.0 * nooki_gen_log(s) / s);
+        }
+    }
+    return 0.0;
+}
+
+static double nooki_gen_norma_lienzo(const nooki_gen_lienzo* L) {
+    double suma = 0.0;
+    for (int l = 1; l <= L->n; ++l) {
+        const size_t entradas = (size_t)L->anchos[l - 1];
+        const size_t salidas = (size_t)L->anchos[l];
+        const size_t pesos = entradas * salidas;
+        for (size_t k = 0; k < pesos; ++k) {
+            suma += L->gw[l][k] * L->gw[l][k];
+        }
+        for (size_t j = 0; j < salidas; ++j) {
+            suma += L->gb[l][j] * L->gb[l][j];
+        }
+    }
+    return nooki_gen_raiz(suma);
+}
+
+static void nooki_gen_acumular_recortado(nooki_gen_lienzo* L, const nooki_gen_lienzo* S,
+                                         double recorte) {
+    const double norma = nooki_gen_norma_lienzo(S);
+    const double factor = norma > recorte ? recorte / norma : 1.0;
+    for (int l = 1; l <= L->n; ++l) {
+        const size_t entradas = (size_t)L->anchos[l - 1];
+        const size_t salidas = (size_t)L->anchos[l];
+        const size_t pesos = entradas * salidas;
+        for (size_t k = 0; k < pesos; ++k) {
+            L->gw[l][k] += factor * S->gw[l][k];
+        }
+        for (size_t j = 0; j < salidas; ++j) {
+            L->gb[l][j] += factor * S->gb[l][j];
+        }
+    }
+}
+
+static void nooki_gen_aplicar_ruido(nooki_gen_red* red, nooki_gen_lienzo* L, double sigma) {
+    if (sigma <= 0.0) {
+        return;
+    }
+    for (int l = 1; l <= L->n; ++l) {
+        const size_t entradas = (size_t)L->anchos[l - 1];
+        const size_t salidas = (size_t)L->anchos[l];
+        const size_t pesos = entradas * salidas;
+        for (size_t k = 0; k < pesos; ++k) {
+            L->gw[l][k] += sigma * nooki_gen_normal_dp(red);
+        }
+        for (size_t j = 0; j < salidas; ++j) {
+            L->gb[l][j] += sigma * nooki_gen_normal_dp(red);
+        }
+    }
+}
+
+long long nooki_ia_gen_entrenar_privado(long long manejador, long long conjunto, long long vueltas,
+                                        double recorte, double ruido) {
+    nooki_gen_red* red = nooki_gen_de(manejador);
+    nooki_gen_conjunto* c = nooki_gen_conj_de(conjunto);
+    if (red == NULL || c == NULL || vueltas < 0 || recorte <= 0.0 || ruido < 0.0) {
+        return -1;
+    }
+    if (!nooki_gen_finalizar(red) || !nooki_gen_config_valida(red) ||
+        !nooki_gen_conjunto_compatible(red, c)) {
+        return -1;
+    }
+    nooki_gen_lienzo L;
+    nooki_gen_lienzo S;
+    if (!nooki_gen_lienzo_crear(red, &L)) {
+        return -1;
+    }
+    if (!nooki_gen_lienzo_crear(red, &S)) {
+        nooki_gen_lienzo_libre(&L);
+        return -1;
+    }
+    int* indices = (int*)malloc((size_t)c->cuantas * sizeof(int));
+    if (indices == NULL) {
+        nooki_gen_lienzo_libre(&S);
+        nooki_gen_lienzo_libre(&L);
+        return -1;
+    }
+    long long hechas = 0;
+    for (long long vuelta = 0; vuelta < vueltas; ++vuelta) {
+        for (int i = 0; i < c->cuantas; ++i) {
+            indices[i] = i;
+        }
+        for (int i = c->cuantas - 1; i > 0; --i) {
+            const unsigned int r = nooki_gen_azar_entero(&red->rng_entrenamiento);
+            const int j = (int)(r % (unsigned int)(i + 1));
+            const int tmp = indices[i];
+            indices[i] = indices[j];
+            indices[j] = tmp;
+        }
+        int lote = red->lote;
+        if (lote < 1) {
+            lote = 1;
+        }
+        if (lote > c->cuantas) {
+            lote = c->cuantas;
+        }
+        for (int inicio = 0; inicio < c->cuantas; inicio += lote) {
+            const int fin = inicio + lote <= c->cuantas ? inicio + lote : c->cuantas;
+            nooki_gen_lienzo_cero(&L);
+            for (int b = inicio; b < fin; ++b) {
+                const int m = indices[b];
+                const double* x = c->xs + (size_t)m * (size_t)c->entradas;
+                const double* y = c->ys + (size_t)m * (size_t)c->salidas;
+                double peso = 1.0;
+                if (red->hay_pesos_clase && red->perdida == NOOKI_GEN_ENTROPIA) {
+                    int clase = 0;
+                    for (int j = 1; j < c->salidas; ++j) {
+                        if (y[j] > y[clase]) {
+                            clase = j;
+                        }
+                    }
+                    peso = red->pesos_clase[clase];
+                }
+                nooki_gen_lienzo_cero(&S);
+                nooki_gen_adelante(red, x, &S, 1, &red->rng_entrenamiento);
+                nooki_gen_retro(red, y, peso, &S, 1);
+                nooki_gen_acumular_recortado(&L, &S, recorte);
+            }
+            nooki_gen_aplicar_ruido(red, &L, recorte * ruido);
+            nooki_gen_aplicar(red, &L, fin - inicio);
+        }
+        hechas += 1;
+    }
+    free(indices);
+    nooki_gen_lienzo_libre(&S);
+    nooki_gen_lienzo_libre(&L);
+    return hechas;
+}
 )nooki";
 }
 

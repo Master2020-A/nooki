@@ -3258,6 +3258,16 @@ externo funcion nooki_ia_gen_cuantizar(red: entero, bits: entero) -> entero
 publico funcion cuantizar(red: entero, bits: entero) -> booleano {
     retornar nooki_ia_gen_cuantizar(red, bits) != 0
 }
+
+externo funcion nooki_ia_gen_entrenar_privado(red: entero, grupo: entero, vueltas: entero,
+                                              recorte: flotante, ruido: flotante) -> entero
+
+// DP-SGD: recorta el gradiente de cada ejemplo y anade ruido gaussiano al lote.
+// `ruido` es el multiplicador sigma; la contabilidad del presupuesto es externa.
+publico funcion entrenar_privado(red: entero, grupo: entero, vueltas: entero,
+                                 recorte: flotante, ruido: flotante) -> entero {
+    retornar nooki_ia_gen_entrenar_privado(red, grupo, vueltas, recorte, ruido)
+}
 )";
     }
     if (modulo == "autograd") {

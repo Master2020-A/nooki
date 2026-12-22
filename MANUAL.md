@@ -3733,6 +3733,41 @@ funcion principal() -> entero {
 }
 ```
 
+### Entrenamiento privado
+
+`redes.entrenar_privado(red, grupo, vueltas, recorte, ruido)` aplica DP-SGD: recorta el gradiente de
+cada ejemplo a norma `recorte`, suma los del lote y añade ruido gaussiano de desviación
+`recorte * ruido` antes del optimizador. Devuelve las vueltas hechas o -1 si los argumentos no valen.
+La contabilidad del presupuesto de privacidad no se hace aquí; `ruido` es el multiplicador sigma.
+
+```nooki
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(2, 2)
+    variable r = 0
+    mientras (r < 8) {
+        variable x = Vector<flotante>.nuevo()
+        x.agregar((r como flotante - 3.5) / 4.0)
+        x.agregar(0.5)
+        variable cual = 0
+        si (r >= 4) { cual = 1 }
+        redes.conjunto_clase(d, &x, cual)
+        r = r + 1
+    }
+    variable red = redes.clasificador(2, 2, 7)
+    redes.agregar_capa(red, 4, "relu")
+    redes.optimizador(red, "adam", 0.05)
+    redes.lotes(red, 4)
+    imprimir(redes.entrenar_privado(red, d, 50, 1.0, 0.1))
+    imprimir(redes.exactitud(red, d))
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}
+```
+
 ### Interoperabilidad: ONNX
 
 `capas.exportar_onnx(modelo, ruta)` y `redes.exportar_onnx(red, ruta)` escriben el modelo actual como

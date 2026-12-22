@@ -3,7 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.50.0] — 2026-12-21
+
+### Sprint 296 — Entrenamiento privado (DP-SGD) (2026-12-21)
+
+- `redes.entrenar_privado(red, grupo, vueltas, recorte, ruido)` entrena redes configurables con
+  DP-SGD: recorte L2 por ejemplo, suma de gradientes del lote y ruido gaussiano de desviacion
+  `recorte * ruido`; respeta optimizador, lote, dropout, pesos de clase y L2.
+- El ruido es reproducible con la semilla de la red; la contabilidad de epsilon/delta no se incluye
+  y queda en el llamador.
+- Caso `0229-entrenar-privado`; 299 casos de conformidad, 228 medidos en memoria, 142 ejemplos del
+  manual, 31 modulos y 502 firmas.
+- Documentacion: spec §68, manual §23 (entrenamiento privado), guia, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.49.0] — 2026-12-21
+
 
 ### Sprint 295 — Importación ONNX (2026-12-21)
 

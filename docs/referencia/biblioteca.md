@@ -1181,6 +1181,9 @@ publico funcion exportar_onnx(red: entero, ruta: &texto) -> booleano {
 ```text
 publico funcion cuantizar(red: entero, bits: entero) -> booleano {
 ```
+```text
+publico funcion entrenar_privado(red: entero, grupo: entero, vueltas: entero,
+```
 
 ### `resultado`
 
