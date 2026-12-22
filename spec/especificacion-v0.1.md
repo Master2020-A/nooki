@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.43
+# Especificación del lenguaje NOOKI v1.44
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59) y la v1.43 (§60) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60) y la v1.44 (§61) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -3072,3 +3072,23 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
   de clase: el modelo resultante es de `capas`/`autogradf` y se entrena con esas herramientas. La API
   antigua de `redes` sigue funcionando sin cambios; esta ampliación es una ruta de migración
   compatible, no una sustitución del backend por defecto.
+
+## 61. Ampliación de la v1.44 — NORMATIVO
+
+### 61.1 Módulo `confianza`
+
+- `confianza.confianza_media(red, grupo)` devuelve la media de la probabilidad de la clase predicha.
+  `red` es una red configurable de clasificación y `grupo` un conjunto de `redes`. Devuelve -1 si la
+  red no es de clasificación, si el conjunto está vacío o si no cuadran.
+- `confianza.ece(red, grupo, cubos)` devuelve el error de calibración esperado: divide las
+  predicciones en `cubos` intervalos de confianza, compara la confianza media con la exactitud de
+  cada intervalo y promedia con el peso de cada uno. `cubos` debe ser al menos 1; los errores de
+  argumento devuelven -1.
+- `confianza.cobertura(red, grupo, umbral)` es la fracción de filas cuya confianza alcanza `umbral`.
+  `confianza.precision_cobertura(red, grupo, umbral)` es la exactitud entre esas filas (0 si ninguna
+  alcanza el umbral). Ambas devuelven -1 si la red no es de clasificación o el conjunto no vale.
+- `confianza.importancias(red, grupo, repeticiones, semilla)` devuelve un vector con una importancia
+  por columna de entrada. En clasificación mide la caída media de la exactitud al permutar esa
+  columna; en regresión, el aumento medio del error. La permutación usa un generador local
+  determinista derivado de `semilla` y no toca el azar global. Si la red no es válida, la pérdida no
+  es de clasificación/regresión o `repeticiones` es menor que 1, devuelve un vector vacío.

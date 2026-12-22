@@ -1,0 +1,51 @@
+// Confianza: calibracion (ECE), cobertura/precision a umbral e importancia
+// por permutacion en una red de clasificacion entrenada.
+usar redes
+usar confianza
+usar textos
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(3, 2)
+    variable r = 0
+    mientras (r < 12) {
+        variable x = Vector<flotante>.nuevo()
+        x.agregar((r como flotante - 5.5) / 5.0)
+        x.agregar(((r * 7) % 5) como flotante / 4.0)
+        x.agregar(((r * 3) % 7) como flotante / 6.0)
+        variable cual = 0
+        si (r >= 6) { cual = 1 }
+        redes.conjunto_clase(d, &x, cual)
+        r = r + 1
+    }
+    variable red = redes.clasificador(3, 2, 17)
+    variable capa = redes.agregar_capa(red, 8, "relu")
+    variable opt = redes.optimizador(red, "adam", 0.05)
+    variable lote = redes.lotes(red, 4)
+    variable epocas = redes.entrenar_conjunto(red, d, 100)
+    imprimir("epocas " + textos.de_entero(epocas))
+    variable cm = confianza.confianza_media(red, d)
+    imprimir("confianza " + textos.de_entero((cm * 100.0) como entero))
+    variable e = confianza.ece(red, d, 5)
+    imprimir("ece " + textos.de_flotante(e))
+    variable c50 = confianza.cobertura(red, d, 0.5)
+    variable p50 = confianza.precision_cobertura(red, d, 0.5)
+    variable c90 = confianza.cobertura(red, d, 0.9)
+    variable p90 = confianza.precision_cobertura(red, d, 0.9)
+    imprimir("c50 " + textos.de_entero((c50 * 100.0) como entero) + " p50 " + textos.de_entero((p50 * 100.0) como entero))
+    imprimir("c90 " + textos.de_entero((c90 * 100.0) como entero) + " p90 " + textos.de_entero((p90 * 100.0) como entero))
+    variable imp = confianza.importancias(red, d, 3, 123)
+    variable mejor = imp.obtener(0)
+    variable cual_mejor = 0
+    variable i = 1
+    mientras (i < imp.largo()) {
+        si (imp.obtener(i) > mejor) {
+            mejor = imp.obtener(i)
+            cual_mejor = i
+        }
+        i = i + 1
+    }
+    imprimir("importancias " + textos.de_entero(imp.largo()) + " mejor " + textos.de_entero(cual_mejor))
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

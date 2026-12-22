@@ -1,0 +1,3 @@
+epocas 200
+importancias 2 mejor 0
+ece -1 cobertura -1

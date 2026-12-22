@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.44.0] — 2026-12-21
+
+### Sprint 289 — Confianza: calibración, cobertura y explicabilidad (2026-12-21)
+
+- Nuevo módulo `confianza`: `confianza_media`, `ece` (error de calibración esperado),
+  `cobertura`, `precision_cobertura` e `importancias` (importancia por permutación para clasificación
+  y regresión).
+- Las métricas de calibración solo aceptan redes configurables de clasificación; la importancia usa
+  un generador local determinista y no toca el azar global.
+- Casos `0220-confianza-calibracion` y `0221-confianza-regresion`; 291 casos de conformidad, 220
+  medidos en memoria, 136 ejemplos del manual, 30 módulos y 488 firmas.
+- Documentación: spec §61, manual §23 (confianza), guía, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.43.0] — 2026-12-21
+
 
 ### Sprint 288 — Puente de migración de redes (2026-12-21)
 

@@ -1,0 +1,6 @@
+epocas 100
+confianza 99
+ece 0,000524
+c50 100 p50 100
+c90 100 p90 100
+importancias 3 mejor 0

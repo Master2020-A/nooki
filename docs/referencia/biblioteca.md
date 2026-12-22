@@ -1,6 +1,6 @@
 <!-- GENERADO por herramientas/generar-referencia.py: no editar a mano -->
 
-**29 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
+**30 módulos**, todos escritos en Nooki. Estas son sus declaraciones públicas,
 copiadas de la fuente que va dentro del compilador.
 
 ### `accesibilidad`
@@ -301,6 +301,24 @@ publico funcion modo(objeto: entero, entrenar: booleano) -> vacio {
 ```
 ```text
 publico funcion liberar(objeto: entero) -> vacio {
+```
+
+### `confianza`
+
+```text
+publico funcion confianza_media(red: entero, grupo: entero) -> flotante {
+```
+```text
+publico funcion ece(red: entero, grupo: entero, cubos: entero) -> flotante {
+```
+```text
+publico funcion cobertura(red: entero, grupo: entero, umbral: flotante) -> flotante {
+```
+```text
+publico funcion precision_cobertura(red: entero, grupo: entero, umbral: flotante) -> flotante {
+```
+```text
+publico funcion importancias(red: entero, grupo: entero, repeticiones: entero,
 ```
 
 ### `controles`

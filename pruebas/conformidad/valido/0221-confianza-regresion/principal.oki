@@ -1,0 +1,45 @@
+// Confianza en regresion: la importancia por permutacion usa el aumento del
+// error y las metricas de calibracion rechazan una red no clasificatoria.
+usar redes
+usar confianza
+usar textos
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(2, 1)
+    variable r = 0
+    mientras (r < 10) {
+        variable x = Vector<flotante>.nuevo()
+        variable a = (r como flotante - 4.5) / 5.0
+        variable b = (((r * 3) % 5) como flotante) / 4.0 - 0.5
+        x.agregar(a)
+        x.agregar(b)
+        variable y = Vector<flotante>.nuevo()
+        y.agregar(2.0 * a + 0.1 * b + 0.5)
+        redes.conjunto_fila(d, &x, &y)
+        r = r + 1
+    }
+    variable red = redes.regresor(2, 1, 23)
+    variable capa = redes.agregar_capa(red, 6, "relu")
+    variable opt = redes.optimizador(red, "adam", 0.05)
+    variable lote = redes.lotes(red, 5)
+    variable epocas = redes.entrenar_conjunto(red, d, 200)
+    imprimir("epocas " + textos.de_entero(epocas))
+    variable imp = confianza.importancias(red, d, 3, 77)
+    variable mejor = imp.obtener(0)
+    variable cual_mejor = 0
+    variable i = 1
+    mientras (i < imp.largo()) {
+        si (imp.obtener(i) > mejor) {
+            mejor = imp.obtener(i)
+            cual_mejor = i
+        }
+        i = i + 1
+    }
+    imprimir("importancias " + textos.de_entero(imp.largo()) + " mejor " + textos.de_entero(cual_mejor))
+    variable e = confianza.ece(red, d, 4)
+    variable c = confianza.cobertura(red, d, 0.5)
+    imprimir("ece " + textos.de_flotante(e) + " cobertura " + textos.de_flotante(c))
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

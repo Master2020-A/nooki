@@ -3617,6 +3617,46 @@ funcion principal() -> entero {
 }
 ```
 
+### Confianza
+
+`confianza` mide cuánto se puede creer en las probabilidades de una red configurable. `ece(red,
+grupo, cubos)` agrupa las predicciones por confianza y compara la confianza media con la exactitud
+(error de calibración esperado); `confianza_media` da la confianza media, y `cobertura` y
+`precision_cobertura` resumen el compromiso a un umbral. `importancias(red, grupo, repeticiones,
+semilla)` baraja cada columna de entrada y mide cuánto cae la exactitud (o cuánto sube el error en
+regresión). Las métricas de calibración solo aceptan redes de clasificación.
+
+```nooki
+usar redes
+usar confianza
+usar textos
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(2, 2)
+    variable r = 0
+    mientras (r < 8) {
+        variable x = Vector<flotante>.nuevo()
+        x.agregar((r como flotante - 3.5) / 4.0)
+        x.agregar(0.5)
+        variable cual = 0
+        si (r >= 4) { cual = 1 }
+        redes.conjunto_clase(d, &x, cual)
+        r = r + 1
+    }
+    variable red = redes.clasificador(2, 2, 7)
+    redes.agregar_capa(red, 4, "relu")
+    redes.optimizador(red, "adam", 0.05)
+    redes.entrenar_conjunto(red, d, 100)
+    imprimir("ece " + textos.de_flotante(confianza.ece(red, d, 4)))
+    imprimir("cobertura " + textos.de_flotante(confianza.cobertura(red, d, 0.5)))
+    variable imp = confianza.importancias(red, d, 2, 1)
+    imprimir("importancias " + textos.de_entero(imp.largo()))
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}
+```
+
 ### Un ejemplo completo: recomendador médico
 
 [`ejemplos/20-recomendador`](ejemplos/20-recomendador/principal.oki) junta todo el recorrido: lee un

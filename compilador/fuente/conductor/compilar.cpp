@@ -1682,6 +1682,296 @@ publico funcion liberar(objeto: entero) -> vacio {
 }
 )nooki";
     }
+    if (modulo == "confianza") {
+        return R"nooki(// Biblioteca estándar: calibracion, cobertura y explicabilidad de redes.
+// Las metricas usan las probabilidades de la capa de salida y las etiquetas
+// de los conjuntos de `redes`.
+usar redes
+
+// Clases de una red de clasificacion: las salidas con entropia, dos con la
+// binaria de una salida, y 0 en cualquier otro caso.
+funcion numero_clases(red: entero) -> entero {
+    variable perdida = redes.tipo_perdida(red)
+    si (perdida == 0) {
+        retornar redes.salidas(red)
+    }
+    si (perdida == 1 && redes.salidas(red) == 1) {
+        retornar 2
+    }
+    retornar 0
+}
+
+// Probabilidad de la clase `cual`; en la binaria de una salida, la clase 0 es
+// 1-p y la clase 1 es p.
+funcion probabilidad_clase(red: entero, grupo: entero, fila: entero, cual: entero) -> flotante {
+    variable perdida = redes.tipo_perdida(red)
+    si (perdida == 0) {
+        retornar redes.probabilidad_fila(red, grupo, fila, cual)
+    }
+    si (perdida == 1 && redes.salidas(red) == 1) {
+        variable p: flotante = redes.probabilidad_fila(red, grupo, fila, 0)
+        si (cual == 1) {
+            retornar p
+        }
+        retornar 1.0 - p
+    }
+    retornar 0.0
+}
+
+// Confianza de la prediccion: probabilidad de la clase elegida.
+funcion confianza_fila(red: entero, grupo: entero, fila: entero) -> flotante {
+    variable cuantas = numero_clases(red)
+    si (cuantas <= 0) {
+        retornar 0.0
+    }
+    variable elegida = redes.clasificar_fila(red, grupo, fila)
+    si (elegida < 0 || elegida >= cuantas) {
+        retornar 0.0
+    }
+    retornar probabilidad_clase(red, grupo, fila, elegida)
+}
+
+// Media de la confianza de las predicciones del conjunto.
+publico funcion confianza_media(red: entero, grupo: entero) -> flotante {
+    variable cuantas = numero_clases(red)
+    si (cuantas <= 0) {
+        retornar -1.0
+    }
+    variable filas = redes.conjunto_filas(grupo)
+    si (filas <= 0) {
+        retornar -1.0
+    }
+    variable suma = 0.0
+    variable i = 0
+    mientras (i < filas) {
+        suma = suma + confianza_fila(red, grupo, i)
+        i = i + 1
+    }
+    retornar suma / (filas como flotante)
+}
+
+// Error de calibracion esperado: agrupa por confianza y compara la confianza
+// media con la exactitud de cada cubo.
+publico funcion ece(red: entero, grupo: entero, cubos: entero) -> flotante {
+    si (cubos < 1) {
+        retornar -1.0
+    }
+    si (numero_clases(red) <= 0) {
+        retornar -1.0
+    }
+    variable filas = redes.conjunto_filas(grupo)
+    si (filas <= 0) {
+        retornar -1.0
+    }
+    variable conteo = Vector<entero>.nuevo()
+    variable suma_confianza = Vector<flotante>.nuevo()
+    variable aciertos = Vector<entero>.nuevo()
+    variable k = 0
+    mientras (k < cubos) {
+        conteo.agregar(0)
+        suma_confianza.agregar(0.0)
+        aciertos.agregar(0)
+        k = k + 1
+    }
+    variable i = 0
+    mientras (i < filas) {
+        variable conf = confianza_fila(red, grupo, i)
+        variable cubo = (conf * (cubos como flotante)) como entero
+        si (cubo < 0) {
+            cubo = 0
+        }
+        si (cubo >= cubos) {
+            cubo = cubos - 1
+        }
+        variable n = conteo.obtener(cubo)
+        conteo.modificar(cubo, n + 1)
+        suma_confianza.modificar(cubo, suma_confianza.obtener(cubo) + conf)
+        variable a = aciertos.obtener(cubo)
+        si (redes.clasificar_fila(red, grupo, i) == redes.conjunto_clase_de(grupo, i)) {
+            aciertos.modificar(cubo, a + 1)
+        }
+        i = i + 1
+    }
+    variable total = 0.0
+    variable error = 0.0
+    k = 0
+    mientras (k < cubos) {
+        variable n = conteo.obtener(k)
+        si (n > 0) {
+            variable conf_media = suma_confianza.obtener(k) / (n como flotante)
+            variable exactitud = (aciertos.obtener(k) como flotante) / (n como flotante)
+            variable diferencia = conf_media - exactitud
+            si (diferencia < 0.0) {
+                diferencia = 0.0 - diferencia
+            }
+            error = error + (n como flotante) * diferencia
+            total = total + (n como flotante)
+        }
+        k = k + 1
+    }
+    si (total <= 0.0) {
+        retornar -1.0
+    }
+    retornar error / total
+}
+
+// Fraccion de filas cuya confianza alcanza el umbral.
+publico funcion cobertura(red: entero, grupo: entero, umbral: flotante) -> flotante {
+    si (numero_clases(red) <= 0) {
+        retornar -1.0
+    }
+    variable filas = redes.conjunto_filas(grupo)
+    si (filas <= 0) {
+        retornar -1.0
+    }
+    variable cubiertas = 0
+    variable i = 0
+    mientras (i < filas) {
+        si (confianza_fila(red, grupo, i) >= umbral) {
+            cubiertas = cubiertas + 1
+        }
+        i = i + 1
+    }
+    retornar (cubiertas como flotante) / (filas como flotante)
+}
+
+// Exactitud entre las filas que alcanzan el umbral de confianza.
+publico funcion precision_cobertura(red: entero, grupo: entero, umbral: flotante) -> flotante {
+    si (numero_clases(red) <= 0) {
+        retornar -1.0
+    }
+    variable filas = redes.conjunto_filas(grupo)
+    si (filas <= 0) {
+        retornar -1.0
+    }
+    variable cubiertas = 0
+    variable correctas = 0
+    variable i = 0
+    mientras (i < filas) {
+        si (confianza_fila(red, grupo, i) >= umbral) {
+            cubiertas = cubiertas + 1
+            si (redes.clasificar_fila(red, grupo, i) == redes.conjunto_clase_de(grupo, i)) {
+                correctas = correctas + 1
+            }
+        }
+        i = i + 1
+    }
+    si (cubiertas == 0) {
+        retornar 0.0
+    }
+    retornar (correctas como flotante) / (cubiertas como flotante)
+}
+
+// Mezcla local (Park-Miller) para no tocar el generador global.
+funcion mezclar(indices: &Vector<entero>, semilla: entero) -> vacio {
+    variable estado = semilla % 2147483647
+    si (estado < 0) {
+        estado = 0 - estado
+    }
+    si (estado == 0) {
+        estado = 1
+    }
+    variable i = indices.largo() - 1
+    mientras (i > 0) {
+        estado = (estado * 16807) % 2147483647
+        variable j = estado % (i + 1)
+        variable a = indices.obtener(i)
+        variable b = indices.obtener(j)
+        indices.modificar(i, b)
+        indices.modificar(j, a)
+        i = i - 1
+    }
+}
+
+// Importancia por permutacion: caida de exactitud (clasificacion) o aumento
+// del error (regresion) al barajar cada columna. Un valor mayor indica mas
+// dependencia de esa entrada.
+publico funcion importancias(red: entero, grupo: entero, repeticiones: entero,
+                             semilla: entero) -> Vector<flotante> {
+    variable resultado = Vector<flotante>.nuevo()
+    variable perdida = redes.tipo_perdida(red)
+    variable es_clasificacion = perdida == 0 || perdida == 1
+    si (!es_clasificacion && perdida != 2) {
+        retornar resultado
+    }
+    si (repeticiones < 1) {
+        retornar resultado
+    }
+    variable filas = redes.conjunto_filas(grupo)
+    variable columnas = redes.conjunto_entradas(grupo)
+    variable cuantas_salidas = redes.conjunto_salidas(grupo)
+    si (filas <= 0 || columnas <= 0 || cuantas_salidas <= 0) {
+        retornar resultado
+    }
+    variable base = 0.0
+    si (es_clasificacion) {
+        base = redes.exactitud(red, grupo)
+    } sino {
+        base = redes.error_conjunto(red, grupo)
+    }
+    si (base < 0.0) {
+        retornar resultado
+    }
+    variable columna = 0
+    mientras (columna < columnas) {
+        variable suma = 0.0
+        variable repeticion = 0
+        mientras (repeticion < repeticiones) {
+            variable indices = Vector<entero>.nuevo()
+            variable r = 0
+            mientras (r < filas) {
+                indices.agregar(r)
+                r = r + 1
+            }
+            mezclar(&indices, semilla + columna * 7919 + repeticion * 104729)
+            variable copia = redes.conjunto(columnas, cuantas_salidas)
+            variable i = 0
+            mientras (i < filas) {
+                variable x = Vector<flotante>.nuevo()
+                variable k = 0
+                mientras (k < columnas) {
+                    si (k == columna) {
+                        x.agregar(redes.conjunto_entrada(grupo, indices.obtener(i), k))
+                    } sino {
+                        x.agregar(redes.conjunto_entrada(grupo, i, k))
+                    }
+                    k = k + 1
+                }
+                si (es_clasificacion) {
+                    variable objetivo = redes.conjunto_clase_de(grupo, i)
+                    redes.conjunto_clase(copia, &x, objetivo)
+                } sino {
+                    variable y = Vector<flotante>.nuevo()
+                    variable k2 = 0
+                    mientras (k2 < cuantas_salidas) {
+                        y.agregar(redes.conjunto_salida(grupo, i, k2))
+                        k2 = k2 + 1
+                    }
+                    redes.conjunto_fila(copia, &x, &y)
+                }
+                i = i + 1
+            }
+            variable medida = 0.0
+            si (es_clasificacion) {
+                medida = redes.exactitud(red, copia)
+            } sino {
+                medida = redes.error_conjunto(red, copia)
+            }
+            si (es_clasificacion) {
+                suma = suma + (base - medida)
+            } sino {
+                suma = suma + (medida - base)
+            }
+            redes.liberar_conjunto(copia)
+            repeticion = repeticion + 1
+        }
+        resultado.agregar(suma / (repeticiones como flotante))
+        columna = columna + 1
+    }
+    retornar resultado
+}
+)nooki";
+    }
     if (modulo == "resultado") {
         return R"(// Biblioteca estándar: el resultado de una operación que puede fallar.
 publico enumeracion resultado {
@@ -4514,7 +4804,8 @@ bool cargar_modulo(const std::filesystem::path& directorio, std::string_view nom
         hace_falta_ui = true;
     }
     if (clave == "tensor" || clave == "tabla" || clave == "autograd" || clave == "redes" ||
-        clave == "aleatorio" || clave == "tensorf" || clave == "autogradf" || clave == "capas") {
+        clave == "aleatorio" || clave == "tensorf" || clave == "autogradf" || clave == "capas" ||
+        clave == "confianza") {
         hace_falta_ia = true;
     }
     // Los hilos necesitan su capa C, que no viaja en el preludio.
