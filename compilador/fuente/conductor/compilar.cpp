@@ -2799,6 +2799,19 @@ externo funcion nooki_ia_red_error(red: entero) -> flotante
 externo funcion nooki_ia_red_liberar(red: entero) -> vacio
 externo funcion nooki_ia_red_guardar(red: entero, ruta: &texto) -> entero
 externo funcion nooki_ia_red_cargar(ruta: &texto) -> entero
+externo funcion nooki_ia_red2_nueva(entradas: entero, ocultas: entero) -> entero
+externo funcion nooki_ia_red2_ejemplo(red: entero, x1: flotante, x2: flotante,
+                                      x3: flotante, x4: flotante,
+                                      esperado: flotante) -> vacio
+externo funcion nooki_ia_red2_ejemplos(red: entero) -> entero
+externo funcion nooki_ia_red2_entrenar(red: entero, vueltas: entero, tasa: flotante) -> vacio
+externo funcion nooki_ia_red2_predecir(red: entero, x1: flotante, x2: flotante,
+                                       x3: flotante, x4: flotante) -> flotante
+externo funcion nooki_ia_red2_error(red: entero) -> flotante
+externo funcion nooki_ia_red2_liberar(red: entero) -> vacio
+externo funcion nooki_ia_red2_guardar(red: entero, ruta: &texto) -> entero
+externo funcion nooki_ia_red2_cargar(ruta: &texto) -> entero
+externo funcion nooki_ia_red2_a_capas_simple(red: entero) -> entero
 
 externo funcion nooki_ia_clases_nueva(entradas: entero, ocultas: entero, clases: entero) -> entero
 externo funcion nooki_ia_clases_ejemplo(red: entero, x1: flotante, x2: flotante,
@@ -2884,27 +2897,27 @@ externo funcion nooki_ia_gen_tipo_perdida(red: entero) -> entero
 
 // Crea una red con esas entradas (1 a 4) y neuronas ocultas.
 publico funcion nueva(entradas: entero, ocultas: entero) -> entero {
-    retornar nooki_ia_red_nueva(entradas, ocultas)
+    retornar nooki_ia_red2_nueva(entradas, ocultas)
 }
 
 // Añade un ejemplo. Las entradas que no se usen se pasan a 0.0.
 publico funcion ejemplo(red: entero, x1: flotante, x2: flotante, x3: flotante, x4: flotante,
                         esperado: flotante) -> vacio {
-    nooki_ia_red_ejemplo(red, x1, x2, x3, x4, esperado)
+    nooki_ia_red2_ejemplo(red, x1, x2, x3, x4, esperado)
 }
 
 publico funcion ejemplos(red: entero) -> entero {
-    retornar nooki_ia_red_ejemplos(red)
+    retornar nooki_ia_red2_ejemplos(red)
 }
 
 // Guarda la red, con sus pesos y sus ejemplos, en un archivo.
 publico funcion guardar(red: entero, ruta: &texto) -> booleano {
-    retornar nooki_ia_red_guardar(red, ruta) != 0
+    retornar nooki_ia_red2_guardar(red, ruta) != 0
 }
 
 // Carga una red guardada. Devuelve 0 si el archivo no sirve.
 publico funcion cargar(ruta: &texto) -> entero {
-    retornar nooki_ia_red_cargar(ruta)
+    retornar nooki_ia_red2_cargar(ruta)
 }
 
 /* --- Red de varias clases ---
@@ -3038,20 +3051,20 @@ publico funcion cargar_profunda(ruta: &texto) -> entero {
 
 // Entrena: vueltas sobre los ejemplos con esa tasa de aprendizaje.
 publico funcion entrenar(red: entero, vueltas: entero, tasa: flotante) -> vacio {
-    nooki_ia_red_entrenar(red, vueltas, tasa)
+    nooki_ia_red2_entrenar(red, vueltas, tasa)
 }
 
 publico funcion predecir(red: entero, x1: flotante, x2: flotante, x3: flotante,
                          x4: flotante) -> flotante {
-    retornar nooki_ia_red_predecir(red, x1, x2, x3, x4)
+    retornar nooki_ia_red2_predecir(red, x1, x2, x3, x4)
 }
 
 publico funcion error(red: entero) -> flotante {
-    retornar nooki_ia_red_error(red)
+    retornar nooki_ia_red2_error(red)
 }
 
 publico funcion liberar(red: entero) -> vacio {
-    nooki_ia_red_liberar(red)
+    nooki_ia_red2_liberar(red)
 }
 
 /* --- Accesos por fila y subconjuntos (para ml) --- */
@@ -3294,7 +3307,7 @@ publico funcion a_capas(red: entero) -> entero {
 }
 
 publico funcion a_capas_simple(red: entero) -> entero {
-    retornar nooki_ia_red_a_capas_simple(red)
+    retornar nooki_ia_red2_a_capas_simple(red)
 }
 
 publico funcion a_capas_clase(red: entero) -> entero {

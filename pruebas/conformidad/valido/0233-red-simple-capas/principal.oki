@@ -1,0 +1,45 @@
+// La red simple ya corre sobre capas/autogradf; conserva el entrenamiento XOR
+// y el puente a_capas_simple devuelve las mismas salidas.
+usar tensorf
+usar autogradf
+usar capas
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable red = redes.nueva(2, 4)
+    redes.ejemplo(red, 0.0, 0.0, 0.0, 0.0, 0.0)
+    redes.ejemplo(red, 0.0, 1.0, 0.0, 0.0, 1.0)
+    redes.ejemplo(red, 1.0, 0.0, 0.0, 0.0, 1.0)
+    redes.ejemplo(red, 1.0, 1.0, 0.0, 0.0, 0.0)
+    variable inicial = "no"
+    si (redes.error(red) > 0.2) { inicial = "si" }
+    redes.entrenar(red, 1500, 1.0)
+    variable bajo = "no"
+    si (redes.error(red) < 0.05) { bajo = "si" }
+    variable modelo = redes.a_capas_simple(red)
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(2)
+    variable datos = Vector<flotante>.nuevo()
+    datos.agregar(1.0)
+    datos.agregar(0.0)
+    variable marca = autogradf.marca()
+    variable tx = tensorf.desde(&datos, &forma, 64)
+    variable x = autogradf.hoja(tx)
+    tensorf.liberar(tx)
+    variable y = capas.adelante(modelo, x)
+    variable v = autogradf.valor(y)
+    variable pcap = tensorf.a_escalar(v)
+    tensorf.liberar(v)
+    variable pred = redes.predecir(red, 1.0, 0.0, 0.0, 0.0)
+    variable dif = pred - pcap
+    si (dif < 0.0) { dif = 0.0 - dif }
+    variable puente = "no"
+    si (dif < 0.000000001) { puente = "si" }
+    imprimir("inicial " + inicial + " error " + bajo + " puente " + puente)
+    autogradf.soltar_hasta(marca)
+    capas.liberar(modelo)
+    redes.liberar(red)
+    autogradf.liberar(0)
+    retornar 0
+}

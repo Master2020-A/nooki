@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.54.0] — 2026-12-22
+
+### Sprint 300 — Migracion interna de la red simple (2026-12-22)
+
+- `redes.nueva` y su familia usan internamente `capas`/`autogradf`; conservan la inicializacion
+  historica, la API y el formato `NOOKIRED`.
+- `a_capas_simple` devuelve una copia independiente del modelo ya sobre `capas`. Las familias de
+  clases, profunda y configurable siguen en su backend anterior.
+- Caso `0233-red-simple-capas`; 303 casos de conformidad, 232 medidos en memoria, 145 ejemplos del
+  manual, 31 modulos y 510 firmas.
+- Documentacion: spec §72, manual §23 (migracion), evaluacion de migracion actualizada, guia,
+  LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.53.0] — 2026-12-22
+
 
 ### Sprint 299 — Cuantizacion int8 real (2026-12-22)
 
