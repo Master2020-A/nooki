@@ -1493,6 +1493,9 @@ publico funcion a_precision(t: entero, precision: entero) -> entero {
 ```text
 publico funcion paralelo(activo: booleano) -> booleano {
 ```
+```text
+publico funcion simd(activo: booleano) -> booleano {
+```
 
 ### `textos`
 

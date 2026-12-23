@@ -1324,6 +1324,14 @@ externo funcion nooki_ia_tf_paralelo(activo: entero) -> entero
 publico funcion paralelo(activo: booleano) -> booleano {
     retornar nooki_ia_tf_paralelo(activo como entero) != 0
 }
+
+externo funcion nooki_ia_tf_simd(activo: entero) -> entero
+
+// Activa o desactiva el camino SSE2 del producto 64 bits (si la plataforma lo
+// soporta); devuelve el estado anterior. Los resultados no cambian.
+publico funcion simd(activo: booleano) -> booleano {
+    retornar nooki_ia_tf_simd(activo como entero) != 0
+}
 )nooki";
     }
     if (modulo == "autogradf") {

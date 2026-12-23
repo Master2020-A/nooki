@@ -3236,6 +3236,37 @@ funcion principal() -> entero {
 }
 ```
 
+### SIMD
+
+`tensorf.simd(activo)` activa o desactiva el camino SSE2 del producto matricial de 64 bits y
+devuelve el estado anterior. Solo se usa para productos sin lotes con ambos operandos matriciales; el
+resultado es idéntico al escalar y la paralelización sigue controlada por `tensorf.paralelo`. Si la
+plataforma no tiene SSE2, el interruptor no cambia nada.
+
+```nooki
+usar tensorf
+usar textos
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(2)
+    f.agregar(2)
+    variable a = tensorf.lleno(&f, 1.0, 64)
+    variable b = tensorf.lleno(&f, 1.0, 64)
+    variable p = tensorf.producto(a, b)
+    variable antes = tensorf.simd(falso)
+    variable q = tensorf.producto(a, b)
+    tensorf.simd(antes)
+    imprimir(textos.de_flotante(tensorf.leer_plano(p, 0)))
+    imprimir(textos.de_flotante(tensorf.leer_plano(q, 0)))
+    tensorf.liberar(q)
+    tensorf.liberar(p)
+    tensorf.liberar(a)
+    tensorf.liberar(b)
+    retornar 0
+}
+```
+
 ### Autograd sobre tensores
 
 `autogradf` envuelve tensores de `tensorf` en un grafo de operaciones. `hoja(t)` crea una hoja con una

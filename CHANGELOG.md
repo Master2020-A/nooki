@@ -3,7 +3,20 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.52.0] — 2026-12-22
+
+### Sprint 298 — Escala: producto 64 bits con SSE2 (2026-12-22)
+
+- `tensorf.simd(activo)` activa o desactiva el camino SSE2 del producto de matrices de 64 bits; por
+  defecto esta activo. Solo se usa sin lotes y con ambos operandos matriciales; el resultado es
+  identico al escalar y la paralelizacion sigue en `tensorf.paralelo`.
+- Medido localmente en tres productos 512x512: ~0.32 s con SIMD desactivado y ~0.08 s activado.
+- Caso `0231-tensor-simd`; 301 casos de conformidad, 230 medidos en memoria, 144 ejemplos del manual,
+  31 modulos y 505 firmas.
+- Documentacion: spec §70, manual §23 (SIMD), guia, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.51.0] — 2026-12-22
+
 
 ### Sprint 297 — Contabilidad de privacidad (2026-12-22)
 
