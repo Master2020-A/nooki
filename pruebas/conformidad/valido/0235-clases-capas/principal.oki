@@ -1,0 +1,41 @@
+// La red de clases corre sobre capas/autogradf y el puente conserva la salida.
+usar tensorf
+usar autogradf
+usar capas
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable red = redes.nueva_clases(2, 4, 2)
+    redes.ejemplo_clase(red, 0.0, 0.0, 0.0, 0.0, 0)
+    redes.ejemplo_clase(red, 0.0, 1.0, 0.0, 0.0, 1)
+    redes.ejemplo_clase(red, 1.0, 0.0, 0.0, 0.0, 1)
+    redes.ejemplo_clase(red, 1.0, 1.0, 0.0, 0.0, 0)
+    redes.entrenar_clases(red, 2000, 0.5)
+    variable aprendida = "no"
+    si (redes.aciertos_clase(red) == 4) { aprendida = "si" }
+    variable modelo = redes.a_capas_clase(red)
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(2)
+    variable datos = Vector<flotante>.nuevo()
+    datos.agregar(0.0)
+    datos.agregar(1.0)
+    variable marca = autogradf.marca()
+    variable tx = tensorf.desde(&datos, &forma, 64)
+    variable x = autogradf.hoja(tx)
+    tensorf.liberar(tx)
+    variable y = capas.adelante(modelo, x)
+    variable v = autogradf.valor(y)
+    variable p = tensorf.leer_plano(v, 1)
+    tensorf.liberar(v)
+    variable pred = redes.probabilidad(red, 0.0, 1.0, 0.0, 0.0, 1)
+    variable dif = pred - p
+    si (dif < 0.0) { dif = 0.0 - dif }
+    variable puente = "no"
+    si (dif < 0.000000001) { puente = "si" }
+    imprimir("aprendida " + aprendida + " puente " + puente)
+    autogradf.soltar_hasta(marca)
+    capas.liberar(modelo)
+    redes.liberar_clase(red)
+    retornar 0
+}

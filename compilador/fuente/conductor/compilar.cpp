@@ -1359,6 +1359,7 @@ externo funcion nooki_ia_ag_relu(a: entero) -> entero
 externo funcion nooki_ia_ag_sigmoide(a: entero) -> entero
 externo funcion nooki_ia_ag_tanh(a: entero) -> entero
 externo funcion nooki_ia_ag_softmax(a: entero) -> entero
+externo funcion nooki_ia_ag_log(a: entero) -> entero
 externo funcion nooki_ia_ag_transpuesta(a: entero) -> entero
 externo funcion nooki_ia_ag_transpuesta_ultimos(a: entero) -> entero
 externo funcion nooki_ia_ag_rebanar(a: entero, eje: entero, inicio: entero, fin: entero) -> entero
@@ -1458,6 +1459,10 @@ publico funcion tanh(a: entero) -> entero {
 
 publico funcion softmax(a: entero) -> entero {
     retornar nooki_ia_ag_softmax(a)
+}
+
+publico funcion log(a: entero) -> entero {
+    retornar nooki_ia_ag_log(a)
 }
 
 publico funcion transpuesta(a: entero) -> entero {
@@ -2831,6 +2836,25 @@ externo funcion nooki_ia_clases_ejemplo_datos(red: entero, x: &Vector<flotante>,
 externo funcion nooki_ia_clases_predecir_datos(red: entero, x: &Vector<flotante>) -> entero
 externo funcion nooki_ia_clases_probabilidad_datos(red: entero, x: &Vector<flotante>,
                                                     cual: entero) -> flotante
+externo funcion nooki_ia_clases2_nueva(entradas: entero, ocultas: entero, clases: entero) -> entero
+externo funcion nooki_ia_clases2_ejemplo(red: entero, x1: flotante, x2: flotante,
+                                         x3: flotante, x4: flotante, cual: entero) -> vacio
+externo funcion nooki_ia_clases2_entrenar(red: entero, vueltas: entero, tasa: flotante) -> vacio
+externo funcion nooki_ia_clases2_predecir(red: entero, x1: flotante, x2: flotante,
+                                          x3: flotante, x4: flotante) -> entero
+externo funcion nooki_ia_clases2_probabilidad(red: entero, x1: flotante, x2: flotante,
+                                              x3: flotante, x4: flotante, cual: entero) -> flotante
+externo funcion nooki_ia_clases2_aciertos(red: entero) -> entero
+externo funcion nooki_ia_clases2_total(red: entero) -> entero
+externo funcion nooki_ia_clases2_liberar(red: entero) -> vacio
+externo funcion nooki_ia_clases2_guardar(red: entero, ruta: &texto) -> entero
+externo funcion nooki_ia_clases2_cargar(ruta: &texto) -> entero
+externo funcion nooki_ia_clases2_ejemplo_datos(red: entero, x: &Vector<flotante>,
+                                               cual: entero) -> entero
+externo funcion nooki_ia_clases2_predecir_datos(red: entero, x: &Vector<flotante>) -> entero
+externo funcion nooki_ia_clases2_probabilidad_datos(red: entero, x: &Vector<flotante>,
+                                                    cual: entero) -> flotante
+externo funcion nooki_ia_clases2_a_capas_clase(red: entero) -> entero
 
 externo funcion nooki_ia_profunda_nueva(entradas: entero, ocultas: entero,
                                         clases: entero) -> entero
@@ -2926,51 +2950,51 @@ publico funcion cargar(ruta: &texto) -> entero {
 
 // Crea una red de esas clases. Devuelve 0 si los tamaños no valen.
 publico funcion nueva_clases(entradas: entero, ocultas: entero, clases: entero) -> entero {
-    retornar nooki_ia_clases_nueva(entradas, ocultas, clases)
+    retornar nooki_ia_clases2_nueva(entradas, ocultas, clases)
 }
 
 // Añade una muestra; la clase empieza en 0.
 publico funcion ejemplo_clase(red: entero, x1: flotante, x2: flotante, x3: flotante,
                               x4: flotante, cual: entero) -> vacio {
-    nooki_ia_clases_ejemplo(red, x1, x2, x3, x4, cual)
+    nooki_ia_clases2_ejemplo(red, x1, x2, x3, x4, cual)
 }
 
 publico funcion entrenar_clases(red: entero, vueltas: entero, tasa: flotante) -> vacio {
-    nooki_ia_clases_entrenar(red, vueltas, tasa)
+    nooki_ia_clases2_entrenar(red, vueltas, tasa)
 }
 
 // La clase más probable para esa entrada.
 publico funcion predecir_clase(red: entero, x1: flotante, x2: flotante, x3: flotante,
                                x4: flotante) -> entero {
-    retornar nooki_ia_clases_predecir(red, x1, x2, x3, x4)
+    retornar nooki_ia_clases2_predecir(red, x1, x2, x3, x4)
 }
 
 // La probabilidad de una clase concreta, entre 0 y 1.
 publico funcion probabilidad(red: entero, x1: flotante, x2: flotante, x3: flotante,
                              x4: flotante, cual: entero) -> flotante {
-    retornar nooki_ia_clases_probabilidad(red, x1, x2, x3, x4, cual)
+    retornar nooki_ia_clases2_probabilidad(red, x1, x2, x3, x4, cual)
 }
 
 publico funcion aciertos_clase(red: entero) -> entero {
-    retornar nooki_ia_clases_aciertos(red)
+    retornar nooki_ia_clases2_aciertos(red)
 }
 
 publico funcion total_clase(red: entero) -> entero {
-    retornar nooki_ia_clases_total(red)
+    retornar nooki_ia_clases2_total(red)
 }
 
 publico funcion liberar_clase(red: entero) -> vacio {
-    nooki_ia_clases_liberar(red)
+    nooki_ia_clases2_liberar(red)
 }
 
 // Guarda la red de clases, con sus pesos y sus muestras, en un archivo.
 publico funcion guardar_clase(red: entero, ruta: &texto) -> booleano {
-    retornar nooki_ia_clases_guardar(red, ruta) != 0
+    retornar nooki_ia_clases2_guardar(red, ruta) != 0
 }
 
 // Carga una red de clases guardada. Devuelve 0 si el archivo no sirve.
 publico funcion cargar_clase(ruta: &texto) -> entero {
-    retornar nooki_ia_clases_cargar(ruta)
+    retornar nooki_ia_clases2_cargar(ruta)
 }
 
 /* Entradas de cualquier tamaño: en vez de x1..x4 se pasa un `Vector<flotante>`
@@ -2978,16 +3002,16 @@ publico funcion cargar_clase(ruta: &texto) -> entero {
 
 // Añade una muestra con su clase. El vector tiene que tener `entradas` valores.
 publico funcion ejemplo_datos(red: entero, x: &Vector<flotante>, cual: entero) -> booleano {
-    retornar nooki_ia_clases_ejemplo_datos(red, x, cual) != 0
+    retornar nooki_ia_clases2_ejemplo_datos(red, x, cual) != 0
 }
 
 // La clase más probable para esos valores.
 publico funcion predecir_datos(red: entero, x: &Vector<flotante>) -> entero {
-    retornar nooki_ia_clases_predecir_datos(red, x)
+    retornar nooki_ia_clases2_predecir_datos(red, x)
 }
 
 publico funcion probabilidad_datos(red: entero, x: &Vector<flotante>, cual: entero) -> flotante {
-    retornar nooki_ia_clases_probabilidad_datos(red, x, cual)
+    retornar nooki_ia_clases2_probabilidad_datos(red, x, cual)
 }
 
 /* --- Red de dos capas ocultas ---
@@ -3311,7 +3335,7 @@ publico funcion a_capas_simple(red: entero) -> entero {
 }
 
 publico funcion a_capas_clase(red: entero) -> entero {
-    retornar nooki_ia_red_a_capas_clase(red)
+    retornar nooki_ia_clases2_a_capas_clase(red)
 }
 
 publico funcion a_capas_profunda(red: entero) -> entero {

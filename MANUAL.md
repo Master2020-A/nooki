@@ -3271,7 +3271,7 @@ funcion principal() -> entero {
 
 `autogradf` envuelve tensores de `tensorf` en un grafo de operaciones. `hoja(t)` crea una hoja con una
 copia del tensor; `suma`, `resta`, `multiplicacion`, `division`, `producto`, `relu`, `sigmoide`,
-`tanh`, `softmax`, las reducciones, `rebanar`, `tomar`, `concatenar`, `reunir`, `im2col`,
+`tanh`, `softmax`, `log`, las reducciones, `rebanar`, `tomar`, `concatenar`, `reunir`, `im2col`,
 `reformar`, `transpuesta`, `transpuesta_ultimos` y `a_precision` añaden nodos con el
 mismo valor que en `tensorf`. `atras(nodo)` recorre el grafo, limpia los gradientes anteriores y los
 propaga; `gradiente(nodo)` y `valor(nodo)` devuelven copias de los tensores. `fijar` cambia el tensor
@@ -3309,7 +3309,7 @@ funcion principal() -> entero {
 `atras` toma como objetivo la suma de todas las salidas de la raíz: si el nodo vale un escalar, su
 gradiente inicial es 1.0; si vale un tensor, se siembra un 1.0 en cada elemento. El gradiente de
 `producto` cubre vectores y lotes con broadcasting, y las contribuciones se reducen a la forma del
-padre. `valor` y `gradiente` son copias: se liberan con `tensorf.liberar`; los nodos y sus tensores se
+padre. El gradiente de `log` es `1/x`. `valor` y `gradiente` son copias: se liberan con `tensorf.liberar`; los nodos y sus tensores se
 liberan con `liberar` (todos) o con `marca` y `soltar_hasta` (solo lo creado después de la marca). El
 autograd escalar de `autograd` sigue igual. Los extremos globales `maximo(nodo)` y `minimo(nodo)` también son diferenciables: su gradiente va a la primera posición que alcanza el extremo.
 

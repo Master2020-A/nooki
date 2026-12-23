@@ -1652,7 +1652,7 @@ El manual (§23) y la especificación (§55) tienen los detalles.
 
 ### Migración de redes
 
-`redes` sigue teniendo sus funciones históricas; la red simple ya usa `capas` internamente (v1.54). Para llevar una red a la base nueva, `redes.a_capas(red)` (configurable) y `redes.a_capas_simple/clase/profunda(red)` devuelven un modelo equivalente de `capas`; la red antigua no se modifica. La evaluación y el plan están en `docs/guias/MIGRACION_REDES.md`.
+`redes` sigue teniendo sus funciones históricas; la red simple ya usa `capas` internamente (v1.54) y la de clases también (v1.55). Para llevar una red a la base nueva, `redes.a_capas(red)` (configurable) y `redes.a_capas_simple/clase/profunda(red)` devuelven un modelo equivalente de `capas`; la red antigua no se modifica. La evaluación y el plan están en `docs/guias/MIGRACION_REDES.md`.
 
 ### Capas y modelos secuenciales
 

@@ -1,0 +1,19 @@
+// log en autogradf: valor y derivada 1/x.
+usar tensorf
+usar autogradf
+usar textos
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(1)
+    variable tx = tensorf.lleno(&f, 2.0, 64)
+    variable x = autogradf.hoja(tx)
+    tensorf.liberar(tx)
+    variable y = autogradf.log(x)
+    autogradf.atras(y)
+    variable g = autogradf.gradiente(x)
+    imprimir("log " + textos.de_flotante(autogradf.valor_escalar(y)))
+    imprimir("grad " + textos.de_flotante(tensorf.leer_plano(g, 0)))
+    tensorf.liberar(g)
+    retornar 0
+}

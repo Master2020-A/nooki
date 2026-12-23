@@ -7,7 +7,7 @@
 v1.43.0 **evalúa** esa deuda y entrega un **puente de migración**: `redes.a_capas*` copia una red
 existente a un modelo `capas` equivalente. La API y los formatos binarios antiguos no cambian.
 
-La red simple ya usa `capas`/`autogradf` internamente desde la v1.54.0; las otras tres familias siguen en su backend historico. Hacerlo sin etapa intermedia obligaría a reproducir
+Las redes simple y de clases ya usan `capas`/`autogradf` internamente (v1.54 y v1.55); las familias profunda y configurable siguen en su backend historico. Hacerlo sin etapa intermedia obligaría a reproducir
 optimizadores (Adam, RMSProp, momento), pérdidas estables de entropía/binaria, parada temprana,
 pesos de clase, serialización y los resultados fijados por los casos y por el ejemplo 20. El puente
 permite migrar modelos y construir ya con `capas`/`autogradf` sin romper programas existentes.
@@ -17,7 +17,7 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
 | Familia | Creación | Activaciones | Entrenamiento | Formato |
 |---|---|---|---|---|
 | Simple | `redes.nueva` | sigmoide | `capas`/`autogradf`, MSE, descenso por ejemplo (v1.54) | `NOOKIRED` |
-| Clases | `redes.nueva_clases` | sigmoide + softmax | retropropagación manual, entropía | binario propio |
+| Clases | `redes.nueva_clases` | sigmoide + softmax | `capas`/`autogradf`, entropía (v1.55) | `NOOKICLS` |
 | Profunda | `redes.nueva_profunda` | dos sigmoides + softmax | retropropagación manual, entropía | binario propio |
 | Configurable | `redes.clasificador` / `regresor` | capas dinámicas, activaciones y salida elegibles | retropropagación manual, SGD/momento/RMSProp/Adam, lotes, L2, dropout, parada, pesos de clase | binario con configuración y estado |
 
@@ -39,6 +39,14 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
   conservan.
 - `a_capas_simple` devuelve una copia independiente del modelo ya construido sobre `capas`.
 - Verificacion: los casos historicos 0061/0066/0067 y el nuevo 0233-red-simple-capas.
+
+## Hecho en 1.55.0
+
+- `redes.nueva_clases` y toda su familia usan `capas`/`autogradf`; se conservan inicializacion,
+  API, formato `NOOKICLS` y el puente `a_capas_clase`.
+- `autogradf.log` aporta el logaritmo natural diferenciable para entropia cruzada.
+- Verificacion: casos 0068, 0069, 0071, 0111, 0219 y los nuevos 0234-autograd-log y
+  0235-clases-capas.
 
 ## Riesgos y decisiones
 

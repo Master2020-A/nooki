@@ -3,7 +3,20 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.55.0] — 2026-12-23
+
+### Sprint 301 — Migracion interna de la red de clases (2026-12-23)
+
+- `redes.nueva_clases` y su familia usan `capas`/`autogradf`; conservan inicializacion, API,
+  formato `NOOKICLS` y el puente `a_capas_clase`.
+- `autogradf.log`: logaritmo natural diferenciable (derivada `1/x`), usado por la entropia cruzada.
+- Casos 0234-autograd-log y 0235-clases-capas; 305 casos de conformidad, 234 medidos en memoria,
+  145 ejemplos del manual, 31 modulos y 511 firmas.
+- Documentacion: spec §73, manual §23 (log y migracion), evaluacion de migracion actualizada, guia,
+  LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.54.0] — 2026-12-22
+
 
 ### Sprint 300 — Migracion interna de la red simple (2026-12-22)
 

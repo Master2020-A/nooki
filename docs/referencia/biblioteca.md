@@ -174,6 +174,9 @@ publico funcion tanh(a: entero) -> entero {
 publico funcion softmax(a: entero) -> entero {
 ```
 ```text
+publico funcion log(a: entero) -> entero {
+```
+```text
 publico funcion transpuesta(a: entero) -> entero {
 ```
 ```text
