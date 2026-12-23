@@ -1,0 +1,6 @@
+epsilon 20,756463
+epsilon2 51,512925
+monotona si
+ruido 30,999898
+cota si
+invalido -1

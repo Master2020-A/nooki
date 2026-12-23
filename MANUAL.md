@@ -3768,6 +3768,24 @@ funcion principal() -> entero {
 }
 ```
 
+### Contabilidad de privacidad
+
+`privacidad.epsilon_dp(ruido, pasos, delta)` da una cota conservadora de epsilon para DP-SGD con
+recorte C y ruido `sigma = ruido * C` (sin amplificación por muestreo), usando composición de RDP del
+mecanismo gaussiano. `privacidad.ruido_dp(epsilon, pasos, delta)` busca el menor multiplicador de
+ruido que cumple ese presupuesto. `pasos` es el número de actualizaciones por lote.
+
+```nooki
+usar privacidad
+usar textos
+
+funcion principal() -> entero {
+    imprimir(textos.de_flotante(privacidad.epsilon_dp(2.0, 10, 0.00001)))
+    imprimir(textos.de_flotante(privacidad.ruido_dp(1.0, 10, 0.00001)))
+    retornar 0
+}
+```
+
 ### Interoperabilidad: ONNX
 
 `capas.exportar_onnx(modelo, ruta)` y `redes.exportar_onnx(red, ruta)` escriben el modelo actual como

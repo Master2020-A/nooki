@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.51.0] — 2026-12-22
+
+### Sprint 297 — Contabilidad de privacidad (2026-12-22)
+
+- `privacidad.epsilon_dp(ruido, pasos, delta)` devuelve una cota RDP conservadora de epsilon para
+  DP-SGD con recorte C y ruido sigma=ruido*C, sin amplificacion por muestreo.
+- `privacidad.ruido_dp(epsilon, pasos, delta)` busca por binaria el menor multiplicador de ruido que
+  cumple el presupuesto.
+- Caso `0230-privacidad-contabilidad`; 300 casos de conformidad, 229 medidos en memoria, 143
+  ejemplos del manual, 31 modulos y 504 firmas.
+- Documentacion: spec §69, manual §23 (contabilidad de privacidad), guia, LEEME, referencia
+  regenerada y CHANGELOG.
+
 ## [1.50.0] — 2026-12-21
+
 
 ### Sprint 296 — Entrenamiento privado (DP-SGD) (2026-12-21)
 

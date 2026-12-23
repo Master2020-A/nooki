@@ -1,0 +1,22 @@
+// Contabilidad de privacidad: cota RDP para DP-SGD y ruido minimo.
+usar privacidad
+usar textos
+
+funcion principal() -> entero {
+    variable e1 = privacidad.epsilon_dp(2.0, 10, 0.00001)
+    variable e2 = privacidad.epsilon_dp(1.0, 10, 0.00001)
+    variable r = privacidad.ruido_dp(1.0, 10, 0.00001)
+    variable malo = privacidad.epsilon_dp(0.0, 10, 0.00001)
+    imprimir("epsilon " + textos.de_flotante(e1))
+    imprimir("epsilon2 " + textos.de_flotante(e2))
+    variable mon = "no"
+    si (e2 > e1) { mon = "si" }
+    imprimir("monotona " + mon)
+    imprimir("ruido " + textos.de_flotante(r))
+    variable cota = privacidad.epsilon_dp(r, 10, 0.00001)
+    variable ok = "no"
+    si (cota <= 1.0) { ok = "si" }
+    imprimir("cota " + ok)
+    imprimir("invalido " + textos.de_flotante(malo))
+    retornar 0
+}

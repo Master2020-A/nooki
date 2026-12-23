@@ -908,6 +908,12 @@ publico funcion gaussiana(valor: flotante, sensibilidad: flotante, epsilon: flot
 ```text
 publico funcion media_privada(valores: &Vector<flotante>, minimo: flotante, maximo: flotante,
 ```
+```text
+publico funcion epsilon_dp(ruido: flotante, pasos: entero, delta: flotante) -> flotante {
+```
+```text
+publico funcion ruido_dp(epsilon: flotante, pasos: entero, delta: flotante) -> flotante {
+```
 
 ### `red`
 

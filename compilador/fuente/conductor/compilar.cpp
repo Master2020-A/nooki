@@ -2389,6 +2389,59 @@ publico funcion media_privada(valores: &Vector<flotante>, minimo: flotante, maxi
     variable sensibilidad = (maximo - minimo) / (n como flotante)
     retornar laplace(media, sensibilidad, epsilon)
 }
+
+// Cota superior de (epsilon, delta)-DP para DP-SGD con recorte C y ruido
+// sigma = ruido * C. Usa la composicion de RDP del mecanismo gaussiano:
+// por paso, RDP(alpha) = 2 * alpha / ruido^2; tras `pasos` pasos se convierte
+// a epsilon = RDP + ln(1/delta)/(alpha-1), minimizando sobre alpha entero.
+// No incluye amplificacion por muestreo; es una cota conservadora.
+publico funcion epsilon_dp(ruido: flotante, pasos: entero, delta: flotante) -> flotante {
+    si (ruido <= 0.0 || pasos < 1 || delta <= 0.0 || delta >= 1.0) {
+        retornar -1.0
+    }
+    variable log_delta = logaritmo_natural(1.0 / delta)
+    variable mejor = 0.0
+    variable alpha = 2.0
+    mientras (alpha <= 64.0) {
+        variable rdp = 2.0 * alpha * (pasos como flotante) / (ruido * ruido)
+        variable epsilon = rdp + log_delta / (alpha - 1.0)
+        si (alpha == 2.0 || epsilon < mejor) {
+            mejor = epsilon
+        }
+        alpha = alpha + 1.0
+    }
+    retornar mejor
+}
+
+// Ruido minimo (multiplicador sigma) para que epsilon_dp(ruido, pasos, delta)
+// no supere `epsilon`, por busqueda binaria sobre la cota anterior.
+publico funcion ruido_dp(epsilon: flotante, pasos: entero, delta: flotante) -> flotante {
+    si (epsilon <= 0.0 || pasos < 1 || delta <= 0.0 || delta >= 1.0) {
+        retornar -1.0
+    }
+    variable bajo = 0.0
+    variable alto = 1.0
+    variable intentos = 0
+    mientras (intentos < 80 && epsilon_dp(alto, pasos, delta) > epsilon) {
+        alto = alto * 2.0
+        intentos = intentos + 1
+    }
+    si (intentos >= 80) {
+        retornar -1.0
+    }
+    variable i = 0
+    mientras (i < 80) {
+        variable medio = (bajo + alto) * 0.5
+        variable valor = epsilon_dp(medio, pasos, delta)
+        si (valor < 0.0 || valor > epsilon) {
+            bajo = medio
+        } sino {
+            alto = medio
+        }
+        i = i + 1
+    }
+    retornar alto
+}
 )nooki";
     }
     if (modulo == "resultado") {
