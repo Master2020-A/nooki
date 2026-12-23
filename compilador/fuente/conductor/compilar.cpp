@@ -3329,6 +3329,43 @@ publico funcion entrenar_privado(red: entero, grupo: entero, vueltas: entero,
                                  recorte: flotante, ruido: flotante) -> entero {
     retornar nooki_ia_gen_entrenar_privado(red, grupo, vueltas, recorte, ruido)
 }
+
+/* --- Modelo int8 real (solo inferencia) --- */
+
+externo funcion nooki_ia_gen_int8_crear(red: entero) -> entero
+externo funcion nooki_ia_gen_int8_salidas(modelo: entero) -> entero
+externo funcion nooki_ia_gen_int8_salida(modelo: entero, x: &Vector<flotante>, indice: entero) -> flotante
+externo funcion nooki_ia_gen_int8_clasificar(modelo: entero, x: &Vector<flotante>) -> entero
+externo funcion nooki_ia_gen_int8_liberar(modelo: entero) -> vacio
+
+// Crea una copia de inferencia con pesos int8 reales (signed char) y una escala
+// simetrica por capa. La red original no cambia; no entrena ni se guarda.
+publico funcion cuantizar_int8(red: entero) -> entero {
+    retornar nooki_ia_gen_int8_crear(red)
+}
+
+publico funcion salidas_cuantizada(modelo: entero) -> entero {
+    retornar nooki_ia_gen_int8_salidas(modelo)
+}
+
+publico funcion probabilidades_cuantizada(modelo: entero, x: &Vector<flotante>) -> Vector<flotante> {
+    variable resultado = Vector<flotante>.nuevo()
+    variable cuantas = nooki_ia_gen_int8_salidas(modelo)
+    variable i = 0
+    mientras (i < cuantas) {
+        resultado.agregar(nooki_ia_gen_int8_salida(modelo, x, i))
+        i = i + 1
+    }
+    retornar resultado
+}
+
+publico funcion clasificar_cuantizada(modelo: entero, x: &Vector<flotante>) -> entero {
+    retornar nooki_ia_gen_int8_clasificar(modelo, x)
+}
+
+publico funcion liberar_cuantizada(modelo: entero) -> vacio {
+    nooki_ia_gen_int8_liberar(modelo)
+}
 )";
     }
     if (modulo == "autograd") {

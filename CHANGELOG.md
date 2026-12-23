@@ -3,7 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.53.0] — 2026-12-22
+
+### Sprint 299 — Cuantizacion int8 real (2026-12-22)
+
+- `redes.cuantizar_int8(red)` crea un modelo de inferencia con pesos en `signed char` y escala
+  simetrica por capa; sesgos en `float`; la red original no se modifica.
+- `salidas_cuantizada`, `probabilidades_cuantizada`, `clasificar_cuantizada` y
+  `liberar_cuantizada` consultan y liberan la copia. No entrena ni guarda archivo; la cuantizacion
+  simulada in-place sigue siendo `redes.cuantizar`.
+- Caso `0232-int8-real`; 302 casos de conformidad, 231 medidos en memoria, 145 ejemplos del manual,
+  31 modulos y 510 firmas.
+- Documentacion: spec §71, manual §23 (cuantizacion int8 real), guia, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.52.0] — 2026-12-22
+
 
 ### Sprint 298 — Escala: producto 64 bits con SSE2 (2026-12-22)
 

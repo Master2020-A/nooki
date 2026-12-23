@@ -1190,6 +1190,21 @@ publico funcion cuantizar(red: entero, bits: entero) -> booleano {
 ```text
 publico funcion entrenar_privado(red: entero, grupo: entero, vueltas: entero,
 ```
+```text
+publico funcion cuantizar_int8(red: entero) -> entero {
+```
+```text
+publico funcion salidas_cuantizada(modelo: entero) -> entero {
+```
+```text
+publico funcion probabilidades_cuantizada(modelo: entero, x: &Vector<flotante>) -> Vector<flotante> {
+```
+```text
+publico funcion clasificar_cuantizada(modelo: entero, x: &Vector<flotante>) -> entero {
+```
+```text
+publico funcion liberar_cuantizada(modelo: entero) -> vacio {
+```
 
 ### `resultado`
 

@@ -3902,6 +3902,46 @@ funcion principal() -> entero {
 }
 ```
 
+### Cuantización int8 real
+
+`redes.cuantizar_int8(red)` crea una copia de inferencia con pesos `signed char` y una escala
+simétrica por capa; los sesgos siguen en `float`. La red original no se modifica y el modelo no
+entrena ni se guarda. Se consulta con `salidas_cuantizada`, `probabilidades_cuantizada` y
+`clasificar_cuantizada`, y se libera con `liberar_cuantizada`. La cuantización in-place
+`redes.cuantizar` sigue siendo la versión simulada.
+
+```nooki
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(2, 2)
+    variable r = 0
+    mientras (r < 8) {
+        variable x = Vector<flotante>.nuevo()
+        x.agregar((r como flotante - 3.5) / 4.0)
+        x.agregar(0.5)
+        variable cual = 0
+        si (r >= 4) { cual = 1 }
+        redes.conjunto_clase(d, &x, cual)
+        r = r + 1
+    }
+    variable red = redes.clasificador(2, 2, 7)
+    redes.agregar_capa(red, 4, "relu")
+    redes.optimizador(red, "adam", 0.05)
+    redes.entrenar_conjunto(red, d, 50)
+    variable q = redes.cuantizar_int8(red)
+    variable consulta = Vector<flotante>.nuevo()
+    consulta.agregar(0.5)
+    consulta.agregar(0.5)
+    imprimir(textos.de_entero(redes.probabilidades_cuantizada(q, &consulta).largo()))
+    redes.liberar_cuantizada(q)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}
+```
+
 ### Un ejemplo completo: recomendador médico
 
 [`ejemplos/20-recomendador`](ejemplos/20-recomendador/principal.oki) junta todo el recorrido: lee un

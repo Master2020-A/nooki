@@ -10319,6 +10319,238 @@ long long nooki_ia_gen_entrenar_privado(long long manejador, long long conjunto,
     nooki_gen_lienzo_libre(&L);
     return hechas;
 }
+/* === MODELO INT8 REAL (v1.53) === */
+// Copia de inferencia de una red configurable con pesos en signed char y una
+// escala simetrica por capa. Los sesgos se guardan como float. No entrena ni
+// guarda archivo; la red original no se modifica.
+
+typedef struct {
+    int entradas;
+    int salidas;
+    int n_capas;
+    int perdida;
+    int* anchos;
+    int* activaciones;
+    signed char** pesos;
+    double* escalas;
+    float** sesgos;
+} nooki_gen_int8;
+
+static nooki_gen_int8* nooki_gen_int8_de(long long manejador) {
+    return (nooki_gen_int8*)(intptr_t)manejador;
+}
+
+static void nooki_gen_int8_libre_interna(nooki_gen_int8* m) {
+    if (m == NULL) {
+        return;
+    }
+    if (m->pesos != NULL) {
+        for (int i = 0; i < m->n_capas; ++i) {
+            free(m->pesos[i]);
+        }
+    }
+    if (m->sesgos != NULL) {
+        for (int i = 0; i < m->n_capas; ++i) {
+            free(m->sesgos[i]);
+        }
+    }
+    free(m->pesos);
+    free(m->sesgos);
+    free(m->escalas);
+    free(m->activaciones);
+    free(m->anchos);
+    free(m);
+}
+
+long long nooki_ia_gen_int8_crear(long long manejador) {
+    nooki_gen_red* red = nooki_gen_de(manejador);
+    if (red == NULL || !nooki_gen_finalizar(red) || !nooki_gen_config_valida(red)) {
+        return 0;
+    }
+    nooki_gen_int8* m = (nooki_gen_int8*)calloc(1, sizeof(nooki_gen_int8));
+    if (m == NULL) {
+        return 0;
+    }
+    m->entradas = red->entradas;
+    m->salidas = red->salidas;
+    m->n_capas = red->n_ocultas + 1;
+    m->perdida = red->perdida;
+    m->anchos = (int*)calloc((size_t)m->n_capas + 1, sizeof(int));
+    m->activaciones = (int*)calloc((size_t)m->n_capas, sizeof(int));
+    m->pesos = (signed char**)calloc((size_t)m->n_capas, sizeof(signed char*));
+    m->escalas = (double*)calloc((size_t)m->n_capas, sizeof(double));
+    m->sesgos = (float**)calloc((size_t)m->n_capas, sizeof(float*));
+    if (m->anchos == NULL || m->activaciones == NULL || m->pesos == NULL ||
+        m->escalas == NULL || m->sesgos == NULL) {
+        nooki_gen_int8_libre_interna(m);
+        return 0;
+    }
+    m->anchos[0] = red->entradas;
+    for (int l = 0; l < m->n_capas; ++l) {
+        const nooki_gen_capa* c =
+            (l < red->n_ocultas) ? &red->ocultas[l] : &red->salida;
+        const int entradas = c->entradas;
+        const int salidas = c->salidas;
+        const size_t total = (size_t)entradas * (size_t)salidas;
+        m->anchos[l + 1] = salidas;
+        m->activaciones[l] =
+            (l < red->n_ocultas) ? c->activacion : red->activacion_salida;
+        double maximo = 0.0;
+        for (size_t i = 0; i < total; ++i) {
+            const double v = c->pesos[i] < 0.0 ? 0.0 - c->pesos[i] : c->pesos[i];
+            if (v > maximo) {
+                maximo = v;
+            }
+        }
+        const double escala = maximo > 0.0 ? maximo / 127.0 : 1.0;
+        signed char* q = (signed char*)malloc(total == 0 ? 1 : total);
+        float* b = (float*)malloc((size_t)salidas * sizeof(float));
+        if (q == NULL || b == NULL) {
+            free(q);
+            free(b);
+            nooki_gen_int8_libre_interna(m);
+            return 0;
+        }
+        for (size_t i = 0; i < total; ++i) {
+            const double v = c->pesos[i] / escala;
+            int r = (int)(v >= 0.0 ? v + 0.5 : v - 0.5);
+            if (r > 127) {
+                r = 127;
+            }
+            if (r < -127) {
+                r = -127;
+            }
+            q[i] = (signed char)r;
+        }
+        for (int j = 0; j < salidas; ++j) {
+            b[j] = (float)c->sesgos[j];
+        }
+        m->pesos[l] = q;
+        m->escalas[l] = escala;
+        m->sesgos[l] = b;
+    }
+    return (long long)(intptr_t)m;
+}
+
+long long nooki_ia_gen_int8_salidas(long long manejador) {
+    nooki_gen_int8* m = nooki_gen_int8_de(manejador);
+    return m == NULL ? 0 : (long long)m->salidas;
+}
+
+static int nooki_gen_int8_adelante(const nooki_gen_int8* m, const double* x, double* salida) {
+    if (m == NULL || x == NULL) {
+        return 0;
+    }
+    int maximo = m->anchos[0];
+    for (int l = 1; l <= m->n_capas; ++l) {
+        if (m->anchos[l] > maximo) {
+            maximo = m->anchos[l];
+        }
+    }
+    double* actual = (double*)malloc((size_t)maximo * sizeof(double));
+    double* siguiente = (double*)malloc((size_t)maximo * sizeof(double));
+    if (actual == NULL || siguiente == NULL) {
+        free(actual);
+        free(siguiente);
+        return 0;
+    }
+    memcpy(actual, x, (size_t)m->anchos[0] * sizeof(double));
+    for (int l = 0; l < m->n_capas; ++l) {
+        const int entradas = m->anchos[l];
+        const int salidas = m->anchos[l + 1];
+        const signed char* q = m->pesos[l];
+        const double escala = m->escalas[l];
+        const float* b = m->sesgos[l];
+        for (int j = 0; j < salidas; ++j) {
+            double z = (double)b[j];
+            for (int i = 0; i < entradas; ++i) {
+                z += actual[i] * ((double)q[(size_t)i * (size_t)salidas + (size_t)j] * escala);
+            }
+            siguiente[j] = z;
+        }
+        if (m->activaciones[l] == NOOKI_GEN_SOFTMAX) {
+            double maxval = siguiente[0];
+            for (int j = 1; j < salidas; ++j) {
+                if (siguiente[j] > maxval) {
+                    maxval = siguiente[j];
+                }
+            }
+            double suma = 0.0;
+            for (int j = 0; j < salidas; ++j) {
+                siguiente[j] = nooki_tensor_exp(siguiente[j] - maxval);
+                suma += siguiente[j];
+            }
+            if (suma <= 0.0) {
+                suma = 1.0;
+            }
+            for (int j = 0; j < salidas; ++j) {
+                siguiente[j] /= suma;
+            }
+        } else {
+            for (int j = 0; j < salidas; ++j) {
+                siguiente[j] = nooki_gen_activacion(m->activaciones[l], siguiente[j]);
+            }
+        }
+        double* tmp = actual;
+        actual = siguiente;
+        siguiente = tmp;
+    }
+    memcpy(salida, actual, (size_t)m->salidas * sizeof(double));
+    free(actual);
+    free(siguiente);
+    return 1;
+}
+
+double nooki_ia_gen_int8_salida(long long manejador, const nooki_vector_flotante* x,
+                                long long indice) {
+    nooki_gen_int8* m = nooki_gen_int8_de(manejador);
+    if (m == NULL || x == NULL || x->datos == NULL ||
+        x->largo != (long long)m->entradas || indice < 0 ||
+        indice >= (long long)m->salidas) {
+        return 0.0;
+    }
+    double* salida = (double*)malloc((size_t)m->salidas * sizeof(double));
+    if (salida == NULL) {
+        return 0.0;
+    }
+    const int bien = nooki_gen_int8_adelante(m, x->datos, salida);
+    const double valor = bien ? salida[indice] : 0.0;
+    free(salida);
+    return valor;
+}
+
+long long nooki_ia_gen_int8_clasificar(long long manejador, const nooki_vector_flotante* x) {
+    nooki_gen_int8* m = nooki_gen_int8_de(manejador);
+    if (m == NULL || x == NULL || x->datos == NULL ||
+        x->largo != (long long)m->entradas) {
+        return -1;
+    }
+    double* salida = (double*)malloc((size_t)m->salidas * sizeof(double));
+    if (salida == NULL) {
+        return -1;
+    }
+    const int bien = nooki_gen_int8_adelante(m, x->datos, salida);
+    long long respuesta = -1;
+    if (bien) {
+        if (m->perdida == NOOKI_GEN_ENTROPIA) {
+            int mejor = 0;
+            for (int j = 1; j < m->salidas; ++j) {
+                if (salida[j] > salida[mejor]) {
+                    mejor = j;
+                }
+            }
+            respuesta = mejor;
+        } else if (m->perdida == NOOKI_GEN_BINARIA && m->salidas == 1) {
+            respuesta = salida[0] >= 0.5 ? 1 : 0;
+        }
+    }
+    free(salida);
+    return respuesta;
+}
+
+void nooki_ia_gen_int8_liberar(long long manejador) {
+    nooki_gen_int8_libre_interna(nooki_gen_int8_de(manejador));
+}
 )nooki";
 }
 
