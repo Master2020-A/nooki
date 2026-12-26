@@ -1514,6 +1514,12 @@ publico funcion paralelo(activo: booleano) -> booleano {
 ```text
 publico funcion simd(activo: booleano) -> booleano {
 ```
+```text
+publico funcion blas(activo: booleano) -> booleano {
+```
+```text
+publico funcion blas_disponible() -> booleano {
+```
 
 ### `textos`
 

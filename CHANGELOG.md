@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.57.0] — 2026-12-26
+
+### Sprint 303 — BLAS CPU opcional (2026-12-26)
+
+- `tensorf.blas(activo)` y `tensorf.blas_disponible()`: integracion opcional de CBLAS con carga
+  dinamica (OpenBLAS/CBLAS/BLAS), ruta por `NOOKI_BLAS`, desactivada por defecto y con fallback
+  SIMD/hilos.
+- Solo se aplica al producto 64 bits sin lotes con ambos operandos matriciales y >=250000
+  operaciones; validado con un shim de CBLAS en Linux y con el fallback en Windows.
+- Caso `0237-blas`; 307 casos de conformidad, 236 medidos en memoria, 146 ejemplos del manual, 31
+  modulos y 513 firmas.
+- Documentacion: spec §75, manual §23 (BLAS), guia, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.56.0] — 2026-12-26
+
 
 ### Sprint 302 — Migracion interna de la red profunda (2026-12-26)
 

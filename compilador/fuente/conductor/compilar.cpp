@@ -1332,6 +1332,20 @@ externo funcion nooki_ia_tf_simd(activo: entero) -> entero
 publico funcion simd(activo: booleano) -> booleano {
     retornar nooki_ia_tf_simd(activo como entero) != 0
 }
+
+externo funcion nooki_ia_tf_blas(activo: entero) -> entero
+externo funcion nooki_ia_tf_blas_disponible() -> entero
+
+// Activa o desactiva BLAS CPU (CBLAS) para el producto 64 bits; devuelve el
+// estado anterior. Por defecto esta desactivado y, si no hay biblioteca, se usa
+// el camino SIMD/hilos. `blas_disponible` dice si se encontro una.
+publico funcion blas(activo: booleano) -> booleano {
+    retornar nooki_ia_tf_blas(activo como entero) != 0
+}
+
+publico funcion blas_disponible() -> booleano {
+    retornar nooki_ia_tf_blas_disponible() != 0
+}
 )nooki";
     }
     if (modulo == "autogradf") {

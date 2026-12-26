@@ -1,0 +1,38 @@
+// Interruptor BLAS: sin biblioteca usa el fallback y el producto no cambia.
+usar tensorf
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(32)
+    f.agregar(32)
+    variable da = Vector<flotante>.nuevo()
+    variable db = Vector<flotante>.nuevo()
+    variable i = 0
+    mientras (i < 1024) {
+        da.agregar(((i * 17) % 11 - 5) como flotante)
+        db.agregar(((i * 29) % 13 - 6) como flotante)
+        i = i + 1
+    }
+    variable a = tensorf.desde(&da, &f, 64)
+    variable b = tensorf.desde(&db, &f, 64)
+    variable antes = tensorf.blas(verdadero)
+    variable p1 = tensorf.producto(a, b)
+    tensorf.blas(falso)
+    variable p2 = tensorf.producto(a, b)
+    tensorf.blas(antes)
+    variable dif = tensorf.resta(p1, p2)
+    variable cuad = tensorf.multiplicacion(dif, dif)
+    variable err = tensorf.suma_total(cuad)
+    variable igual = "no"
+    si (err == 0.0) { igual = "si" }
+    variable previo = "no"
+    si (!antes) { previo = "si" }
+    imprimir("igual " + igual + " previo " + previo)
+    tensorf.liberar(cuad)
+    tensorf.liberar(dif)
+    tensorf.liberar(p2)
+    tensorf.liberar(p1)
+    tensorf.liberar(a)
+    tensorf.liberar(b)
+    retornar 0
+}

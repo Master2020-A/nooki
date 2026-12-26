@@ -3267,6 +3267,34 @@ funcion principal() -> entero {
 }
 ```
 
+### BLAS CPU opcional
+
+`tensorf.blas(activo)` activa CBLAS para el producto matricial 64 bits (desactivado por defecto) y
+devuelve el estado anterior; `tensorf.blas_disponible()` dice si existe una biblioteca. Se carga en
+ejecución (OpenBLAS, CBLAS o BLAS con `cblas_dgemm`); `NOOKI_BLAS` puede fijar su ruta. Solo se usa
+sin lotes y a partir de 250000 operaciones; si no hay biblioteca se sigue con SIMD/hilos.
+
+```nooki
+usar tensorf
+usar textos
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(2)
+    f.agregar(2)
+    variable a = tensorf.lleno(&f, 1.0, 64)
+    variable b = tensorf.lleno(&f, 2.0, 64)
+    variable antes = tensorf.blas(verdadero)
+    variable p = tensorf.producto(a, b)
+    imprimir(textos.de_flotante(tensorf.leer_plano(p, 0)))
+    tensorf.blas(antes)
+    tensorf.liberar(p)
+    tensorf.liberar(a)
+    tensorf.liberar(b)
+    retornar 0
+}
+```
+
 ### Autograd sobre tensores
 
 `autogradf` envuelve tensores de `tensorf` en un grafo de operaciones. `hoja(t)` crea una hoja con una
