@@ -3,7 +3,19 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.56.0] — 2026-12-26
+
+### Sprint 302 — Migracion interna de la red profunda (2026-12-26)
+
+- `redes.nueva_profunda` y su familia usan `capas`/`autogradf`; conservan inicializacion, API,
+  formato `NOOKIPRF`, entrenamiento por lotes con momento y el puente `a_capas_profunda`.
+- Caso `0236-profunda-capas`; 306 casos de conformidad, 235 medidos en memoria, 145 ejemplos del
+  manual, 31 modulos y 511 firmas.
+- Documentacion: spec §74, manual §23 (migracion), evaluacion de migracion actualizada, guia,
+  LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.55.0] — 2026-12-23
+
 
 ### Sprint 301 — Migracion interna de la red de clases (2026-12-23)
 

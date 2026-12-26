@@ -2872,6 +2872,23 @@ externo funcion nooki_ia_profunda_guardar(red: entero, ruta: &texto) -> entero
 externo funcion nooki_ia_profunda_cargar(ruta: &texto) -> entero
 externo funcion nooki_ia_profunda_entrenar_lote(red: entero, vueltas: entero, tasa: flotante,
                                                  lote: entero, momento: flotante) -> vacio
+externo funcion nooki_ia_profunda2_nueva(entradas: entero, ocultas: entero,
+                                         clases: entero) -> entero
+externo funcion nooki_ia_profunda2_ejemplo(red: entero, x: &Vector<flotante>,
+                                           cual: entero) -> entero
+externo funcion nooki_ia_profunda2_entrenar(red: entero, vueltas: entero, tasa: flotante) -> vacio
+externo funcion nooki_ia_profunda2_predecir(red: entero, x: &Vector<flotante>) -> entero
+externo funcion nooki_ia_profunda2_confianza(red: entero, x: &Vector<flotante>) -> flotante
+externo funcion nooki_ia_profunda2_aciertos(red: entero) -> entero
+externo funcion nooki_ia_profunda2_total(red: entero) -> entero
+externo funcion nooki_ia_profunda2_liberar(red: entero) -> vacio
+externo funcion nooki_ia_profunda2_evaluar(red: entero, x: &Vector<flotante>,
+                                           cual: entero) -> entero
+externo funcion nooki_ia_profunda2_guardar(red: entero, ruta: &texto) -> entero
+externo funcion nooki_ia_profunda2_cargar(ruta: &texto) -> entero
+externo funcion nooki_ia_profunda2_entrenar_lote(red: entero, vueltas: entero, tasa: flotante,
+                                                 lote: entero, momento: flotante) -> vacio
+externo funcion nooki_ia_profunda2_a_capas_profunda(red: entero) -> entero
 
 
 /* --- Redes configurables (v1.35) --- */
@@ -3019,35 +3036,35 @@ publico funcion probabilidad_datos(red: entero, x: &Vector<flotante>, cual: ente
  * entradas y la segunda combina lo que sacó la primera. */
 
 publico funcion nueva_profunda(entradas: entero, ocultas: entero, clases: entero) -> entero {
-    retornar nooki_ia_profunda_nueva(entradas, ocultas, clases)
+    retornar nooki_ia_profunda2_nueva(entradas, ocultas, clases)
 }
 
 publico funcion ejemplo_profunda(red: entero, x: &Vector<flotante>, cual: entero) -> booleano {
-    retornar nooki_ia_profunda_ejemplo(red, x, cual) != 0
+    retornar nooki_ia_profunda2_ejemplo(red, x, cual) != 0
 }
 
 publico funcion entrenar_profunda(red: entero, vueltas: entero, tasa: flotante) -> vacio {
-    nooki_ia_profunda_entrenar(red, vueltas, tasa)
+    nooki_ia_profunda2_entrenar(red, vueltas, tasa)
 }
 
 publico funcion predecir_profunda(red: entero, x: &Vector<flotante>) -> entero {
-    retornar nooki_ia_profunda_predecir(red, x)
+    retornar nooki_ia_profunda2_predecir(red, x)
 }
 
 publico funcion confianza_profunda(red: entero, x: &Vector<flotante>) -> flotante {
-    retornar nooki_ia_profunda_confianza(red, x)
+    retornar nooki_ia_profunda2_confianza(red, x)
 }
 
 publico funcion aciertos_profunda(red: entero) -> entero {
-    retornar nooki_ia_profunda_aciertos(red)
+    retornar nooki_ia_profunda2_aciertos(red)
 }
 
 publico funcion total_profunda(red: entero) -> entero {
-    retornar nooki_ia_profunda_total(red)
+    retornar nooki_ia_profunda2_total(red)
 }
 
 publico funcion liberar_profunda(red: entero) -> vacio {
-    nooki_ia_profunda_liberar(red)
+    nooki_ia_profunda2_liberar(red)
 }
 )"
                R"(
@@ -3055,22 +3072,22 @@ publico funcion liberar_profunda(red: entero) -> vacio {
 // y 1 (0,9 va bien). Aprende más rápido y aguanta tasas más altas.
 publico funcion entrenar_profunda_lote(red: entero, vueltas: entero, tasa: flotante,
                                        lote: entero, momento: flotante) -> vacio {
-    nooki_ia_profunda_entrenar_lote(red, vueltas, tasa, lote, momento)
+    nooki_ia_profunda2_entrenar_lote(red, vueltas, tasa, lote, momento)
 }
 
 // ¿Acierta esta muestra? Para medir con datos que no se usaron al entrenar.
 publico funcion evaluar_profunda(red: entero, x: &Vector<flotante>, cual: entero) -> booleano {
-    retornar nooki_ia_profunda_evaluar(red, x, cual) != 0
+    retornar nooki_ia_profunda2_evaluar(red, x, cual) != 0
 }
 
 // Guarda la red profunda, con sus pesos y sus muestras.
 publico funcion guardar_profunda(red: entero, ruta: &texto) -> booleano {
-    retornar nooki_ia_profunda_guardar(red, ruta) != 0
+    retornar nooki_ia_profunda2_guardar(red, ruta) != 0
 }
 
 // Carga una red profunda guardada. Devuelve 0 si el archivo no sirve.
 publico funcion cargar_profunda(ruta: &texto) -> entero {
-    retornar nooki_ia_profunda_cargar(ruta)
+    retornar nooki_ia_profunda2_cargar(ruta)
 }
 
 // Entrena: vueltas sobre los ejemplos con esa tasa de aprendizaje.
@@ -3339,7 +3356,7 @@ publico funcion a_capas_clase(red: entero) -> entero {
 }
 
 publico funcion a_capas_profunda(red: entero) -> entero {
-    retornar nooki_ia_red_a_capas_profunda(red)
+    retornar nooki_ia_profunda2_a_capas_profunda(red)
 }
 
 externo funcion nooki_ia_gen_exportar_onnx(red: entero, ruta: &texto) -> entero

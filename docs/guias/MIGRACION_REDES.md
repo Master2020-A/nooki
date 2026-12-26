@@ -7,7 +7,7 @@
 v1.43.0 **evalúa** esa deuda y entrega un **puente de migración**: `redes.a_capas*` copia una red
 existente a un modelo `capas` equivalente. La API y los formatos binarios antiguos no cambian.
 
-Las redes simple y de clases ya usan `capas`/`autogradf` internamente (v1.54 y v1.55); las familias profunda y configurable siguen en su backend historico. Hacerlo sin etapa intermedia obligaría a reproducir
+Las redes simple, de clases y profunda ya usan `capas`/`autogradf` internamente (v1.54, v1.55 y v1.56); la familia configurable sigue en su backend historico. Hacerlo sin etapa intermedia obligaría a reproducir
 optimizadores (Adam, RMSProp, momento), pérdidas estables de entropía/binaria, parada temprana,
 pesos de clase, serialización y los resultados fijados por los casos y por el ejemplo 20. El puente
 permite migrar modelos y construir ya con `capas`/`autogradf` sin romper programas existentes.
@@ -18,7 +18,7 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
 |---|---|---|---|---|
 | Simple | `redes.nueva` | sigmoide | `capas`/`autogradf`, MSE, descenso por ejemplo (v1.54) | `NOOKIRED` |
 | Clases | `redes.nueva_clases` | sigmoide + softmax | `capas`/`autogradf`, entropía (v1.55) | `NOOKICLS` |
-| Profunda | `redes.nueva_profunda` | dos sigmoides + softmax | retropropagación manual, entropía | binario propio |
+| Profunda | `redes.nueva_profunda` | dos sigmoides + softmax | `capas`/`autogradf`, entropía y lotes con momento (v1.56) | `NOOKIPRF` |
 | Configurable | `redes.clasificador` / `regresor` | capas dinámicas, activaciones y salida elegibles | retropropagación manual, SGD/momento/RMSProp/Adam, lotes, L2, dropout, parada, pesos de clase | binario con configuración y estado |
 
 ## Hecho en 1.43.0
@@ -47,6 +47,12 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
 - `autogradf.log` aporta el logaritmo natural diferenciable para entropia cruzada.
 - Verificacion: casos 0068, 0069, 0071, 0111, 0219 y los nuevos 0234-autograd-log y
   0235-clases-capas.
+
+## Hecho en 1.56.0
+
+- `redes.nueva_profunda` y toda su familia usan `capas`/`autogradf`; conservan inicializacion, API,
+  formato `NOOKIPRF`, entrenamiento por lotes con momento y el puente `a_capas_profunda`.
+- Verificacion: casos 0073, 0075, 0077, 0079, 0219 y el nuevo 0236-profunda-capas.
 
 ## Riesgos y decisiones
 

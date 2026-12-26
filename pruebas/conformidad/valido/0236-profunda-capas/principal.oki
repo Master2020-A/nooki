@@ -1,0 +1,60 @@
+// La red profunda corre sobre capas/autogradf; el lote con momento aprende
+// XOR y el puente da la misma clase y confianza.
+usar tensorf
+usar autogradf
+usar capas
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable red = redes.nueva_profunda(2, 4, 2)
+    variable p0 = Vector<flotante>.nuevo()
+    p0.agregar(0.0)
+    p0.agregar(0.0)
+    redes.ejemplo_profunda(red, &p0, 0)
+    variable p1 = Vector<flotante>.nuevo()
+    p1.agregar(0.0)
+    p1.agregar(1.0)
+    redes.ejemplo_profunda(red, &p1, 1)
+    variable p2 = Vector<flotante>.nuevo()
+    p2.agregar(1.0)
+    p2.agregar(0.0)
+    redes.ejemplo_profunda(red, &p2, 1)
+    variable p3 = Vector<flotante>.nuevo()
+    p3.agregar(1.0)
+    p3.agregar(1.0)
+    redes.ejemplo_profunda(red, &p3, 0)
+    redes.entrenar_profunda_lote(red, 1000, 0.5, 2, 0.9)
+    variable aprendida = "no"
+    si (redes.aciertos_profunda(red) == 4) { aprendida = "si" }
+    variable modelo = redes.a_capas_profunda(red)
+    variable forma = Vector<entero>.nuevo()
+    forma.agregar(2)
+    variable datos = Vector<flotante>.nuevo()
+    datos.agregar(0.0)
+    datos.agregar(1.0)
+    variable marca = autogradf.marca()
+    variable tx = tensorf.desde(&datos, &forma, 64)
+    variable x = autogradf.hoja(tx)
+    tensorf.liberar(tx)
+    variable y = capas.adelante(modelo, x)
+    variable v = autogradf.valor(y)
+    variable p = tensorf.leer_plano(v, 0)
+    variable q = tensorf.leer_plano(v, 1)
+    tensorf.liberar(v)
+    variable conf = p
+    si (q > conf) { conf = q }
+    variable pred = 0
+    si (q > p) { pred = 1 }
+    variable c2 = redes.predecir_profunda(red, &datos)
+    variable conf2 = redes.confianza_profunda(red, &datos)
+    variable dif = conf - conf2
+    si (dif < 0.0) { dif = 0.0 - dif }
+    variable puente = "no"
+    si (pred == c2 && dif < 0.000000001) { puente = "si" }
+    imprimir("aprendida " + aprendida + " puente " + puente)
+    autogradf.soltar_hasta(marca)
+    capas.liberar(modelo)
+    redes.liberar_profunda(red)
+    retornar 0
+}
