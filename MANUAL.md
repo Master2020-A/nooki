@@ -3324,6 +3324,35 @@ funcion principal() -> entero {
 }
 ```
 
+### oneDNN
+
+`tensorf.onednn(activo)` activa oneDNN (`dnnl_sgemm`, fila mayor) para el producto f32
+(desactivado por defecto) y devuelve el estado anterior; `tensorf.onednn_disponible()` dice si hay
+biblioteca. Se carga en ejecución (`dnnl.dll`/`libdnnl.so`); `NOOKI_ONEDNN` puede fijar su ruta. Se
+usa sin lotes y a partir de 250000 operaciones; si no hay biblioteca o falla, se sigue con el camino
+genérico. No cubre f64.
+
+```nooki
+usar tensorf
+usar textos
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(2)
+    f.agregar(2)
+    variable a = tensorf.lleno(&f, 1.0, 32)
+    variable b = tensorf.lleno(&f, 2.0, 32)
+    variable antes = tensorf.onednn(verdadero)
+    variable p = tensorf.producto(a, b)
+    imprimir(textos.de_flotante(tensorf.leer_plano(p, 0)))
+    tensorf.onednn(antes)
+    tensorf.liberar(p)
+    tensorf.liberar(a)
+    tensorf.liberar(b)
+    retornar 0
+}
+```
+
 ### Autograd sobre tensores
 
 `autogradf` envuelve tensores de `tensorf` en un grafo de operaciones. `hoja(t)` crea una hoja con una

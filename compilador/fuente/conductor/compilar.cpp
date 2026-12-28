@@ -1360,6 +1360,20 @@ publico funcion gpu(activo: booleano) -> booleano {
 publico funcion gpu_disponible() -> booleano {
     retornar nooki_ia_tf_gpu_disponible() != 0
 }
+
+externo funcion nooki_ia_tf_onednn(activo: entero) -> entero
+externo funcion nooki_ia_tf_onednn_disponible() -> entero
+
+// Activa o desactiva oneDNN (dnnl_sgemm) para el producto f32; devuelve el
+// estado anterior. Por defecto esta desactivado y, si no hay biblioteca, se
+// sigue con el camino generico.
+publico funcion onednn(activo: booleano) -> booleano {
+    retornar nooki_ia_tf_onednn(activo como entero) != 0
+}
+
+publico funcion onednn_disponible() -> booleano {
+    retornar nooki_ia_tf_onednn_disponible() != 0
+}
 )nooki";
     }
     if (modulo == "autogradf") {

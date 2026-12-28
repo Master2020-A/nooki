@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.59.0] — 2026-12-28
+
+### Sprint 305 — oneDNN opcional (2026-12-28)
+
+- `tensorf.onednn(activo)` y `tensorf.onednn_disponible()`: producto f32 con `dnnl_sgemm` cargado
+  dinamicamente (`dnnl.dll`/`libdnnl.so`), ruta por `NOOKI_ONEDNN`, desactivado por defecto y con
+  fallback al camino generico.
+- Solo se aplica con ambos operandos f32, sin lotes y desde 250000 operaciones; `dnnl_sgemm` es de
+  fila mayor. Validado con un shim de `dnnl_sgemm` en Linux y con el fallback en Windows.
+- Caso `0239-onednn`; 309 casos de conformidad, 238 medidos en memoria, 148 ejemplos del manual, 31
+  modulos y 517 firmas.
+- Documentacion: spec §77, manual §23 (oneDNN), guia, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.58.0] — 2026-12-28
+
 
 ### Sprint 304 — GPU opcional con cuBLAS en Windows (2026-12-28)
 

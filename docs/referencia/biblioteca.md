@@ -1526,6 +1526,12 @@ publico funcion gpu(activo: booleano) -> booleano {
 ```text
 publico funcion gpu_disponible() -> booleano {
 ```
+```text
+publico funcion onednn(activo: booleano) -> booleano {
+```
+```text
+publico funcion onednn_disponible() -> booleano {
+```
 
 ### `textos`
 
