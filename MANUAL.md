@@ -3503,7 +3503,7 @@ convolución, RNN y LSTM, 6 en GRU, 8 en atención y 12 en transformer).
 
 ### Migración de redes
 
-Las redes simple, de clases y profunda ya corren sobre `capas`/`autogradf` (v1.54-v1.56), con su misma API y formatos `NOOKIRED`, `NOOKICLS` y `NOOKIPRF`. La red configurable sigue en su backend historico. Para llevarlas a la base nueva, `redes.a_capas(red)`,
+Las redes simple, de clases y profunda ya corren sobre `capas`/`autogradf` (v1.54-v1.56), con su misma API y formatos `NOOKIRED`, `NOOKICLS` y `NOOKIPRF`. El entrenamiento de la red configurable ya usa `capas`/`autogradf` (v1.60); su inferencia y utilidades auxiliares siguen en el backend historico. Para llevarlas a la base nueva, `redes.a_capas(red)`,
 `redes.a_capas_simple(red)`, `redes.a_capas_clase(red)` y `redes.a_capas_profunda(red)` devuelven un
 modelo `capas` equivalente con los pesos y activaciones actuales. La red antigua y el modelo nuevo son
 independientes; el puente no copia pérdida, optimizador ni parada temprana, y el dropout exportado

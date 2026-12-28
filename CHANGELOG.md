@@ -3,7 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.60.0] — 2026-12-28
+
+### Sprint 306 — Entrenamiento configurable sobre capas (2026-12-28)
+
+- `redes.entrenar_conjunto` y `redes.entrenar_validando` usan `capas`/`autogradf` para el avance,
+  las perdidas y los gradientes; conservan optimizadores, lotes, L2, dropout, parada temprana,
+  pesos de clase, API y formato `NOOKIGEN`.
+- La inferencia publica, ONNX, cuantizacion, int8 y entrenamiento privado siguen en el backend
+  historico.
+- Caso `0240-configurable-capas`; 310 casos de conformidad, 239 medidos en memoria, 148 ejemplos
+  del manual, 31 modulos y 517 firmas.
+- Documentacion: spec §78, manual §23 (migracion), evaluacion de migracion actualizada, guia,
+  LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.59.0] — 2026-12-28
+
 
 ### Sprint 305 — oneDNN opcional (2026-12-28)
 

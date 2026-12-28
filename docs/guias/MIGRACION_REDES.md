@@ -7,7 +7,7 @@
 v1.43.0 **evalúa** esa deuda y entrega un **puente de migración**: `redes.a_capas*` copia una red
 existente a un modelo `capas` equivalente. La API y los formatos binarios antiguos no cambian.
 
-Las redes simple, de clases y profunda ya usan `capas`/`autogradf` internamente (v1.54, v1.55 y v1.56); la familia configurable sigue en su backend historico. Hacerlo sin etapa intermedia obligaría a reproducir
+Las redes simple, de clases y profunda ya usan `capas`/`autogradf` internamente (v1.54, v1.55 y v1.56); la familia configurable ya entrena con `capas`/`autogradf` (v1.60); su inferencia y utilidades auxiliares siguen en el backend historico. Hacerlo sin etapa intermedia obligaría a reproducir
 optimizadores (Adam, RMSProp, momento), pérdidas estables de entropía/binaria, parada temprana,
 pesos de clase, serialización y los resultados fijados por los casos y por el ejemplo 20. El puente
 permite migrar modelos y construir ya con `capas`/`autogradf` sin romper programas existentes.
@@ -53,6 +53,16 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
 - `redes.nueva_profunda` y toda su familia usan `capas`/`autogradf`; conservan inicializacion, API,
   formato `NOOKIPRF`, entrenamiento por lotes con momento y el puente `a_capas_profunda`.
 - Verificacion: casos 0073, 0075, 0077, 0079, 0219 y el nuevo 0236-profunda-capas.
+
+## Hecho en 1.60.0
+
+- El entrenamiento de la red configurable usa `capas`/`autogradf` para el avance, las perdidas y los
+  gradientes; conserva los optimizadores (SGD, momento, RMSProp, Adam), lotes, L2, dropout,
+  parada temprana, pesos de clase, API y formato `NOOKIGEN`.
+- La inferencia publica, ONNX, cuantizacion, int8 y entrenamiento privado siguen usando el backend
+  historico.
+- Verificacion: casos 0185, 0186, 0187, 0188, 0189, 0190, 0192, 0194, 0220, 0221, 0223, 0225,
+  0227, 0229, 0232 y el nuevo 0240-configurable-capas.
 
 ## Riesgos y decisiones
 

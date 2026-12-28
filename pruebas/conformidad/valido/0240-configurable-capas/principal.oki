@@ -1,0 +1,34 @@
+// Entrenamiento configurable sobre capas/autogradf con Adam, lotes y L2.
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable a = Vector<flotante>.nuevo()
+    a.agregar(0.0)
+    a.agregar(0.0)
+    variable b = Vector<flotante>.nuevo()
+    b.agregar(0.0)
+    b.agregar(1.0)
+    variable c = Vector<flotante>.nuevo()
+    c.agregar(1.0)
+    c.agregar(0.0)
+    variable e = Vector<flotante>.nuevo()
+    e.agregar(1.0)
+    e.agregar(1.0)
+    variable d = redes.conjunto(2, 2)
+    redes.conjunto_clase(d, &a, 0)
+    redes.conjunto_clase(d, &b, 1)
+    redes.conjunto_clase(d, &c, 1)
+    redes.conjunto_clase(d, &e, 0)
+    variable red = redes.clasificador(2, 2, 11)
+    redes.agregar_capa(red, 6, "tanh")
+    redes.optimizador(red, "adam", 0.05)
+    redes.lotes(red, 4)
+    redes.regularizacion(red, 0.0001, 0.0)
+    variable epocas = redes.entrenar_conjunto(red, d, 100)
+    variable exactitud = (redes.exactitud(red, d) * 100.0) como entero
+    imprimir("epocas " + textos.de_entero(epocas) + " exactitud " + textos.de_entero(exactitud))
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}
