@@ -7,7 +7,7 @@
 v1.43.0 **evalúa** esa deuda y entrega un **puente de migración**: `redes.a_capas*` copia una red
 existente a un modelo `capas` equivalente. La API y los formatos binarios antiguos no cambian.
 
-Las redes simple, de clases y profunda ya usan `capas`/`autogradf` internamente (v1.54, v1.55 y v1.56); la familia configurable ya entrena con `capas`/`autogradf` (v1.60); su inferencia y utilidades auxiliares siguen en el backend historico. Hacerlo sin etapa intermedia obligaría a reproducir
+Las redes simple, de clases y profunda ya usan `capas`/`autogradf` internamente (v1.54, v1.55 y v1.56); la familia configurable ya entrena e infiere con `capas`/`autogradf` (v1.60-v1.61); ONNX, cuantizacion, int8 y entrenamiento privado siguen usando los datos historicos. Hacerlo sin etapa intermedia obligaría a reproducir
 optimizadores (Adam, RMSProp, momento), pérdidas estables de entropía/binaria, parada temprana,
 pesos de clase, serialización y los resultados fijados por los casos y por el ejemplo 20. El puente
 permite migrar modelos y construir ya con `capas`/`autogradf` sin romper programas existentes.
@@ -63,6 +63,16 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
   historico.
 - Verificacion: casos 0185, 0186, 0187, 0188, 0189, 0190, 0192, 0194, 0220, 0221, 0223, 0225,
   0227, 0229, 0232 y el nuevo 0240-configurable-capas.
+
+## Hecho en 1.61.0
+
+- La inferencia y evaluacion de la red configurable (clasificar, probabilidades, valores, error y
+  exactitud, incluidas las variantes por fila) usan una cache de modelo `capas` por red, invalidada
+  al entrenar, cuantizar, entrenar con privacidad o liberar.
+- ONNX, cuantizacion simulada, int8 y entrenamiento privado siguen usando los datos historicos
+  sincronizados.
+- Verificacion: casos 0185, 0187-0190, 0192, 0194, 0220, 0221, 0223, 0225, 0227, 0229, 0232 y el
+  nuevo 0241-configurable-inferencia.
 
 ## Riesgos y decisiones
 

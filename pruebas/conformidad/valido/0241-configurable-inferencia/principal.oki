@@ -1,0 +1,51 @@
+// Inferencia configurable sobre capas: probabilidades, clase y refresco
+// despues de seguir entrenando.
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable a = Vector<flotante>.nuevo()
+    a.agregar(0.0)
+    a.agregar(0.0)
+    variable b = Vector<flotante>.nuevo()
+    b.agregar(0.0)
+    b.agregar(1.0)
+    variable c = Vector<flotante>.nuevo()
+    c.agregar(1.0)
+    c.agregar(0.0)
+    variable e = Vector<flotante>.nuevo()
+    e.agregar(1.0)
+    e.agregar(1.0)
+    variable d = redes.conjunto(2, 2)
+    redes.conjunto_clase(d, &a, 0)
+    redes.conjunto_clase(d, &b, 1)
+    redes.conjunto_clase(d, &c, 1)
+    redes.conjunto_clase(d, &e, 0)
+    variable red = redes.clasificador(2, 2, 9)
+    redes.agregar_capa(red, 6, "tanh")
+    redes.optimizador(red, "adam", 0.05)
+    redes.lotes(red, 4)
+    redes.regularizacion(red, 0.0001, 0.0)
+    redes.entrenar_conjunto(red, d, 1)
+    variable x = Vector<flotante>.nuevo()
+    x.agregar(0.0)
+    x.agregar(1.0)
+    variable p1 = redes.probabilidades(red, &x)
+    redes.entrenar_conjunto(red, d, 100)
+    variable p2 = redes.probabilidades(red, &x)
+    variable suma = p2.obtener(0) + p2.obtener(1)
+    variable ds = suma - 1.0
+    si (ds < 0.0) { ds = 0.0 - ds }
+    variable suma_ok = "no"
+    si (ds < 0.000001) { suma_ok = "si" }
+    variable clase_ok = "no"
+    si (p2.obtener(1) > p2.obtener(0) && redes.clasificar(red, &x) == 1) { clase_ok = "si" }
+    variable dif = p1.obtener(1) - p2.obtener(1)
+    si (dif < 0.0) { dif = 0.0 - dif }
+    variable cambia = "no"
+    si (dif > 0.000001) { cambia = "si" }
+    imprimir("suma " + suma_ok + " clase " + clase_ok + " cambia " + cambia)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

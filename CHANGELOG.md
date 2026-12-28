@@ -3,7 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.61.0] — 2026-12-28
+
+### Sprint 307 — Inferencia configurable sobre capas (2026-12-28)
+
+- `redes.clasificar`, `probabilidades`, `valores`, `error_conjunto`, `exactitud` y las variantes por
+  fila usan una cache de modelo `capas` por red; se invalida al entrenar, cuantizar, entrenar con
+  privacidad o liberar.
+- ONNX, cuantizacion simulada, int8 y entrenamiento privado siguen usando los datos historicos
+  sincronizados.
+- Caso `0241-configurable-inferencia`; 311 casos de conformidad, 240 medidos en memoria, 148
+  ejemplos del manual, 31 modulos y 517 firmas.
+- Documentacion: spec §79, manual §23 (migracion), evaluacion de migracion actualizada, guia,
+  LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.60.0] — 2026-12-28
+
 
 ### Sprint 306 — Entrenamiento configurable sobre capas (2026-12-28)
 
