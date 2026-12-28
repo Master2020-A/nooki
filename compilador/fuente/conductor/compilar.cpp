@@ -1346,6 +1346,20 @@ publico funcion blas(activo: booleano) -> booleano {
 publico funcion blas_disponible() -> booleano {
     retornar nooki_ia_tf_blas_disponible() != 0
 }
+
+externo funcion nooki_ia_tf_gpu(activo: entero) -> entero
+externo funcion nooki_ia_tf_gpu_disponible() -> entero
+
+// Activa o desactiva el producto 64 bits en GPU (cuBLAS) en Windows; devuelve
+// el estado anterior. Por defecto esta desactivado y, si no hay CUDA o GPU, se
+// sigue con BLAS/SIMD/hilos. `gpu_disponible` dice si se encontro una.
+publico funcion gpu(activo: booleano) -> booleano {
+    retornar nooki_ia_tf_gpu(activo como entero) != 0
+}
+
+publico funcion gpu_disponible() -> booleano {
+    retornar nooki_ia_tf_gpu_disponible() != 0
+}
 )nooki";
     }
     if (modulo == "autogradf") {

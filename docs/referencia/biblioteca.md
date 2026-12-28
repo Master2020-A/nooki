@@ -1520,6 +1520,12 @@ publico funcion blas(activo: booleano) -> booleano {
 ```text
 publico funcion blas_disponible() -> booleano {
 ```
+```text
+publico funcion gpu(activo: booleano) -> booleano {
+```
+```text
+publico funcion gpu_disponible() -> booleano {
+```
 
 ### `textos`
 

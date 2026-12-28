@@ -3295,6 +3295,35 @@ funcion principal() -> entero {
 }
 ```
 
+### GPU (Windows)
+
+`tensorf.gpu(activo)` activa cuBLAS para el producto matricial 64 bits (desactivado por defecto) y
+devuelve el estado anterior; `tensorf.gpu_disponible()` dice si hay CUDA y GPU cargables. En
+Windows carga `cudart64_*.dll` y `cublas64_*.dll` en ejecución; `NOOKI_CUDART` y `NOOKI_CUBLAS`
+pueden fijar sus rutas. Solo se usa sin lotes y a partir de 500000 operaciones; si no hay biblioteca
+o falla una llamada, se sigue con BLAS/SIMD/hilos. En Linux/macOS devuelve falso.
+
+```nooki
+usar tensorf
+usar textos
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(2)
+    f.agregar(2)
+    variable a = tensorf.lleno(&f, 1.0, 64)
+    variable b = tensorf.lleno(&f, 2.0, 64)
+    variable antes = tensorf.gpu(verdadero)
+    variable p = tensorf.producto(a, b)
+    imprimir(textos.de_flotante(tensorf.leer_plano(p, 0)))
+    tensorf.gpu(antes)
+    tensorf.liberar(p)
+    tensorf.liberar(a)
+    tensorf.liberar(b)
+    retornar 0
+}
+```
+
 ### Autograd sobre tensores
 
 `autogradf` envuelve tensores de `tensorf` en un grafo de operaciones. `hoja(t)` crea una hoja con una

@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.58.0] — 2026-12-28
+
+### Sprint 304 — GPU opcional con cuBLAS en Windows (2026-12-28)
+
+- `tensorf.gpu(activo)` y `tensorf.gpu_disponible()`: producto 64 bits en GPU con carga dinamica de
+  `cudart64_*.dll`/`cublas64_*.dll`, rutas por `NOOKI_CUDART`/`NOOKI_CUBLAS`, desactivado por
+  defecto y con fallback a BLAS/SIMD/hilos.
+- Solo se aplica sin lotes, con ambos operandos matriciales y desde 500000 operaciones. Validado en
+  Windows con RTX 3070 y CUDA 12.3; en Linux/macOS el interruptor no se activa.
+- Caso `0238-gpu`; 308 casos de conformidad, 237 medidos en memoria, 147 ejemplos del manual, 31
+  modulos y 515 firmas.
+- Documentacion: spec §76, manual §23 (GPU), guia, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.57.0] — 2026-12-26
+
 
 ### Sprint 303 — BLAS CPU opcional (2026-12-26)
 
