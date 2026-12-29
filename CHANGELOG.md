@@ -3,7 +3,20 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.63.0] — 2026-12-28
+
+### Sprint 309 — Utilidades configurables sobre capas (2026-12-28)
+
+- ONNX configurable exportado desde el modelo `capas`, cuantizacion simulada sobre sus hojas y
+  sincronizacion con los datos historicos, y modelo int8 construido desde esas hojas.
+- La validacion temprana y la comprobacion de gradientes mantienen el camino historico.
+- 311 casos de conformidad, 240 medidos en memoria, 148 ejemplos del manual, 31 modulos y 517
+  firmas.
+- Documentacion: spec §81, manual §23 (migracion), evaluacion de migracion actualizada, guia,
+  LEEME y CHANGELOG.
+
 ## [1.62.0] — 2026-12-28
+
 
 ### Sprint 308 — Entrenamiento privado configurable sobre capas (2026-12-28)
 
