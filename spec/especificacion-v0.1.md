@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.63
+# Especificación del lenguaje NOOKI v1.64
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61), la v1.45 (§62), la v1.46 (§63), la v1.48 (§64, §65 y §66), la v1.49 (§67), la v1.50 (§68), la v1.51 (§69), la v1.52 (§70), la v1.53 (§71), la v1.54 (§72), la v1.55 (§73), la v1.56 (§74), la v1.57 (§75), la v1.58 (§76), la v1.59 (§77), la v1.60 (§78), la v1.61 (§79), la v1.62 (§80) y la v1.63 (§81) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61), la v1.45 (§62), la v1.46 (§63), la v1.48 (§64, §65 y §66), la v1.49 (§67), la v1.50 (§68), la v1.51 (§69), la v1.52 (§70), la v1.53 (§71), la v1.54 (§72), la v1.55 (§73), la v1.56 (§74), la v1.57 (§75), la v1.58 (§76), la v1.59 (§77), la v1.60 (§78), la v1.61 (§79), la v1.62 (§80), la v1.63 (§81) y la v1.64 (§82) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -3350,3 +3350,13 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
   esas mismas hojas. Se conservan los formatos y la API.
 - La validacion temprana y la comprobacion de gradientes siguen usando la representacion historica
   sincronizada, por compatibilidad.
+
+## 82. Ampliación de la v1.64 — NORMATIVO
+
+### 82.1 Validacion y gradientes configurables sobre capas
+
+- `redes.entrenar_validando` calcula la perdida de validacion que decide la parada temprana con el
+  modelo `capas`; `redes.comprobar_gradiente` compara los gradientes de `autogradf` con diferencias
+  finitas sobre ese mismo modelo. Se rechaza la comprobacion si hay dropout.
+- Se corrige la acumulacion del error cuadratico medio, que dividia el total acumulado por salidas
+  en cada muestra; la suma por muestra se divide una sola vez.

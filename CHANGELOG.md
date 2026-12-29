@@ -3,7 +3,20 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.64.0] — 2026-12-28
+
+### Sprint 310 — Validacion y gradientes configurables sobre capas (2026-12-28)
+
+- `entrenar_validando` calcula la perdida de validacion con `capas`; `comprobar_gradiente` usa
+  gradientes de `autogradf` y diferencias finitas sobre el mismo modelo.
+- Se corrige la acumulacion MSE, que dividia el total acumulado por salidas en cada muestra.
+- 311 casos de conformidad, 240 medidos en memoria, 148 ejemplos del manual, 31 modulos y 517
+  firmas.
+- Documentacion: spec §82, manual §23, evaluacion de migracion actualizada, guia, LEEME y
+  CHANGELOG.
+
 ## [1.63.0] — 2026-12-28
+
 
 ### Sprint 309 — Utilidades configurables sobre capas (2026-12-28)
 

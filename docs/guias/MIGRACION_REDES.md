@@ -7,7 +7,7 @@
 v1.43.0 **evalúa** esa deuda y entrega un **puente de migración**: `redes.a_capas*` copia una red
 existente a un modelo `capas` equivalente. La API y los formatos binarios antiguos no cambian.
 
-Las redes simple, de clases y profunda ya usan `capas`/`autogradf` internamente (v1.54, v1.55 y v1.56); la familia configurable usa `capas`/`autogradf` para entrenamiento, inferencia, entrenamiento privado, ONNX, cuantizacion e int8 (v1.60-v1.63); la validacion temprana y la comprobacion de gradientes usan los datos historicos. Hacerlo sin etapa intermedia obligaría a reproducir
+Las redes simple, de clases y profunda ya usan `capas`/`autogradf` internamente (v1.54, v1.55 y v1.56); la familia configurable usa `capas`/`autogradf` para entrenamiento, validacion, inferencia, comprobacion de gradientes, entrenamiento privado, ONNX, cuantizacion e int8 (v1.60-v1.64). Hacerlo sin etapa intermedia obligaría a reproducir
 optimizadores (Adam, RMSProp, momento), pérdidas estables de entropía/binaria, parada temprana,
 pesos de clase, serialización y los resultados fijados por los casos y por el ejemplo 20. El puente
 permite migrar modelos y construir ya con `capas`/`autogradf` sin romper programas existentes.
@@ -90,6 +90,13 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
 - Se conservan formatos, API y resultados. La validacion temprana y la comprobacion de gradientes
   mantienen el camino historico por compatibilidad.
 - Verificacion: casos 0223-onnx-redes, 0227-cuantizacion, 0232-int8-real y el resto de la bateria.
+
+## Hecho en 1.64.0
+
+- `entrenar_validando` calcula la perdida de validacion en `capas`; `comprobar_gradiente` usa
+  gradientes de `autogradf` y diferencias finitas sobre el mismo modelo.
+- Se corrige la acumulacion MSE, que dividia el total acumulado por salidas en cada muestra.
+- Verificacion: casos 0186-red-gradiente y 0189-red-regresion, y el resto de la bateria.
 
 ## Riesgos y decisiones
 
