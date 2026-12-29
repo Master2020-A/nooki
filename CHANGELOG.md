@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.62.0] — 2026-12-28
+
+### Sprint 308 — Entrenamiento privado configurable sobre capas (2026-12-28)
+
+- `redes.entrenar_privado` calcula los gradientes por ejemplo con `capas`/`autogradf`, los recorta
+  por norma L2, suma ruido gaussiano y aplica optimizadores, lotes, L2 y pesos de clase.
+- La validacion temprana, la comprobacion de gradientes, ONNX, cuantizacion e int8 siguen usando la
+  representacion historica sincronizada.
+- 311 casos de conformidad, 240 medidos en memoria, 148 ejemplos del manual, 31 modulos y 517
+  firmas.
+- Documentacion: spec §80, manual §23 (migracion), evaluacion de migracion actualizada, guia,
+  LEEME y CHANGELOG.
+
 ## [1.61.0] — 2026-12-28
+
 
 ### Sprint 307 — Inferencia configurable sobre capas (2026-12-28)
 

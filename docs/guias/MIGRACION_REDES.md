@@ -7,7 +7,7 @@
 v1.43.0 **evalúa** esa deuda y entrega un **puente de migración**: `redes.a_capas*` copia una red
 existente a un modelo `capas` equivalente. La API y los formatos binarios antiguos no cambian.
 
-Las redes simple, de clases y profunda ya usan `capas`/`autogradf` internamente (v1.54, v1.55 y v1.56); la familia configurable ya entrena e infiere con `capas`/`autogradf` (v1.60-v1.61); ONNX, cuantizacion, int8 y entrenamiento privado siguen usando los datos historicos. Hacerlo sin etapa intermedia obligaría a reproducir
+Las redes simple, de clases y profunda ya usan `capas`/`autogradf` internamente (v1.54, v1.55 y v1.56); la familia configurable ya entrena, infiere y entrena con privacidad usando `capas`/`autogradf` (v1.60-v1.62); la validacion temprana, ONNX, cuantizacion e int8 siguen usando los datos historicos. Hacerlo sin etapa intermedia obligaría a reproducir
 optimizadores (Adam, RMSProp, momento), pérdidas estables de entropía/binaria, parada temprana,
 pesos de clase, serialización y los resultados fijados por los casos y por el ejemplo 20. El puente
 permite migrar modelos y construir ya con `capas`/`autogradf` sin romper programas existentes.
@@ -73,6 +73,15 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
   sincronizados.
 - Verificacion: casos 0185, 0187-0190, 0192, 0194, 0220, 0221, 0223, 0225, 0227, 0229, 0232 y el
   nuevo 0241-configurable-inferencia.
+
+## Hecho en 1.62.0
+
+- `redes.entrenar_privado` calcula gradientes por ejemplo con `capas`/`autogradf`, los recorta por
+  L2, suma ruido y aplica los optimizadores, lotes, L2 y pesos de clase existentes.
+- La validacion temprana, la comprobacion de gradientes, ONNX, cuantizacion e int8 siguen usando la
+  representacion historica sincronizada.
+- Verificacion: caso 0229-entrenar-privado y los casos configurables de entrenamiento,
+  inferencia, optimizadores y memoria.
 
 ## Riesgos y decisiones
 
