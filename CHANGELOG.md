@@ -3,7 +3,19 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.65.0] — 2026-12-29
+
+### Sprint 311 — Persistencia del modelo int8 (2026-12-29)
+
+- `guardar_cuantizada`/`cargar_cuantizada` y formato `NOOKIINT` con version, dimensiones,
+  activaciones, escalas, pesos int8 y sesgos float.
+- La inferencia del modelo cargado coincide con la del original; se rechazan archivos invalidos.
+- Caso `0242-int8-guardar`; 312 casos de conformidad, 241 medidos en memoria, 148 ejemplos del
+  manual, 31 modulos y 519 firmas.
+- Documentacion: spec §83, manual §23 (int8), guia, LEEME, referencia regenerada y CHANGELOG.
+
 ## [1.64.0] — 2026-12-28
+
 
 ### Sprint 310 — Validacion y gradientes configurables sobre capas (2026-12-28)
 

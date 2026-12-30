@@ -1,0 +1,48 @@
+// Guardar y cargar el modelo int8 real: vuelven pesos, escalas y sesgos.
+usar redes
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(3, 2)
+    variable r = 0
+    mientras (r < 12) {
+        variable x = Vector<flotante>.nuevo()
+        x.agregar((r como flotante - 5.5) / 5.0)
+        x.agregar(((r * 7) % 5) como flotante / 4.0)
+        x.agregar(((r * 3) % 7) como flotante / 6.0)
+        variable cual = 0
+        si (r >= 6) { cual = 1 }
+        redes.conjunto_clase(d, &x, cual)
+        r = r + 1
+    }
+    variable red = redes.clasificador(3, 2, 17)
+    redes.agregar_capa(red, 8, "relu")
+    redes.optimizador(red, "adam", 0.05)
+    redes.lotes(red, 4)
+    redes.entrenar_conjunto(red, d, 100)
+    variable q = redes.cuantizar_int8(red)
+    variable x = Vector<flotante>.nuevo()
+    x.agregar(0.5)
+    x.agregar(0.0 - 1.0)
+    x.agregar(0.2)
+    variable p1 = redes.probabilidades_cuantizada(q, &x)
+    variable ruta = "int8_conformidad.bin" + ""
+    variable guardada = "no"
+    si (redes.guardar_cuantizada(q, &ruta)) { guardada = "si" }
+    variable q2 = redes.cargar_cuantizada(&ruta)
+    variable cargada = "no"
+    si (q2 != 0) { cargada = "si" }
+    variable p2 = redes.probabilidades_cuantizada(q2, &x)
+    variable igual = "no"
+    si (p1.obtener(0) == p2.obtener(0) && p1.obtener(1) == p2.obtener(1)) { igual = "si" }
+    variable clase_ok = "no"
+    si (redes.clasificar_cuantizada(q, &x) == redes.clasificar_cuantizada(q2, &x)) { clase_ok = "si" }
+    variable malo = "no"
+    si (redes.cargar_cuantizada("no_existe.bin") == 0) { malo = "si" }
+    imprimir("guardada " + guardada + " cargada " + cargada + " igual " + igual + " clase " + clase_ok + " malo " + malo)
+    redes.liberar_cuantizada(q2)
+    redes.liberar_cuantizada(q)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}
+

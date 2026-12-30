@@ -10686,6 +10686,136 @@ long long nooki_ia_gen_int8_clasificar(long long manejador, const nooki_vector_f
 void nooki_ia_gen_int8_liberar(long long manejador) {
     nooki_gen_int8_libre_interna(nooki_gen_int8_de(manejador));
 }
+
+
+static int nooki_gen_int8_escribir(FILE* f, const void* datos, size_t bytes) {
+    return bytes == 0 || fwrite(datos, 1, bytes, f) == bytes;
+}
+
+static int nooki_gen_int8_leer(FILE* f, void* datos, size_t bytes) {
+    return bytes == 0 || fread(datos, 1, bytes, f) == bytes;
+}
+
+long long nooki_ia_gen_int8_guardar(long long manejador, const char* ruta) {
+    nooki_gen_int8* m = nooki_gen_int8_de(manejador);
+    if (m == NULL || ruta == NULL || m->n_capas < 1 || m->pesos == NULL ||
+        m->sesgos == NULL || m->escalas == NULL || m->anchos == NULL ||
+        m->activaciones == NULL) {
+        return 0;
+    }
+    FILE* f = fopen(ruta, "wb");
+    if (f == NULL) {
+        return 0;
+    }
+    int bien = nooki_gen_int8_escribir(f, "NOOKIINT", 8);
+    const int32_t cabecera[5] = {1, m->entradas, m->salidas, m->n_capas, m->perdida};
+    bien = bien && nooki_gen_int8_escribir(f, cabecera, sizeof(cabecera));
+    for (int l = 0; l < m->n_capas && bien; ++l) {
+        const int32_t capa[3] = {m->anchos[l], m->anchos[l + 1], m->activaciones[l]};
+        bien = bien && nooki_gen_int8_escribir(f, capa, sizeof(capa));
+        bien = bien && nooki_gen_int8_escribir(f, &m->escalas[l], sizeof(double));
+        const size_t total = (size_t)m->anchos[l] * (size_t)m->anchos[l + 1];
+        bien = bien && nooki_gen_int8_escribir(f, m->pesos[l], total);
+        bien = bien && nooki_gen_int8_escribir(f, m->sesgos[l],
+                                               (size_t)m->anchos[l + 1] * sizeof(float));
+    }
+    if (fclose(f) != 0) {
+        bien = 0;
+    }
+    return bien ? 1 : 0;
+}
+
+long long nooki_ia_gen_int8_cargar(const char* ruta) {
+    if (ruta == NULL) {
+        return 0;
+    }
+    FILE* f = fopen(ruta, "rb");
+    if (f == NULL) {
+        return 0;
+    }
+    char magia[8];
+    int32_t cabecera[5] = {0, 0, 0, 0, 0};
+    int bien = nooki_gen_int8_leer(f, magia, 8) && memcmp(magia, "NOOKIINT", 8) == 0 &&
+               nooki_gen_int8_leer(f, cabecera, sizeof(cabecera)) && cabecera[0] == 1 &&
+               cabecera[1] >= 1 && cabecera[1] <= 1000000 &&
+               cabecera[2] >= 1 && cabecera[2] <= 1000000 &&
+               cabecera[3] >= 1 && cabecera[3] <= 4096 &&
+               cabecera[4] >= NOOKI_GEN_ENTROPIA && cabecera[4] <= NOOKI_GEN_MSE;
+    nooki_gen_int8* m = NULL;
+    if (bien) {
+        m = (nooki_gen_int8*)calloc(1, sizeof(nooki_gen_int8));
+        if (m == NULL) {
+            bien = 0;
+        }
+    }
+    if (bien) {
+        m->entradas = cabecera[1];
+        m->salidas = cabecera[2];
+        m->n_capas = cabecera[3];
+        m->perdida = cabecera[4];
+        m->anchos = (int*)calloc((size_t)m->n_capas + 1, sizeof(int));
+        m->activaciones = (int*)calloc((size_t)m->n_capas, sizeof(int));
+        m->pesos = (signed char**)calloc((size_t)m->n_capas, sizeof(signed char*));
+        m->escalas = (double*)calloc((size_t)m->n_capas, sizeof(double));
+        m->sesgos = (float**)calloc((size_t)m->n_capas, sizeof(float*));
+        if (m->anchos == NULL || m->activaciones == NULL || m->pesos == NULL ||
+            m->escalas == NULL || m->sesgos == NULL) {
+            bien = 0;
+        } else {
+            m->anchos[0] = m->entradas;
+        }
+    }
+    for (int l = 0; l < (bien ? m->n_capas : 0) && bien; ++l) {
+        int32_t capa[3] = {0, 0, 0};
+        bien = nooki_gen_int8_leer(f, capa, sizeof(capa));
+        if (!bien || capa[0] != m->anchos[l] || capa[1] < 1 || capa[1] > 1000000 ||
+            capa[2] < NOOKI_GEN_LINEAL || capa[2] > NOOKI_GEN_SOFTMAX) {
+            bien = 0;
+            break;
+        }
+        const size_t total = (size_t)capa[0] * (size_t)capa[1];
+        if (total == 0 || total > (size_t)200000000) {
+            bien = 0;
+            break;
+        }
+        double escala = 0.0;
+        bien = nooki_gen_int8_leer(f, &escala, sizeof(double)) && escala > 0.0;
+        if (!bien) {
+            break;
+        }
+        signed char* q = (signed char*)malloc(total);
+        float* b = (float*)malloc((size_t)capa[1] * sizeof(float));
+        if (q == NULL || b == NULL) {
+            free(q);
+            free(b);
+            bien = 0;
+            break;
+        }
+        bien = nooki_gen_int8_leer(f, q, total) &&
+               nooki_gen_int8_leer(f, b, (size_t)capa[1] * sizeof(float));
+        if (!bien) {
+            free(q);
+            free(b);
+            break;
+        }
+        m->anchos[l + 1] = capa[1];
+        m->activaciones[l] = capa[2];
+        m->pesos[l] = q;
+        m->escalas[l] = escala;
+        m->sesgos[l] = b;
+    }
+    if (bien && m->anchos[m->n_capas] != m->salidas) {
+        bien = 0;
+    }
+    if (fclose(f) != 0) {
+        bien = 0;
+    }
+    if (!bien) {
+        nooki_gen_int8_libre_interna(m);
+        return 0;
+    }
+    return (long long)(intptr_t)m;
+}
 /* === RED SIMPLE SOBRE CAPAS (v1.54) === */
 
 typedef struct {

@@ -98,6 +98,11 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
 - Se corrige la acumulacion MSE, que dividia el total acumulado por salidas en cada muestra.
 - Verificacion: casos 0186-red-gradiente y 0189-red-regresion, y el resto de la bateria.
 
+## Hecho en 1.65.0
+
+- El modelo int8 real se guarda y carga con `guardar_cuantizada`/`cargar_cuantizada` y el formato
+  `NOOKIINT`; la inferencia del modelo cargado coincide con la del original. Todavia no entrena.
+
 ## Riesgos y decisiones
 
 - Los formatos de archivo antiguos son parte de la compatibilidad; no se cambian en esta etapa.

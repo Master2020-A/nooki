@@ -1208,6 +1208,12 @@ publico funcion clasificar_cuantizada(modelo: entero, x: &Vector<flotante>) -> e
 ```text
 publico funcion liberar_cuantizada(modelo: entero) -> vacio {
 ```
+```text
+publico funcion guardar_cuantizada(modelo: entero, ruta: &texto) -> booleano {
+```
+```text
+publico funcion cargar_cuantizada(ruta: &texto) -> entero {
+```
 
 ### `resultado`
 

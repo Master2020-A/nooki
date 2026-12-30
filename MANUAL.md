@@ -3992,8 +3992,9 @@ funcion principal() -> entero {
 
 `redes.cuantizar_int8(red)` crea una copia de inferencia con pesos `signed char` y una escala
 simétrica por capa; los sesgos siguen en `float`. La red original no se modifica y el modelo no
-entrena ni se guarda. Se consulta con `salidas_cuantizada`, `probabilidades_cuantizada` y
-`clasificar_cuantizada`, y se libera con `liberar_cuantizada`. La cuantización in-place
+entrena, pero puede guardarse y cargarse. Se consulta con `salidas_cuantizada`,
+`probabilidades_cuantizada` y `clasificar_cuantizada`, se guarda con `guardar_cuantizada`, se
+recupera con `cargar_cuantizada` y se libera con `liberar_cuantizada`. La cuantización in-place
 `redes.cuantizar` sigue siendo la versión simulada.
 
 ```nooki
