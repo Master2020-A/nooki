@@ -13637,6 +13637,224 @@ long long nooki_ia_gen_int8_entrenar(long long manejador, long long grupo, long 
     free(mb);
     return bien ? hechas : -1;
 }
+
+/* === CONTABILIDAD RDP CON MUESTREO SIN REEMPLAZO (v1.67) === */
+static double nooki_priv_neg_inf(void) {
+    return -745.0;
+}
+
+static double nooki_priv_log1p(double x) {
+    if (x <= -1.0) {
+        return nooki_priv_neg_inf();
+    }
+    if (x == 0.0) {
+        return 0.0;
+    }
+    if (x > -1.0e-6 && x < 1.0e-6) {
+        double termino = x;
+        double suma = x;
+        for (int i = 2; i <= 24; ++i) {
+            termino *= 0.0 - x;
+            suma += termino / (double)i;
+        }
+        return suma;
+    }
+    return nooki_gen_log(1.0 + x);
+}
+
+static double nooki_priv_expm1(double x) {
+    if (x > -1.0e-6 && x < 1.0e-6) {
+        double termino = x;
+        double suma = x;
+        for (int i = 2; i <= 24; ++i) {
+            termino *= x / (double)i;
+            suma += termino;
+        }
+        return suma;
+    }
+    return nooki_tensor_exp(x) - 1.0;
+}
+
+static double nooki_priv_log_add(double a, double b) {
+    if (a <= nooki_priv_neg_inf()) {
+        return b;
+    }
+    if (b <= nooki_priv_neg_inf()) {
+        return a;
+    }
+    const double alto = a > b ? a : b;
+    const double bajo = a > b ? b : a;
+    return alto + nooki_priv_log1p(nooki_tensor_exp(bajo - alto));
+}
+
+static void nooki_priv_log_sub_sign(double x, double y, int* signo, double* magnitud) {
+    if (x > y) {
+        *signo = 1;
+        *magnitud = x + nooki_priv_log1p(0.0 - nooki_tensor_exp(y - x));
+    } else if (x < y) {
+        *signo = 0;
+        *magnitud = y + nooki_priv_log1p(0.0 - nooki_tensor_exp(x - y));
+    } else {
+        *signo = 1;
+        *magnitud = nooki_priv_neg_inf();
+    }
+}
+
+static double nooki_priv_log_fact(int n) {
+    double suma = 0.0;
+    for (int i = 2; i <= n; ++i) {
+        suma += nooki_gen_log((double)i);
+    }
+    return suma;
+}
+
+static double nooki_priv_log_comb(int n, int k) {
+    if (k < 0 || k > n) {
+        return nooki_priv_neg_inf();
+    }
+    return nooki_priv_log_fact(n) - nooki_priv_log_fact(k) -
+           nooki_priv_log_fact(n - k);
+}
+
+)nooki"
+           R"nooki(static double nooki_priv_func(double x, double sigma2) {
+    return x / (2.0 * sigma2);
+}
+
+static double nooki_priv_cgf(double x, double sigma2) {
+    return x * (x + 1.0) / (2.0 * sigma2);
+}
+
+static void nooki_priv_forward_diffs(int n, double sigma2, double* deltas) {
+    const int largo = n + 3;
+    double* vec = (double*)calloc((size_t)largo, sizeof(double));
+    int* signos = (int*)malloc((size_t)largo * sizeof(int));
+    if (vec == NULL || signos == NULL) {
+        free(vec);
+        free(signos);
+        return;
+    }
+    for (int i = 0; i < largo; ++i) {
+        signos[i] = 1;
+    }
+    for (int i = 1; i < largo; ++i) {
+        vec[i] = nooki_priv_cgf((double)(i - 1), sigma2);
+    }
+    for (int i = 0; i <= n + 1; ++i) {
+        const int ndiff = n + 2 - i;
+        for (int j = 0; j < ndiff; ++j) {
+            if (signos[j] == signos[j + 1]) {
+                int signo = 1;
+                double magnitud = nooki_priv_neg_inf();
+                nooki_priv_log_sub_sign(vec[j + 1], vec[j], &signo, &magnitud);
+                vec[j] = magnitud;
+                signos[j] = signo;
+                if (!signos[j + 1]) {
+                    signos[j] = !signos[j];
+                }
+            } else {
+                vec[j] = nooki_priv_log_add(vec[j], vec[j + 1]);
+                signos[j] = signos[j + 1];
+            }
+        }
+        deltas[i] = vec[0];
+    }
+    free(vec);
+    free(signos);
+}
+
+static double nooki_priv_rdp_sin_reemplazo(int alpha, double q, double sigma) {
+    if (alpha < 2 || q <= 0.0 || q > 1.0 || sigma <= 0.0) {
+        return 0.0;
+    }
+    const double sigma2 = sigma * sigma;
+    if (q == 1.0) {
+        return (double)alpha / (2.0 * sigma2);
+    }
+    const double log2 = 0.69314718055994530942;
+    const double log4 = 1.38629436111989061884;
+    const double func2 = nooki_priv_func(2.0, sigma2);
+    const double log_f2m1 = func2 + nooki_gen_log(0.0 - nooki_priv_expm1(0.0 - func2));
+    double* deltas = NULL;
+    if (alpha > 2) {
+        deltas = (double*)malloc((size_t)(alpha + 2) * sizeof(double));
+        if (deltas == NULL) {
+            return 0.0;
+        }
+        nooki_priv_forward_diffs(alpha, sigma2, deltas);
+    }
+    double log_a = 0.0;
+    const double log_q = nooki_gen_log(q);
+    for (int i = 2; i <= alpha; ++i) {
+        double s = 0.0;
+        if (i == 2) {
+            const double a = log4 + log_f2m1;
+            const double b = func2 + log2;
+            s = 2.0 * log_q + nooki_priv_log_comb(alpha, 2) + (a < b ? a : b);
+        } else {
+            const int lo = 2 * (i / 2) - 1;
+            const int hi = 2 * ((i + 1) / 2) - 1;
+            s = log4 + 0.5 * (deltas[lo] + deltas[hi]);
+            const double limite = log2 + nooki_priv_cgf((double)(i - 1), sigma2);
+            if (limite < s) {
+                s = limite;
+            }
+            s += (double)i * log_q + nooki_priv_log_comb(alpha, i);
+        }
+        log_a = nooki_priv_log_add(log_a, s);
+    }
+    free(deltas);
+    return log_a / (double)(alpha - 1);
+}
+
+double nooki_priv_epsilon_dp_muestreo(double ruido, long long pasos, double delta,
+                                      double muestra) {
+    if (ruido <= 0.0 || pasos < 1 || delta <= 0.0 || delta >= 1.0 ||
+        muestra <= 0.0 || muestra > 1.0) {
+        return -1.0;
+    }
+    const double log_delta = nooki_gen_log(1.0 / delta);
+    double mejor = 0.0;
+    for (int alpha = 2; alpha <= 64; ++alpha) {
+        /* Mismo factor conservador que epsilon_dp: 4 * RDP gaussiana estandar. */
+        const double rdp = 4.0 * (double)pasos *
+                           nooki_priv_rdp_sin_reemplazo(alpha, muestra, ruido);
+        const double epsilon = rdp + log_delta / (double)(alpha - 1);
+        if (alpha == 2 || epsilon < mejor) {
+            mejor = epsilon;
+        }
+    }
+    return mejor;
+}
+
+double nooki_priv_ruido_dp_muestreo(double epsilon, long long pasos, double delta,
+                                    double muestra) {
+    if (epsilon <= 0.0 || pasos < 1 || delta <= 0.0 || delta >= 1.0 ||
+        muestra <= 0.0 || muestra > 1.0) {
+        return -1.0;
+    }
+    double bajo = 0.0;
+    double alto = 1.0;
+    int intentos = 0;
+    while (intentos < 80 &&
+           nooki_priv_epsilon_dp_muestreo(alto, pasos, delta, muestra) > epsilon) {
+        alto *= 2.0;
+        ++intentos;
+    }
+    if (intentos >= 80) {
+        return -1.0;
+    }
+    for (int i = 0; i < 80; ++i) {
+        const double medio = 0.5 * (bajo + alto);
+        const double valor = nooki_priv_epsilon_dp_muestreo(medio, pasos, delta, muestra);
+        if (valor < 0.0 || valor > epsilon) {
+            bajo = medio;
+        } else {
+            alto = medio;
+        }
+    }
+    return alto;
+}
 )nooki";
 }
 

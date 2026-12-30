@@ -3892,6 +3892,12 @@ recorte C y ruido `sigma = ruido * C` (sin amplificación por muestreo), usando 
 mecanismo gaussiano. `privacidad.ruido_dp(epsilon, pasos, delta)` busca el menor multiplicador de
 ruido que cumple ese presupuesto. `pasos` es el número de actualizaciones por lote.
 
+`privacidad.epsilon_dp_muestreo(ruido, pasos, delta, muestra)` y
+`privacidad.ruido_dp_muestreo(epsilon, pasos, delta, muestra)` incorporan la amplificación por
+muestreo uniforme sin reemplazo de una fracción `muestra` por paso (teorema 27 de Wang, Balle y
+Kasiviswanathan). Con `redes.lotes` se usa normalmente `muestra = lote / cuantas`; `muestra = 1`
+coincide con `epsilon_dp`. Ambas devuelven -1 si los argumentos no valen.
+
 ```nooki
 usar privacidad
 usar textos
@@ -3899,6 +3905,8 @@ usar textos
 funcion principal() -> entero {
     imprimir(textos.de_flotante(privacidad.epsilon_dp(2.0, 10, 0.00001)))
     imprimir(textos.de_flotante(privacidad.ruido_dp(1.0, 10, 0.00001)))
+    imprimir(textos.de_flotante(privacidad.epsilon_dp_muestreo(2.0, 10, 0.00001, 0.1)))
+    imprimir(textos.de_flotante(privacidad.ruido_dp_muestreo(1.0, 10, 0.00001, 0.1)))
     retornar 0
 }
 ```

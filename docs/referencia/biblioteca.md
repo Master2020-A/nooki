@@ -917,6 +917,12 @@ publico funcion epsilon_dp(ruido: flotante, pasos: entero, delta: flotante) -> f
 ```text
 publico funcion ruido_dp(epsilon: flotante, pasos: entero, delta: flotante) -> flotante {
 ```
+```text
+publico funcion epsilon_dp_muestreo(ruido: flotante, pasos: entero, delta: flotante,
+```
+```text
+publico funcion ruido_dp_muestreo(epsilon: flotante, pasos: entero, delta: flotante,
+```
 
 ### `red`
 

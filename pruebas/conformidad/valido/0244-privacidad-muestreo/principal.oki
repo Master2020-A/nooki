@@ -1,0 +1,24 @@
+// Contabilidad RDP del mecanismo gaussiano con muestreo sin reemplazo:
+// q=1 reproduce la cota sin muestreo; q<1 amplifica; el inverso da ruido.
+usar privacidad
+usar textos
+
+funcion principal() -> entero {
+    variable base = privacidad.epsilon_dp(2.0, 10, 0.00001)
+    variable q1 = privacidad.epsilon_dp_muestreo(2.0, 10, 0.00001, 1.0)
+    variable ampl = privacidad.epsilon_dp_muestreo(2.0, 10, 0.00001, 0.1)
+    variable mismo = "no"
+    si (q1 >= base - 0.000001 && q1 <= base + 0.000001) { mismo = "si" }
+    variable menor = "no"
+    si (ampl > 0.0 && ampl < base) { menor = "si" }
+    variable ruido = privacidad.ruido_dp_muestreo(1.0, 10, 0.00001, 0.1)
+    variable cota = privacidad.epsilon_dp_muestreo(ruido, 10, 0.00001, 0.1)
+    variable ok = "no"
+    si (ruido > 0.0 && cota <= 1.000001) { ok = "si" }
+    variable invalido = "no"
+    si (privacidad.epsilon_dp_muestreo(2.0, 10, 0.00001, 0.0) < 0.0 &&
+        privacidad.epsilon_dp_muestreo(2.0, 10, 0.00001, 1.5) < 0.0 &&
+        privacidad.ruido_dp_muestreo(1.0, 10, 0.00001, 0.0) < 0.0) { invalido = "si" }
+    imprimir("amplifica " + menor + " q1 " + mismo + " inverso " + ok + " invalido " + invalido)
+    retornar 0
+}

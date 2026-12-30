@@ -2497,6 +2497,22 @@ publico funcion ruido_dp(epsilon: flotante, pasos: entero, delta: flotante) -> f
     }
     retornar alto
 }
+
+// Contabilidad RDP con muestreo sin reemplazo de fraccion `muestra` por paso.
+externo funcion nooki_priv_epsilon_dp_muestreo(ruido: flotante, pasos: entero,
+                                                delta: flotante, muestra: flotante) -> flotante
+externo funcion nooki_priv_ruido_dp_muestreo(epsilon: flotante, pasos: entero,
+                                             delta: flotante, muestra: flotante) -> flotante
+
+publico funcion epsilon_dp_muestreo(ruido: flotante, pasos: entero, delta: flotante,
+                                    muestra: flotante) -> flotante {
+    retornar nooki_priv_epsilon_dp_muestreo(ruido, pasos, delta, muestra)
+}
+
+publico funcion ruido_dp_muestreo(epsilon: flotante, pasos: entero, delta: flotante,
+                                  muestra: flotante) -> flotante {
+    retornar nooki_priv_ruido_dp_muestreo(epsilon, pasos, delta, muestra)
+}
 )nooki";
     }
     if (modulo == "resultado") {

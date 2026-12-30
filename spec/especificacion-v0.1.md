@@ -1,8 +1,8 @@
-# Especificación del lenguaje NOOKI v1.66
+# Especificación del lenguaje NOOKI v1.67
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61), la v1.45 (§62), la v1.46 (§63), la v1.48 (§64, §65 y §66), la v1.49 (§67), la v1.50 (§68), la v1.51 (§69), la v1.52 (§70), la v1.53 (§71), la v1.54 (§72), la v1.55 (§73), la v1.56 (§74), la v1.57 (§75), la v1.58 (§76), la v1.59 (§77), la v1.60 (§78), la v1.61 (§79), la v1.62 (§80), la v1.63 (§81), la v1.64 (§82), la v1.65 (§83) y la v1.66 (§84) |
+| **Estado** | Borrador normativo — v0.1, ampliada en la v0.7 (§18), la v1.1 (§19), la v1.2 (§20) la v1.3 (§21) la v1.4 (§22), la v1.5 (§23), la v1.7 (§24), la v1.8 (§25), la v1.9 (§26), la v1.10 (§27), la v1.11 (§28), la v1.12 (§29), la v1.13 (§30), la v1.14 (§31), la v1.15 (§32), la v1.16 (§33), la v1.17 (§34), la v1.18 (§35), la v1.19 (§36), la v1.20 (§37), la v1.21 (§38), la v1.22 (§39), la v1.23 (§40), la v1.24 (§41), la v1.25 (§42), la v1.26 (§43), la v1.27 (§44), la v1.28 (§45), la v1.29 (§46), la v1.30 (§47), la v1.31 (§48), la v1.32 (§49), la v1.33 (§50), la v1.34 (§51), la v1.35 (§52), la v1.36 (§53), la v1.37 (§54), la v1.38 (§55), la v1.39 (§56), la v1.40 (§57), la v1.41 (§58), la v1.42 (§59), la v1.43 (§60), la v1.44 (§61), la v1.45 (§62), la v1.46 (§63), la v1.48 (§64, §65 y §66), la v1.49 (§67), la v1.50 (§68), la v1.51 (§69), la v1.52 (§70), la v1.53 (§71), la v1.54 (§72), la v1.55 (§73), la v1.56 (§74), la v1.57 (§75), la v1.58 (§76), la v1.59 (§77), la v1.60 (§78), la v1.61 (§79), la v1.62 (§80), la v1.63 (§81), la v1.64 (§82), la v1.65 (§83), la v1.66 (§84) y la v1.67 (§85) |
 | **Fecha** | 2026-11-09 |
 | **Extensión de archivo** | `.oki` |
 | **Gramática** | [`gramatica.ebnf`](gramatica.ebnf) (normativa) |
@@ -3382,3 +3382,15 @@ declaren `ml` y para las funciones de usuario que reciben vectores de flotantes.
 - Devuelve las vueltas hechas o -1 si el modelo, el conjunto o la tasa no son validos.
 - Al terminar actualiza pesos int8, escalas y sesgos del modelo. Los pesos maestros no se
   guardan; `guardar_cuantizada` guarda el modelo int8 resultante.
+
+## 85. Ampliación de la v1.67 — NORMATIVO
+
+### 85.1 Contabilidad RDP con muestreo sin reemplazo
+
+- `privacidad.epsilon_dp(ruido, pasos, delta, muestra)` y
+  `privacidad.ruido_dp_muestreo(epsilon, pasos, delta, muestra)` usan la cota RDP del mecanismo
+  gaussiano con muestreo uniforme sin reemplazo de fraccion `muestra` por paso (teorema 27 de
+  Wang, Balle y Kasiviswanathan). `muestra` debe estar en `(0, 1]`; con `muestra = 1` coincide con
+  la cota sin muestreo `epsilon_dp`. Se conserva el mismo factor conservador de la cota historica.
+- `epsilon_dp_muestreo` devuelve la cota de epsilon y `ruido_dp_muestreo` busca por binaria el menor
+  multiplicador de ruido que la cumple. Devuelven -1 si los argumentos no valen.

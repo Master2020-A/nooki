@@ -3,7 +3,20 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.67.0] — 2026-12-30
+
+### Sprint 313 — Contabilidad RDP con muestreo (2026-12-30)
+
+- `privacidad.epsilon_dp_muestreo` y `privacidad.ruido_dp_muestreo` usan la cota RDP del mecanismo
+  gaussiano con muestreo sin reemplazo (teorema 27 de Wang, Balle y Kasiviswanathan); `muestra`
+  debe estar en `(0, 1]` y con 1 coincide con la cota sin muestreo.
+- Caso `0244-privacidad-muestreo`; 314 casos de conformidad, 243 medidos en memoria, 148 ejemplos
+  del manual, 31 modulos y 522 firmas.
+- Documentacion: spec §85, manual §23 (privacidad), guia, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.66.0] — 2026-12-30
+
 
 ### Sprint 312 — QAT del modelo int8 (2026-12-30)
 
