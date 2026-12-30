@@ -103,6 +103,12 @@ permite migrar modelos y construir ya con `capas`/`autogradf` sin romper program
 - El modelo int8 real se guarda y carga con `guardar_cuantizada`/`cargar_cuantizada` y el formato
   `NOOKIINT`; la inferencia del modelo cargado coincide con la del original. Todavia no entrena.
 
+## Hecho en 1.66.0
+
+- `entrenar_cuantizada` ajusta el modelo int8 con QAT: pesos maestros en doble, cuantizacion
+  simulada en el avance, STE y SGD por ejemplo; al terminar actualiza pesos, escalas y sesgos.
+- Verificacion: caso 0243-int8-entrenar.
+
 ## Riesgos y decisiones
 
 - Los formatos de archivo antiguos son parte de la compatibilidad; no se cambian en esta etapa.

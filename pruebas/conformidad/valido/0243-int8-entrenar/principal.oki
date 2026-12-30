@@ -1,0 +1,41 @@
+// QAT del modelo int8: pesos maestros en doble, cuantizacion simulada
+// en el avance y SGD por ejemplo.
+usar redes
+usar textos
+
+funcion prediccion(q: entero, t: &Vector<flotante>) -> flotante {
+    variable p = redes.probabilidades_cuantizada(q, t)
+    retornar p.obtener(0)
+}
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(1, 1)
+    variable r = 0
+    mientras (r < 5) {
+        variable x = Vector<flotante>.nuevo()
+        variable y = Vector<flotante>.nuevo()
+        variable v = r como flotante / 4.0
+        x.agregar(v)
+        y.agregar(2.0 * v)
+        redes.conjunto_fila(d, &x, &y)
+        r = r + 1
+    }
+    variable red = redes.regresor(1, 1, 3)
+    variable q = redes.cuantizar_int8(red)
+    variable t = Vector<flotante>.nuevo()
+    t.agregar(0.5)
+    variable antes = prediccion(q, &t)
+    variable epocas = redes.entrenar_cuantizada(q, d, 500, 0.1)
+    variable despues = prediccion(q, &t)
+    variable mejora = "no"
+    si (despues > 0.9 && despues > antes) { mejora = "si" }
+    variable invalido = "no"
+    si (redes.entrenar_cuantizada(q, d, 0 - 1, 0.1) < 0 &&
+        redes.entrenar_cuantizada(q, d, 1, 0.0) < 0) { invalido = "si" }
+    imprimir("epocas " + textos.de_entero(epocas) + " mejora " + mejora +
+             " invalido " + invalido)
+    redes.liberar_cuantizada(q)
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

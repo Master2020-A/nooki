@@ -3435,6 +3435,8 @@ externo funcion nooki_ia_gen_int8_clasificar(modelo: entero, x: &Vector<flotante
 externo funcion nooki_ia_gen_int8_liberar(modelo: entero) -> vacio
 externo funcion nooki_ia_gen_int8_guardar(modelo: entero, ruta: &texto) -> entero
 externo funcion nooki_ia_gen_int8_cargar(ruta: &texto) -> entero
+externo funcion nooki_ia_gen_int8_entrenar(modelo: entero, grupo: entero,
+                                                vueltas: entero, tasa: flotante) -> entero
 
 // Crea una copia de inferencia con pesos int8 reales (signed char) y una escala
 // simetrica por capa. La red original no cambia; todavia no entrena, pero puede
@@ -3472,6 +3474,12 @@ publico funcion guardar_cuantizada(modelo: entero, ruta: &texto) -> booleano {
 
 publico funcion cargar_cuantizada(ruta: &texto) -> entero {
     retornar nooki_ia_gen_int8_cargar(ruta)
+}
+
+// Ajusta el modelo int8 con cuantizacion simulada y SGD por ejemplo.
+publico funcion entrenar_cuantizada(modelo: entero, grupo: entero, vueltas: entero,
+                                    tasa: flotante) -> entero {
+    retornar nooki_ia_gen_int8_entrenar(modelo, grupo, vueltas, tasa)
 }
 )";
     }

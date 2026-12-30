@@ -3991,11 +3991,13 @@ funcion principal() -> entero {
 ### Cuantización int8 real
 
 `redes.cuantizar_int8(red)` crea una copia de inferencia con pesos `signed char` y una escala
-simétrica por capa; los sesgos siguen en `float`. La red original no se modifica y el modelo no
-entrena, pero puede guardarse y cargarse. Se consulta con `salidas_cuantizada`,
-`probabilidades_cuantizada` y `clasificar_cuantizada`, se guarda con `guardar_cuantizada`, se
-recupera con `cargar_cuantizada` y se libera con `liberar_cuantizada`. La cuantización in-place
-`redes.cuantizar` sigue siendo la versión simulada.
+simétrica por capa; los sesgos siguen en `float`. La red original no se modifica. Se consulta con
+`salidas_cuantizada`, `probabilidades_cuantizada` y `clasificar_cuantizada`, se guarda con
+`guardar_cuantizada`, se recupera con `cargar_cuantizada`, se ajusta con
+`entrenar_cuantizada(modelo, grupo, vueltas, tasa)` y se libera con `liberar_cuantizada`. El ajuste
+es QAT: mantiene pesos maestros en doble, cuantiza de forma simulada en cada avance y aplica SGD por
+ejemplo con STE; al terminar actualiza pesos int8, escalas y sesgos. Los pesos maestros no se
+guardan. La cuantización in-place `redes.cuantizar` sigue siendo la versión simulada.
 
 ```nooki
 usar redes
@@ -4018,6 +4020,7 @@ funcion principal() -> entero {
     redes.optimizador(red, "adam", 0.05)
     redes.entrenar_conjunto(red, d, 50)
     variable q = redes.cuantizar_int8(red)
+    imprimir(textos.de_entero(redes.entrenar_cuantizada(q, d, 20, 0.05)))
     variable consulta = Vector<flotante>.nuevo()
     consulta.agregar(0.5)
     consulta.agregar(0.5)

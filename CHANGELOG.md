@@ -3,7 +3,19 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.66.0] — 2026-12-30
+
+### Sprint 312 — QAT del modelo int8 (2026-12-30)
+
+- `redes.entrenar_cuantizada` ajusta el modelo int8 con pesos maestros en doble, cuantizacion
+  simetrica simulada por capa, STE y SGD por ejemplo; al terminar actualiza pesos, escalas y sesgos.
+- Caso `0243-int8-entrenar`; 313 casos de conformidad, 242 medidos en memoria, 148 ejemplos del
+  manual, 31 modulos y 520 firmas.
+- Documentacion: spec §84, manual §23 (int8), guia, evaluacion de migracion, LEEME, referencia
+  regenerada y CHANGELOG.
+
 ## [1.65.0] — 2026-12-29
+
 
 ### Sprint 311 — Persistencia del modelo int8 (2026-12-29)
 

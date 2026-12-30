@@ -1214,6 +1214,9 @@ publico funcion guardar_cuantizada(modelo: entero, ruta: &texto) -> booleano {
 ```text
 publico funcion cargar_cuantizada(ruta: &texto) -> entero {
 ```
+```text
+publico funcion entrenar_cuantizada(modelo: entero, grupo: entero, vueltas: entero,
+```
 
 ### `resultado`
 
