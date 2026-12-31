@@ -3,7 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.68.0] — 2026-12-30
+
+### Sprint 314 — Importador ONNX de grafos y decisión sobre bibliotecas (2026-12-30)
+
+- `capas.cargar_onnx` importa grafos con ramas, residuales `Add`, múltiples entradas y múltiples
+  salidas; `capas.adelante_varias` y `capas.salidas_modelo` exponen la evaluación y el número de
+  salidas. Los modelos lineales siguen usando el camino secuencial.
+- Decisión documentada: BLAS CBLAS, oneDNN y GPU/cuBLAS son opcionales, se cargan en ejecución y no
+  se empaquetan; ver `docs/guias/BIBLIOTECAS_OPCIONALES.md`.
+- Caso `0245-onnx-grafo`; 315 casos de conformidad, 244 medidos en memoria, 148 ejemplos del manual,
+  31 módulos y 524 firmas.
+- Documentación: spec §86, manual §23, guía del usuario, guía de bibliotecas opcionales, LEEME,
+  referencia regenerada y CHANGELOG.
+
 ## [1.67.0] — 2026-12-30
+
 
 ### Sprint 313 — Contabilidad RDP con muestreo (2026-12-30)
 

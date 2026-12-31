@@ -3332,6 +3332,9 @@ biblioteca. Se carga en ejecución (`dnnl.dll`/`libdnnl.so`); `NOOKI_ONEDNN` pue
 usa sin lotes y a partir de 250000 operaciones; si no hay biblioteca o falla, se sigue con el camino
 genérico. No cubre f64.
 
+Nooki **no empaqueta** BLAS, oneDNN ni GPU/cuBLAS: la decisión, la carga opcional y la verificación
+están en [`docs/guias/BIBLIOTECAS_OPCIONALES.md`](docs/guias/BIBLIOTECAS_OPCIONALES.md).
+
 ```nooki
 usar tensorf
 usar textos
@@ -3943,8 +3946,15 @@ funcion principal() -> entero {
 
 `capas.cargar_onnx(ruta)` importa una cadena lineal de capas densas desde ONNX y devuelve un modelo
 `secuencial` de `capas` (o 0 si no lo soporta). Admite `MatMul`+`Add`, `Gemm` con `transB`/`alpha`/
-`beta`, activaciones `relu`, `sigmoide`, `tanh` y `softmax`, e `Identity`/`Dropout`; no admite ramas,
-residuales, convoluciones ni constantes. Los pesos se guardan en precisión 64.
+`beta`, activaciones `relu`, `sigmoide`, `tanh` y `softmax`, e `Identity`/`Dropout`. Los pesos se
+guardan en precisión 64.
+
+Desde la v1.68 tambien importa grafos con ramas, conexiones residuales `Add` entre dos tensores y
+varias entradas o salidas. Para esos modelos se usa `capas.salidas_modelo(modelo)` y
+`capas.adelante_varias(modelo, entradas)`, que devuelve un nodo por salida; `capas.adelante` sigue
+sirviendo para una entrada y devuelve la primera salida. Todavia no cubre convoluciones, pooling,
+aplanado, `Add` con una constante dentro del grafo ni operaciones distintas de `MatMul`, `Gemm`,
+`Add`, activaciones, `Identity` y `Dropout`.
 
 ```nooki
 usar tensorf

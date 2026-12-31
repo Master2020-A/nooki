@@ -1617,6 +1617,9 @@ externo funcion nooki_ia_cap_transformer(dimension: entero, cabezas: entero, ocu
 externo funcion nooki_ia_cap_residual(objeto: entero, x: entero) -> entero
 externo funcion nooki_ia_cap_agregar(modelo: entero, capa: entero) -> entero
 externo funcion nooki_ia_cap_adelante(objeto: entero, x: entero) -> entero
+externo funcion nooki_ia_cap_salidas_modelo(objeto: entero) -> entero
+externo funcion nooki_ia_cap_adelante_varias_uno(objeto: entero,
+                                                 entradas: &Vector<entero>, indice: entero) -> entero
 externo funcion nooki_ia_cap_parametros_total(objeto: entero) -> entero
 externo funcion nooki_ia_cap_parametro(objeto: entero, indice: entero) -> entero
 externo funcion nooki_ia_cap_descenso(objeto: entero, tasa: flotante) -> entero
@@ -1713,6 +1716,23 @@ publico funcion agregar(modelo: entero, capa: entero) -> booleano {
 // nodo de salida.
 publico funcion adelante(objeto: entero, x: entero) -> entero {
     retornar nooki_ia_cap_adelante(objeto, x)
+}
+
+// Salidas de un modelo: 1 en secuenciales, N en grafos importados de ONNX.
+publico funcion salidas_modelo(objeto: entero) -> entero {
+    retornar nooki_ia_cap_salidas_modelo(objeto)
+}
+
+// Avance con varias entradas; devuelve una salida por nodo de salida.
+publico funcion adelante_varias(objeto: entero, entradas: &Vector<entero>) -> Vector<entero> {
+    variable resultado = Vector<entero>.nuevo()
+    variable cuantas = nooki_ia_cap_salidas_modelo(objeto)
+    variable i = 0
+    mientras (i < cuantas) {
+        resultado.agregar(nooki_ia_cap_adelante_varias_uno(objeto, entradas, i))
+        i = i + 1
+    }
+    retornar resultado
 }
 
 // Nodos hoja de autogradf que son los parámetros de la capa o del modelo.

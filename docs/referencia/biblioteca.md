@@ -294,6 +294,12 @@ publico funcion agregar(modelo: entero, capa: entero) -> booleano {
 publico funcion adelante(objeto: entero, x: entero) -> entero {
 ```
 ```text
+publico funcion salidas_modelo(objeto: entero) -> entero {
+```
+```text
+publico funcion adelante_varias(objeto: entero, entradas: &Vector<entero>) -> Vector<entero> {
+```
+```text
 publico funcion parametros(objeto: entero) -> Vector<entero> {
 ```
 ```text

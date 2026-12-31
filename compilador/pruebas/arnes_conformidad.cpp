@@ -147,6 +147,28 @@ std::string ejecutar_binario(const fs::path& binario) {
     return salida;
 }
 
+/// Copia los recursos del caso al directorio de trabajo actual y devuelve las
+/// copias para retirarlas después de ejecutar.
+std::vector<fs::path> copiar_recursos(const Caso& caso) {
+    std::vector<fs::path> copiados;
+    const fs::path origen = caso.directorio / "recursos";
+    if (!fs::is_directory(origen)) {
+        return copiados;
+    }
+    for (const fs::directory_entry& entrada : fs::directory_iterator(origen)) {
+        if (!entrada.is_regular_file()) {
+            continue;
+        }
+        const fs::path destino = fs::current_path() / entrada.path().filename();
+        std::error_code error;
+        fs::copy_file(entrada.path(), destino, fs::copy_options::overwrite_existing, error);
+        if (!error) {
+            copiados.push_back(destino);
+        }
+    }
+    return copiados;
+}
+
 /// Compila un caso válido y compara su salida con `esperado.txt`.
 bool compilar_y_comparar(const Caso& caso, std::string& esperado, std::string& obtenido) {
     const fs::path directorio = fs::temp_directory_path() / "nooki_conformidad";
@@ -172,8 +194,12 @@ bool compilar_y_comparar(const Caso& caso, std::string& esperado, std::string& o
         return false;
     }
 
+    const std::vector<fs::path> recursos = copiar_recursos(caso);
     obtenido = nooki::normalizar_saltos(ejecutar_binario(resultado.binario));
     std::error_code ignorado;
+    for (const fs::path& recurso : recursos) {
+        fs::remove(recurso, ignorado);
+    }
     fs::remove(resultado.binario, ignorado);
     return obtenido == esperado;
 }

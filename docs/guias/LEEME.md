@@ -1,6 +1,6 @@
 # Guías de Nooki
 
-Cuatro documentos para cuatro necesidades distintas. Todos describen la implementación
+Cinco documentos para cinco necesidades distintas. Todos describen la implementación
 **Nooki 1.0.0 (edición 2026)** y se apoyan en el código y en programas ejecutados.
 
 | Guía | Para quién | Qué responde |
@@ -9,6 +9,7 @@ Cuatro documentos para cuatro necesidades distintas. Todos describen la implemen
 | **[Guía del administrador](GUIA_DEL_ADMINISTRADOR.md)** | quien instala y mantiene Nooki | requisitos, instalación, backend de C, proyectos, CI, editores/LSP, seguridad y diagnóstico de fallos |
 | **[Guía del desarrollador](GUIA_DEL_DESARROLLADOR.md)** | quien va a leer o extender el compilador | arquitectura, mapa del código, pruebas, cómo añadir sintaxis, diagnósticos, biblioteca, CLI y LSP |
 | **[Referencia del lenguaje](REFERENCIA_DEL_LENGUAJE.md)** | quien necesita consultar | léxico, tipos, operadores, sentencias, declaraciones, propiedad, biblioteca, diagnósticos, CLI y gramática |
+| **[Bibliotecas externas opcionales](BIBLIOTECAS_OPCIONALES.md)** | quien administra aceleradores | BLAS CBLAS, oneDNN y GPU/cuBLAS: decisión, carga opcional y verificación |
 
 ## Versiones PDF
 
