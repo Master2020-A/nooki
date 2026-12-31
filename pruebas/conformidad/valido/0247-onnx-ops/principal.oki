@@ -1,0 +1,43 @@
+// Importacion ONNX de Add con constante, Sub y Mul dentro de un grafo.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(1)
+    f.agregar(2)
+    variable x = Vector<flotante>.nuevo()
+    x.agregar(1.0)
+    x.agregar(0.5)
+    variable modelo = capas.cargar_onnx("ops.onnx")
+    variable ok = "no"
+    si (modelo != 0) {
+        variable marca = autogradf.marca()
+        variable t = tensorf.desde(&x, &f, 64)
+        variable h = autogradf.hoja(t)
+        tensorf.liberar(t)
+        variable y = capas.adelante(modelo, h)
+        variable v = valores_de(y)
+        si (v.largo() == 2) {
+            variable d0 = v.obtener(0) - 1.0
+            variable d1 = v.obtener(1) - 1.0
+            si (d0 < 0.0) { d0 = 0.0 - d0 }
+            si (d1 < 0.0) { d1 = 0.0 - d1 }
+            si (d0 < 0.00001 && d1 < 0.00001) { ok = "si" }
+        }
+        autogradf.soltar_hasta(marca)
+        capas.liberar(modelo)
+    }
+    imprimir("ops " + ok)
+    autogradf.liberar(0)
+    retornar 0
+}

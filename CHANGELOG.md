@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.69.0] — 2026-12-30
+
+### Sprint 315 — Conv, pooling y flatten en ONNX (2026-12-30)
+
+- `capas.cargar_onnx` importa `Conv` 2D NCHW/OIHW, `MaxPool`/`AveragePool` sin relleno y
+  `Flatten`; los pesos se transponen a la disposicion interna de `capas`.
+- Importa `Sub`/`Mul` entre tensores dinamicos y `Add` con una constante; los modelos lineales
+  siguen usando el camino secuencial.
+- Casos `0246-onnx-conv-pool` y `0247-onnx-ops`; 317 casos de conformidad, 246 medidos en memoria,
+  148 ejemplos del manual, 31 modulos y 524 firmas.
+- Documentacion: spec §87, manual §23 (ONNX), guia del usuario, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.68.0] — 2026-12-30
+
 
 ### Sprint 314 — Importador ONNX de grafos y decisión sobre bibliotecas (2026-12-30)
 

@@ -3952,9 +3952,12 @@ guardan en precisión 64.
 Desde la v1.68 tambien importa grafos con ramas, conexiones residuales `Add` entre dos tensores y
 varias entradas o salidas. Para esos modelos se usa `capas.salidas_modelo(modelo)` y
 `capas.adelante_varias(modelo, entradas)`, que devuelve un nodo por salida; `capas.adelante` sigue
-sirviendo para una entrada y devuelve la primera salida. Todavia no cubre convoluciones, pooling,
-aplanado, `Add` con una constante dentro del grafo ni operaciones distintas de `MatMul`, `Gemm`,
-`Add`, activaciones, `Identity` y `Dropout`.
+sirviendo para una entrada y devuelve la primera salida.
+
+Desde la v1.69 importa `Conv` 2D NCHW/OIHW (paso y relleno simetricos, `group = 1`, dilatacion 1),
+`MaxPool`/`AveragePool` sin relleno y `Flatten`, ademas de `Sub`/`Mul` entre tensores dinamicos y
+`Add` con una constante. Sigue sin cubrir pooling con relleno, `BatchNormalization`, `Pad`,
+`Reshape` dinamico ni exportar un grafo importado.
 
 ```nooki
 usar tensorf
