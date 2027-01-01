@@ -13832,6 +13832,154 @@ long long nooki_ia_gen_entrenar_privado_capas(long long manejador, long long con
     return hechas;
 }
 
+long long nooki_ia_gen_entrenar_privado_muestreo(long long manejador,
+                                               long long conjunto, long long pasos,
+                                               long long lote, double recorte, double ruido) {
+    nooki_gen_red* red = nooki_gen_de(manejador);
+    nooki_gen_conjunto* c = nooki_gen_conj_de(conjunto);
+    if (red == NULL || c == NULL || pasos < 0 || lote < 1 || recorte <= 0.0 ||
+        ruido < 0.0) {
+        return -1;
+    }
+    if (!nooki_gen_finalizar(red) || !nooki_gen_config_valida(red) ||
+        !nooki_gen_conjunto_compatible(red, c)) {
+        return -1;
+    }
+    if (lote > c->cuantas) {
+        return -1;
+    }
+    if (pasos == 0) {
+        return 0;
+    }
+    nooki_gen_capas_cache_libre(red);
+    const long long modelo = nooki_ia_red_a_capas(manejador);
+    if (modelo == 0) {
+        return -1;
+    }
+    nooki_ia_cap_modo(modelo, 1);
+    nooki_gen_mapa_capas mapa;
+    if (!nooki_gen_mapa_capas_crear(red, modelo, &mapa)) {
+        nooki_ia_cap_liberar(modelo);
+        return -1;
+    }
+    nooki_gen_lienzo L;
+    nooki_gen_lienzo S;
+    if (!nooki_gen_lienzo_crear(red, &L)) {
+        nooki_gen_mapa_capas_libre(&mapa);
+        nooki_ia_cap_liberar(modelo);
+        return -1;
+    }
+    if (!nooki_gen_lienzo_crear(red, &S)) {
+        nooki_gen_lienzo_libre(&L);
+        nooki_gen_mapa_capas_libre(&mapa);
+        nooki_ia_cap_liberar(modelo);
+        return -1;
+    }
+    int* indices = (int*)malloc((size_t)c->cuantas * sizeof(int));
+    if (indices == NULL) {
+        nooki_gen_lienzo_libre(&S);
+        nooki_gen_lienzo_libre(&L);
+        nooki_gen_mapa_capas_libre(&mapa);
+        nooki_ia_cap_liberar(modelo);
+        return -1;
+    }
+    const long long forma_entrada[1] = {c->entradas};
+    const long long forma_salida[1] = {c->salidas};
+    long long hechas = 0;
+    const int lot = (int)lote;
+    for (long long paso = 0; paso < pasos; ++paso) {
+        for (int i = 0; i < c->cuantas; ++i) {
+            indices[i] = i;
+        }
+        for (int i = c->cuantas - 1; i > 0; --i) {
+            const unsigned int r = nooki_gen_azar_entero(&red->rng_entrenamiento);
+            const int j = (int)(r % (unsigned int)(i + 1));
+            const int tmp = indices[i];
+            indices[i] = indices[j];
+            indices[j] = tmp;
+        }
+        nooki_gen_lienzo_cero(&L);
+        for (int b = 0; b < lot; ++b) {
+                const int m = indices[b];
+                const double* fila_x = c->xs + (size_t)m * (size_t)c->entradas;
+                const double* fila_y = c->ys + (size_t)m * (size_t)c->salidas;
+                double peso = 1.0;
+                if (red->hay_pesos_clase && red->perdida == NOOKI_GEN_ENTROPIA) {
+                    int clase = 0;
+                    for (int j = 1; j < c->salidas; ++j) {
+                        if (fila_y[j] > fila_y[clase]) {
+                            clase = j;
+                        }
+                    }
+                    peso = red->pesos_clase[clase];
+                }
+                nooki_gen_lienzo_cero(&S);
+                const long long marca = nooki_ia_ag_marca();
+                const long long tx = nooki_tf_crear(forma_entrada, 1, 64, 0.0);
+                nooki_tf* txv = nooki_tf_de(tx);
+                for (int i = 0; i < c->entradas && txv != NULL; ++i) {
+                    nooki_tf_escribir(txv, i, fila_x[i]);
+                }
+                const long long ty = nooki_tf_crear(forma_salida, 1, 64, 0.0);
+                nooki_tf* tyv = nooki_tf_de(ty);
+                for (int j = 0; j < c->salidas && tyv != NULL; ++j) {
+                    nooki_tf_escribir(tyv, j, fila_y[j]);
+                }
+                const long long x = tx != 0 ? nooki_ia_ag_hoja(tx) : 0;
+                const long long y = ty != 0 ? nooki_ia_ag_hoja(ty) : 0;
+                nooki_ia_tf_liberar(tx);
+                nooki_ia_tf_liberar(ty);
+                if (x != 0 && y != 0) {
+                    const long long pred = nooki_ia_cap_adelante(modelo, x);
+                    const long long perdida =
+                        pred != 0 ? nooki_gen_capas_perdida(red, pred, y, peso) : 0;
+                    if (perdida != 0) {
+                        nooki_ia_ag_atras(perdida);
+                        for (int l = 0; l < mapa.n; ++l) {
+                            nooki_gen_capa* c_old = mapa.capas[l];
+                            const long long totalw =
+                                (long long)c_old->entradas * c_old->salidas;
+                            long long grad = nooki_ia_ag_gradiente(mapa.pesos[l]);
+                            nooki_tf* g = nooki_tf_de(grad);
+)nooki"
+           R"nooki(                            if (g != NULL && g->total == totalw) {
+                                for (long long k = 0; k < totalw; ++k) {
+                                    S.gw[l + 1][k] = nooki_tf_leer(g, k);
+                                }
+                            }
+                            if (grad != 0) {
+                                nooki_ia_tf_liberar(grad);
+                            }
+                            grad = nooki_ia_ag_gradiente(mapa.sesgos[l]);
+                            g = nooki_tf_de(grad);
+                            if (g != NULL && g->total == c_old->salidas) {
+                                for (int j = 0; j < c_old->salidas; ++j) {
+                                    S.gb[l + 1][j] = nooki_tf_leer(g, j);
+                                }
+                            }
+                            if (grad != 0) {
+                                nooki_ia_tf_liberar(grad);
+                            }
+                        }
+                        nooki_gen_acumular_recortado(&L, &S, recorte);
+                    }
+                }
+                nooki_ia_ag_soltar_hasta(marca);
+        }
+        nooki_gen_aplicar_ruido(red, &L, recorte * ruido);
+        nooki_gen_aplicar(red, &L, lot);
+        nooki_gen_capas_sincronizar(red, &mapa);
+        hechas += 1;
+    }
+    free(indices);
+    nooki_gen_lienzo_libre(&S);
+    nooki_gen_lienzo_libre(&L);
+    nooki_gen_mapa_capas_libre(&mapa);
+    nooki_ia_cap_liberar(modelo);
+    nooki_gen_capas_cache_libre(red);
+    return hechas;
+}
+
 double nooki_gen_capas_perdida_val(nooki_gen_red* red, const nooki_gen_conjunto* c,
                                    long long modelo) {
     if (red == NULL || c == NULL || modelo == 0) {
@@ -13952,8 +14100,7 @@ long long nooki_ia_gen_int8_crear_capas(long long manejador) {
     m->n_capas = red->n_ocultas + 1;
     m->perdida = red->perdida;
     m->anchos = (int*)calloc((size_t)m->n_capas + 1, sizeof(int));
-)nooki"
-           R"nooki(    m->activaciones = (int*)calloc((size_t)m->n_capas, sizeof(int));
+    m->activaciones = (int*)calloc((size_t)m->n_capas, sizeof(int));
     m->pesos = (signed char**)calloc((size_t)m->n_capas, sizeof(signed char*));
     m->escalas = (double*)calloc((size_t)m->n_capas, sizeof(double));
     m->sesgos = (float**)calloc((size_t)m->n_capas, sizeof(float*));
@@ -14053,7 +14200,8 @@ double nooki_ia_gen_comprobar_gradiente_capas(long long manejador, long long con
     if (red == NULL || c == NULL || !nooki_gen_finalizar(red) ||
         !nooki_gen_config_valida(red) || !nooki_gen_conjunto_compatible(red, c) ||
         red->dropout > 0.0) {
-        return -1.0;
+)nooki"
+           R"nooki(        return -1.0;
     }
     const double* x = c->xs;
     const double* y = c->ys;
@@ -14203,8 +14351,7 @@ long long nooki_ia_gen_int8_entrenar(long long manejador, long long grupo, long 
     if (mw == NULL || mb == NULL) {
         free(mw);
         free(mb);
-)nooki"
-           R"nooki(        return -1;
+        return -1;
     }
     int bien = 1;
     long long max_total = 0;
@@ -14306,7 +14453,8 @@ long long nooki_ia_gen_int8_entrenar(long long manejador, long long grupo, long 
                 break;
             }
             const double* x = c->xs + (size_t)muestra * (size_t)c->entradas;
-            const double* y = c->ys + (size_t)muestra * (size_t)c->salidas;
+)nooki"
+           R"nooki(            const double* y = c->ys + (size_t)muestra * (size_t)c->salidas;
             const long long marca = nooki_ia_ag_marca();
             const long long tx = nooki_tf_crear(forma_entrada, 1, 64, 0.0);
             nooki_tf* txv = nooki_tf_de(tx);
@@ -14497,8 +14645,7 @@ static double nooki_priv_func(double x, double sigma2) {
 }
 
 static double nooki_priv_cgf(double x, double sigma2) {
-)nooki"
-           R"nooki(    return x * (x + 1.0) / (2.0 * sigma2);
+    return x * (x + 1.0) / (2.0 * sigma2);
 }
 
 static void nooki_priv_forward_diffs(int n, double sigma2, double* deltas) {
@@ -14604,7 +14751,8 @@ double nooki_priv_epsilon_dp_muestreo(double ruido, long long pasos, double delt
 }
 
 double nooki_priv_ruido_dp_muestreo(double epsilon, long long pasos, double delta,
-                                    double muestra) {
+)nooki"
+           R"nooki(                                    double muestra) {
     if (epsilon <= 0.0 || pasos < 1 || delta <= 0.0 || delta >= 1.0 ||
         muestra <= 0.0 || muestra > 1.0) {
         return -1.0;
@@ -14785,8 +14933,7 @@ static long long nooki_oni_hoja_valores(const long long* forma, int rango, const
 static long long nooki_oni_crear_batch_norm(const double* escala, const double* sesgo,
                                             const double* media, const double* varianza,
                                             int canales, double epsilon) {
-)nooki"
-           R"nooki(    if (escala == NULL || sesgo == NULL || media == NULL || varianza == NULL || canales < 1) {
+    if (escala == NULL || sesgo == NULL || media == NULL || varianza == NULL || canales < 1) {
         return 0;
     }
     double* a = (double*)malloc((size_t)canales * sizeof(double));
@@ -14923,7 +15070,8 @@ static int nooki_oni_relleno(const nooki_oni_nodo* n, int* relleno) {
         return 0;
     }
     *relleno = n->pads[0];
-    return 1;
+)nooki"
+           R"nooki(    return 1;
 }
 
 static int nooki_oni_sin_dilatacion(const nooki_oni_nodo* n) {
@@ -15085,8 +15233,7 @@ static long long nooki_oni_grafo_a_capas(nooki_oni_grafo* g) {
                 !nooki_oni_relleno(nodo, &relleno)) {
                 bien = 0;
                 break;
-)nooki"
-           R"nooki(            }
+            }
             nooki_oni_tensor* w = nooki_oni_buscar(g, nodo->entradas[1]);
             if (w == NULL || w->rango != 4 || w->valores == NULL) {
                 bien = 0;
@@ -15171,7 +15318,8 @@ static long long nooki_oni_grafo_a_capas(nooki_oni_grafo* g) {
                                                                : NOOKI_CAP_AVGPOOL2D;
             const long long capa = nooki_oni_crear_pool(
                 tipo, nodo->kernel_shape[0], nodo->kernel_shape[1], paso, relleno,
-                nodo->count_include_pad);
+)nooki"
+           R"nooki(                nodo->count_include_pad);
             if (capa == 0 || siguiente >= maximo) {
                 if (capa != 0) {
                     nooki_ia_cap_liberar(capa);
@@ -15313,8 +15461,7 @@ static long long nooki_oni_grafo_a_capas(nooki_oni_grafo* g) {
                 nuevo->entrada1 = in1;
                 nuevo->extra = nodo->allowzero;
                 bien = nooki_oni_mapa_agregar(&mapa, &nmapa, &capmapa, nodo->salida,
-)nooki"
-           R"nooki(                                              siguiente);
+                                              siguiente);
                 siguiente += 1;
             } else {
                 nooki_oni_tensor* forma = nooki_oni_buscar(g, nodo->entradas[1]);
@@ -15399,7 +15546,8 @@ static long long nooki_oni_grafo_a_capas(nooki_oni_grafo* g) {
             nuevo->capa = 0;
             nuevo->entrada0 = in0;
             nuevo->entrada1 = in1;
-            bien = nooki_oni_mapa_agregar(&mapa, &nmapa, &capmapa, nodo->salida, siguiente);
+)nooki"
+           R"nooki(            bien = nooki_oni_mapa_agregar(&mapa, &nmapa, &capmapa, nodo->salida, siguiente);
             siguiente += 1;
         } else if (strcmp(nodo->op, "Relu") == 0 || strcmp(nodo->op, "Sigmoid") == 0 ||
                    strcmp(nodo->op, "Tanh") == 0 || strcmp(nodo->op, "Softmax") == 0) {

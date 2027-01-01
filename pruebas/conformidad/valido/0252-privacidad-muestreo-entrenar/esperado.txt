@@ -1,0 +1,3 @@
+pasos 100
+exactitud 1
+invalido -1 -1

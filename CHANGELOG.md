@@ -3,7 +3,20 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.73.0] — 2026-12-31
+
+### Sprint 319 — DP-SGD con muestreo independiente (2026-12-31)
+
+- `redes.entrenar_privado_muestreo` muestrea de forma independiente un subconjunto uniforme de
+  `lote` ejemplos por paso, con recorte, ruido y optimizador; la contabilidad coincide con
+  `privacidad.epsilon_dp_muestreo(ruido, pasos, delta, lote / cuantas)`.
+- Caso `0252-privacidad-muestreo-entrenar`; 322 casos de conformidad, 251 medidos en memoria, 148
+  ejemplos del manual, 31 modulos y 525 firmas.
+- Documentacion: spec §91, manual §23 (privacidad), guia del usuario, LEEME, referencia
+  regenerada y CHANGELOG.
+
 ## [1.72.0] — 2026-12-31
+
 
 ### Sprint 318 — Pad y Reshape en ONNX (2026-12-31)
 

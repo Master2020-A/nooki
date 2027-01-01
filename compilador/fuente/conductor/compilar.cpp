@@ -3462,6 +3462,19 @@ publico funcion entrenar_privado(red: entero, grupo: entero, vueltas: entero,
     retornar nooki_ia_gen_entrenar_privado(red, grupo, vueltas, recorte, ruido)
 }
 
+externo funcion nooki_ia_gen_entrenar_privado_muestreo(red: entero, grupo: entero,
+                                                       pasos: entero, lote: entero,
+                                                       recorte: flotante,
+                                                       ruido: flotante) -> entero
+
+// DP-SGD con muestreo independiente sin reemplazo en cada paso. `lote` debe estar
+// entre 1 y el numero de ejemplos; para la contabilidad, usa `muestra = lote / cuantas`.
+publico funcion entrenar_privado_muestreo(red: entero, grupo: entero, pasos: entero,
+                                          lote: entero, recorte: flotante,
+                                          ruido: flotante) -> entero {
+    retornar nooki_ia_gen_entrenar_privado_muestreo(red, grupo, pasos, lote, recorte, ruido)
+}
+
 /* --- Modelo int8 real (solo inferencia) --- */
 
 externo funcion nooki_ia_gen_int8_crear(red: entero) -> entero

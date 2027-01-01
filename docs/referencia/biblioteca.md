@@ -1206,6 +1206,9 @@ publico funcion cuantizar(red: entero, bits: entero) -> booleano {
 publico funcion entrenar_privado(red: entero, grupo: entero, vueltas: entero,
 ```
 ```text
+publico funcion entrenar_privado_muestreo(red: entero, grupo: entero, pasos: entero,
+```
+```text
 publico funcion cuantizar_int8(red: entero) -> entero {
 ```
 ```text

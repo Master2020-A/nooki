@@ -1,0 +1,31 @@
+// DP-SGD con muestreo independiente sin reemplazo por paso.
+usar redes
+usar textos
+
+funcion principal() -> entero {
+    variable d = redes.conjunto(3, 2)
+    variable r = 0
+    mientras (r < 12) {
+        variable x = Vector<flotante>.nuevo()
+        x.agregar((r como flotante - 5.5) / 5.0)
+        x.agregar(((r * 7) % 5) como flotante / 4.0)
+        x.agregar(((r * 3) % 7) como flotante / 6.0)
+        variable cual = 0
+        si (r >= 6) { cual = 1 }
+        redes.conjunto_clase(d, &x, cual)
+        r = r + 1
+    }
+    variable red = redes.clasificador(3, 2, 17)
+    redes.agregar_capa(red, 8, "relu")
+    redes.optimizador(red, "adam", 0.05)
+    variable pasos = redes.entrenar_privado_muestreo(red, d, 100, 4, 1.0, 0.1)
+    variable exactitud = redes.exactitud(red, d)
+    variable malo = redes.entrenar_privado_muestreo(red, d, 1, 0, 1.0, 0.1)
+    variable malo2 = redes.entrenar_privado_muestreo(red, d, 1, 13, 1.0, 0.1)
+    imprimir("pasos " + textos.de_entero(pasos))
+    imprimir("exactitud " + textos.de_flotante(exactitud))
+    imprimir("invalido " + textos.de_entero(malo) + " " + textos.de_entero(malo2))
+    redes.liberar_red(red)
+    redes.liberar_conjunto(d)
+    retornar 0
+}

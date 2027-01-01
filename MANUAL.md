@@ -3860,6 +3860,11 @@ cada ejemplo a norma `recorte`, suma los del lote y añade ruido gaussiano de de
 `recorte * ruido` antes del optimizador. Devuelve las vueltas hechas o -1 si los argumentos no valen.
 La contabilidad del presupuesto de privacidad no se hace aquí; `ruido` es el multiplicador sigma.
 
+`redes.entrenar_privado_muestreo(red, grupo, pasos, lote, recorte, ruido)` hace lo mismo pero
+muestrea de forma independiente un subconjunto uniforme de `lote` ejemplos distintos en cada paso.
+Así la contabilidad coincide exactamente con
+`privacidad.epsilon_dp_muestreo(ruido, pasos, delta, lote / cuantas)`.
+
 ```nooki
 usar redes
 usar textos
