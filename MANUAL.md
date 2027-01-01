@@ -3955,8 +3955,9 @@ varias entradas o salidas. Para esos modelos se usa `capas.salidas_modelo(modelo
 sirviendo para una entrada y devuelve la primera salida.
 
 Desde la v1.69 importa `Conv` 2D NCHW/OIHW (paso y relleno simetricos, `group = 1`, dilatacion 1),
-`MaxPool`/`AveragePool` sin relleno y `Flatten`, ademas de `Sub`/`Mul` entre tensores dinamicos y
-`Add` con una constante. Sigue sin cubrir pooling con relleno, `BatchNormalization`, `Pad`,
+`MaxPool`/`AveragePool` y `Flatten`, ademas de `Sub`/`Mul` entre tensores dinamicos y `Add` con una
+constante. Desde la v1.70 el pooling admite relleno simetrico y `AveragePool` respeta
+`count_include_pad`. Sigue sin cubrir `ceil_mode`, `auto_pad`, `BatchNormalization`, `Pad`,
 `Reshape` dinamico ni exportar un grafo importado.
 
 ```nooki

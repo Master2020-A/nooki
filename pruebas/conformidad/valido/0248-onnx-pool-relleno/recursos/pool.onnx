@@ -1,0 +1,27 @@
+nooki-prueba1.0:Æ
+@
+xm"MaxPool*
+kernel_shapeB*
+stridesB*
+padsB
+
+mmax"Flatten
+E
+xa0"AveragePool*
+kernel_shapeB*
+stridesB*
+padsB
+
+a0avg0"Flatten
+\
+xa1"AveragePool*
+kernel_shapeB*
+stridesB*
+padsB*
+count_include_pad
+
+a1avg1"FlattenpoolZ
+xb
+maxb
+avg0b
+avg1B

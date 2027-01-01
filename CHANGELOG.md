@@ -3,7 +3,21 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.70.0] — 2026-12-31
+
+### Sprint 316 — Pooling con relleno y count_include_pad (2026-12-31)
+
+- `MaxPool` y `AveragePool` importados de ONNX aceptan relleno simetrico; `MaxPool` rellena con
+  menos infinito y `AveragePool` respeta `count_include_pad` (0: solo posiciones validas; 1: area
+  completa del kernel).
+- Se añaden variantes de `im2col` con valor de relleno y una mascara de posiciones validas.
+- Caso `0248-onnx-pool-relleno`; 318 casos de conformidad, 247 medidos en memoria, 148 ejemplos del
+  manual, 31 modulos y 524 firmas.
+- Documentacion: spec §88, manual §23 (ONNX), guia del usuario, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.69.0] — 2026-12-30
+
 
 ### Sprint 315 — Conv, pooling y flatten en ONNX (2026-12-30)
 

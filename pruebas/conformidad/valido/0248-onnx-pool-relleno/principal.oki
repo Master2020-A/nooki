@@ -1,0 +1,109 @@
+// Pooling con relleno: MaxPool con -inf y AveragePool con y sin contar el relleno.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion cerca(a: flotante, b: flotante) -> entero {
+    variable d = a - b
+    si (d < 0.0) { d = 0.0 - d }
+    si (d < 0.00001) { retornar 1 }
+    retornar 0
+}
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(1)
+    f.agregar(1)
+    f.agregar(2)
+    f.agregar(2)
+    variable x = Vector<flotante>.nuevo()
+    x.agregar(0.0 - 4.0)
+    x.agregar(2.0)
+    x.agregar(3.0)
+    x.agregar(4.0)
+    variable modelo = capas.cargar_onnx("pool.onnx")
+    variable max_ok = "no"
+    variable avg0_ok = "no"
+    variable avg1_ok = "no"
+    si (modelo != 0) {
+        variable marca = autogradf.marca()
+        variable t = tensorf.desde(&x, &f, 64)
+        variable h = autogradf.hoja(t)
+        tensorf.liberar(t)
+        variable entradas = Vector<entero>.nuevo()
+        entradas.agregar(h)
+        variable nodos = capas.adelante_varias(modelo, &entradas)
+        si (nodos.largo() == 3) {
+            variable v = valores_de(nodos.obtener(0))
+            variable bien = 1
+            variable esperado = Vector<flotante>.nuevo()
+            esperado.agregar(0.0 - 4.0)
+            esperado.agregar(2.0)
+            esperado.agregar(2.0)
+            esperado.agregar(3.0)
+            esperado.agregar(4.0)
+            esperado.agregar(4.0)
+            esperado.agregar(3.0)
+            esperado.agregar(4.0)
+            esperado.agregar(4.0)
+            si (v.largo() != 9) { bien = 0 }
+            variable i = 0
+            mientras (i < v.largo() && i < 9) {
+                si (cerca(v.obtener(i), esperado.obtener(i)) == 0) { bien = 0 }
+                i = i + 1
+            }
+            si (bien == 1) { max_ok = "si" }
+            esperado = Vector<flotante>.nuevo()
+            esperado.agregar(0.0 - 4.0)
+            esperado.agregar(0.0 - 1.0)
+            esperado.agregar(2.0)
+            esperado.agregar(0.0 - 0.5)
+            esperado.agregar(1.25)
+            esperado.agregar(3.0)
+            esperado.agregar(3.0)
+            esperado.agregar(3.5)
+            esperado.agregar(4.0)
+            v = valores_de(nodos.obtener(1))
+            bien = 1
+            si (v.largo() != 9) { bien = 0 }
+            i = 0
+            mientras (i < v.largo() && i < 9) {
+                si (cerca(v.obtener(i), esperado.obtener(i)) == 0) { bien = 0 }
+                i = i + 1
+            }
+            si (bien == 1) { avg0_ok = "si" }
+            esperado = Vector<flotante>.nuevo()
+            esperado.agregar(0.0 - 1.0)
+            esperado.agregar(0.0 - 0.5)
+            esperado.agregar(0.5)
+            esperado.agregar(0.0 - 0.25)
+            esperado.agregar(1.25)
+            esperado.agregar(1.5)
+            esperado.agregar(0.75)
+            esperado.agregar(1.75)
+            esperado.agregar(1.0)
+            v = valores_de(nodos.obtener(2))
+            bien = 1
+            si (v.largo() != 9) { bien = 0 }
+            i = 0
+            mientras (i < v.largo() && i < 9) {
+                si (cerca(v.obtener(i), esperado.obtener(i)) == 0) { bien = 0 }
+                i = i + 1
+            }
+            si (bien == 1) { avg1_ok = "si" }
+        }
+        autogradf.soltar_hasta(marca)
+        capas.liberar(modelo)
+    }
+    imprimir("max " + max_ok + " avg0 " + avg0_ok + " avg1 " + avg1_ok)
+    autogradf.liberar(0)
+    retornar 0
+}
