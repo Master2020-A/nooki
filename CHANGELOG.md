@@ -3,7 +3,19 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.71.0] — 2026-12-31
+
+### Sprint 317 — BatchNormalization de inferencia en ONNX (2026-12-31)
+
+- `capas.cargar_onnx` importa `BatchNormalization` con `training_mode = 0`: precomputa la
+  transformacion afina por canal y la aplica a la entrada NCHW.
+- Caso `0249-onnx-batchnorm`; 319 casos de conformidad, 248 medidos en memoria, 148 ejemplos del
+  manual, 31 modulos y 524 firmas.
+- Documentacion: spec §89, manual §23 (ONNX), guia del usuario, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.70.0] — 2026-12-31
+
 
 ### Sprint 316 — Pooling con relleno y count_include_pad (2026-12-31)
 
