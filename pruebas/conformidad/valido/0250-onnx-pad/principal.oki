@@ -1,0 +1,72 @@
+// Pad constante de ONNX con relleno por eje.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion cerca(a: flotante, b: flotante) -> entero {
+    variable d = a - b
+    si (d < 0.0) { d = 0.0 - d }
+    si (d < 0.00001) { retornar 1 }
+    retornar 0
+}
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(1)
+    f.agregar(1)
+    f.agregar(2)
+    f.agregar(2)
+    variable x = Vector<flotante>.nuevo()
+    x.agregar(1.0)
+    x.agregar(2.0)
+    x.agregar(3.0)
+    x.agregar(4.0)
+    variable modelo = capas.cargar_onnx("pad.onnx")
+    variable ok = "no"
+    si (modelo != 0) {
+        variable marca = autogradf.marca()
+        variable t = tensorf.desde(&x, &f, 64)
+        variable h = autogradf.hoja(t)
+        tensorf.liberar(t)
+        variable y = capas.adelante(modelo, h)
+        variable v = valores_de(y)
+        variable esperado = Vector<flotante>.nuevo()
+        esperado.agregar(9.0)
+        esperado.agregar(9.0)
+        esperado.agregar(9.0)
+        esperado.agregar(9.0)
+        esperado.agregar(9.0)
+        esperado.agregar(1.0)
+        esperado.agregar(2.0)
+        esperado.agregar(9.0)
+        esperado.agregar(9.0)
+        esperado.agregar(3.0)
+        esperado.agregar(4.0)
+        esperado.agregar(9.0)
+        esperado.agregar(9.0)
+        esperado.agregar(9.0)
+        esperado.agregar(9.0)
+        esperado.agregar(9.0)
+        variable bien = 1
+        si (v.largo() != 16) { bien = 0 }
+        variable i = 0
+        mientras (i < v.largo() && i < 16) {
+            si (cerca(v.obtener(i), esperado.obtener(i)) == 0) { bien = 0 }
+            i = i + 1
+        }
+        si (bien == 1) { ok = "si" }
+        autogradf.soltar_hasta(marca)
+        capas.liberar(modelo)
+    }
+    imprimir("pad " + ok)
+    autogradf.liberar(0)
+    retornar 0
+}

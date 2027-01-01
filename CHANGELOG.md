@@ -3,7 +3,20 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.72.0] — 2026-12-31
+
+### Sprint 318 — Pad y Reshape en ONNX (2026-12-31)
+
+- `capas.cargar_onnx` importa `Pad` constante con relleno no negativo por eje y valor opcional, y
+  `Reshape` con forma constante o dinamica, con soporte de 0/-1 y `allowzero`.
+- El parser de tensores ONNX admite inicializadores int32/int64 (pads y shape).
+- Casos `0250-onnx-pad` y `0251-onnx-reshape`; 321 casos de conformidad, 250 medidos en memoria,
+  148 ejemplos del manual, 31 modulos y 524 firmas.
+- Documentacion: spec §90, manual §23 (ONNX), guia del usuario, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.71.0] — 2026-12-31
+
 
 ### Sprint 317 — BatchNormalization de inferencia en ONNX (2026-12-31)
 

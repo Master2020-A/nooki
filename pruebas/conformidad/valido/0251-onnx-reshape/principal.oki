@@ -1,0 +1,89 @@
+// Reshape con forma constante (0/-1) y con forma dinamica como entrada.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion cerca(a: flotante, b: flotante) -> entero {
+    variable d = a - b
+    si (d < 0.0) { d = 0.0 - d }
+    si (d < 0.00001) { retornar 1 }
+    retornar 0
+}
+
+funcion principal() -> entero {
+    variable f = Vector<entero>.nuevo()
+    f.agregar(1)
+    f.agregar(1)
+    f.agregar(2)
+    f.agregar(2)
+    variable x = Vector<flotante>.nuevo()
+    x.agregar(1.0)
+    x.agregar(2.0)
+    x.agregar(3.0)
+    x.agregar(4.0)
+    variable estatica = capas.cargar_onnx("reshape.onnx")
+    variable est_ok = "no"
+    si (estatica != 0) {
+        variable marca = autogradf.marca()
+        variable t = tensorf.desde(&x, &f, 64)
+        variable h = autogradf.hoja(t)
+        tensorf.liberar(t)
+        variable y = capas.adelante(estatica, h)
+        variable v = valores_de(y)
+        variable bien = 1
+        si (v.largo() != 4) { bien = 0 }
+        variable i = 0
+        mientras (i < v.largo() && i < 4) {
+            si (cerca(v.obtener(i), x.obtener(i)) == 0) { bien = 0 }
+            i = i + 1
+        }
+        si (bien == 1) { est_ok = "si" }
+        autogradf.soltar_hasta(marca)
+        capas.liberar(estatica)
+    }
+    variable dinamica = capas.cargar_onnx("reshape_dyn.onnx")
+    variable din_ok = "no"
+    si (dinamica != 0) {
+        variable marca = autogradf.marca()
+        variable t = tensorf.desde(&x, &f, 64)
+        variable h = autogradf.hoja(t)
+        tensorf.liberar(t)
+        variable fs = Vector<entero>.nuevo()
+        fs.agregar(2)
+        variable datos_s = Vector<flotante>.nuevo()
+        datos_s.agregar(1.0)
+        datos_s.agregar(4.0)
+        variable ts = tensorf.desde(&datos_s, &fs, 64)
+        variable hs = autogradf.hoja(ts)
+        tensorf.liberar(ts)
+        variable entradas = Vector<entero>.nuevo()
+        entradas.agregar(h)
+        entradas.agregar(hs)
+        variable nodos = capas.adelante_varias(dinamica, &entradas)
+        variable bien = 1
+        si (nodos.largo() != 1) { bien = 0 }
+        si (bien == 1) {
+            variable v = valores_de(nodos.obtener(0))
+            si (v.largo() != 4) { bien = 0 }
+            variable i = 0
+            mientras (i < v.largo() && i < 4) {
+                si (cerca(v.obtener(i), x.obtener(i)) == 0) { bien = 0 }
+                i = i + 1
+            }
+        }
+        si (bien == 1) { din_ok = "si" }
+        autogradf.soltar_hasta(marca)
+        capas.liberar(dinamica)
+    }
+    imprimir("estatica " + est_ok + " dinamica " + din_ok)
+    autogradf.liberar(0)
+    retornar 0
+}

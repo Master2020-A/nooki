@@ -3958,8 +3958,9 @@ Desde la v1.69 importa `Conv` 2D NCHW/OIHW (paso y relleno simetricos, `group = 
 `MaxPool`/`AveragePool` y `Flatten`, ademas de `Sub`/`Mul` entre tensores dinamicos y `Add` con una
 constante. Desde la v1.70 el pooling admite relleno simetrico y `AveragePool` respeta
 `count_include_pad`; desde la v1.71 importa `BatchNormalization` de inferencia
-(`training_mode = 0`). Sigue sin cubrir `ceil_mode`, `auto_pad`, entrenamiento de
-`BatchNormalization`, `Pad`, `Reshape` dinamico ni exportar un grafo importado.
+(`training_mode = 0`); desde la v1.72 importa `Pad` constante y `Reshape` con forma constante o
+dinamica. Sigue sin cubrir exportar un grafo importado, `Pad` con `axes`, relleno negativo,
+`reflect`/`edge`, `ceil_mode`, `auto_pad` ni entrenamiento de `BatchNormalization`.
 
 ```nooki
 usar tensorf
