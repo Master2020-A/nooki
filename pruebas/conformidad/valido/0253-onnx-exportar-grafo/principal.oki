@@ -1,0 +1,174 @@
+// Round-trip de grafos importados: exportar, reimportar y comparar salidas.
+usar tensorf
+usar autogradf
+usar capas
+usar textos
+
+funcion valores_de(nodo: entero) -> Vector<flotante> {
+    variable t = autogradf.valor(nodo)
+    variable v = tensorf.a_vector(t)
+    tensorf.liberar(t)
+    retornar v
+}
+
+funcion eval_uno(modelo: entero, datos: &Vector<flotante>, forma: &Vector<entero>,
+                 indice: entero) -> Vector<flotante> {
+    variable marca = autogradf.marca()
+    variable t = tensorf.desde(datos, forma, 64)
+    variable h = autogradf.hoja(t)
+    tensorf.liberar(t)
+    variable entradas = Vector<entero>.nuevo()
+    entradas.agregar(h)
+    variable nodos = capas.adelante_varias(modelo, &entradas)
+    variable resultado = Vector<flotante>.nuevo()
+    si (indice >= 0 && indice < nodos.largo()) {
+        resultado = valores_de(nodos.obtener(indice))
+    }
+    autogradf.soltar_hasta(marca)
+    retornar resultado
+}
+
+funcion eval_dos(modelo: entero, a: &Vector<flotante>, fa: &Vector<entero>,
+                 b: &Vector<flotante>, fb: &Vector<entero>,
+                 indice: entero) -> Vector<flotante> {
+    variable marca = autogradf.marca()
+    variable ta = tensorf.desde(a, fa, 64)
+    variable ha = autogradf.hoja(ta)
+    tensorf.liberar(ta)
+    variable tb = tensorf.desde(b, fb, 64)
+    variable hb = autogradf.hoja(tb)
+    tensorf.liberar(tb)
+    variable entradas = Vector<entero>.nuevo()
+    entradas.agregar(ha)
+    entradas.agregar(hb)
+    variable nodos = capas.adelante_varias(modelo, &entradas)
+    variable resultado = Vector<flotante>.nuevo()
+    si (indice >= 0 && indice < nodos.largo()) {
+        resultado = valores_de(nodos.obtener(indice))
+    }
+    autogradf.soltar_hasta(marca)
+    retornar resultado
+}
+
+funcion iguales(a: &Vector<flotante>, b: &Vector<flotante>) -> entero {
+    si (a.largo() != b.largo()) { retornar 0 }
+    variable i = 0
+    mientras (i < a.largo()) {
+        variable d = a.obtener(i) - b.obtener(i)
+        si (d < 0.0) { d = 0.0 - d }
+        si (d > 0.00001) { retornar 0 }
+        i = i + 1
+    }
+    retornar 1
+}
+
+funcion probar_uno(archivo: &texto, datos: &Vector<flotante>, forma: &Vector<entero>,
+                   cuantas: entero) -> texto {
+    variable modelo = capas.cargar_onnx(archivo)
+    variable ok = "no"
+    si (modelo != 0) {
+        variable exporta = capas.exportar_onnx(modelo, "exportado_grafo.onnx")
+        variable copia = capas.cargar_onnx("exportado_grafo.onnx")
+        si (exporta && copia != 0 && capas.salidas_modelo(copia) == cuantas) {
+            variable bien = 1
+            variable i = 0
+            mientras (i < cuantas) {
+                variable a = eval_uno(modelo, datos, forma, i)
+                variable b = eval_uno(copia, datos, forma, i)
+                si (iguales(&a, &b) == 0) { bien = 0 }
+                i = i + 1
+            }
+            si (bien == 1) { ok = "si" }
+        }
+        si (copia != 0) { capas.liberar(copia) }
+        capas.liberar(modelo)
+    }
+    retornar ok
+}
+
+funcion probar_dos(archivo: &texto, a: &Vector<flotante>, fa: &Vector<entero>,
+                   b: &Vector<flotante>, fb: &Vector<entero>, cuantas: entero) -> texto {
+    variable modelo = capas.cargar_onnx(archivo)
+    variable ok = "no"
+    si (modelo != 0) {
+        variable exporta = capas.exportar_onnx(modelo, "exportado_grafo.onnx")
+        variable copia = capas.cargar_onnx("exportado_grafo.onnx")
+        si (exporta && copia != 0 && capas.salidas_modelo(copia) == cuantas) {
+            variable bien = 1
+            variable i = 0
+            mientras (i < cuantas) {
+                variable va = eval_dos(modelo, a, fa, b, fb, i)
+                variable vb = eval_dos(copia, a, fa, b, fb, i)
+                si (iguales(&va, &vb) == 0) { bien = 0 }
+                i = i + 1
+            }
+            si (bien == 1) { ok = "si" }
+        }
+        si (copia != 0) { capas.liberar(copia) }
+        capas.liberar(modelo)
+    }
+    retornar ok
+}
+
+funcion principal() -> entero {
+    variable f2 = Vector<entero>.nuevo()
+    f2.agregar(1)
+    f2.agregar(2)
+    variable x2 = Vector<flotante>.nuevo()
+    x2.agregar(0.0 - 1.0)
+    x2.agregar(2.0)
+    variable z2 = Vector<flotante>.nuevo()
+    z2.agregar(0.5)
+    z2.agregar(1.0)
+    variable f14 = Vector<entero>.nuevo()
+    f14.agregar(1)
+    f14.agregar(1)
+    f14.agregar(2)
+    f14.agregar(2)
+    variable x4 = Vector<flotante>.nuevo()
+    x4.agregar(1.0)
+    x4.agregar(2.0)
+    x4.agregar(3.0)
+    x4.agregar(4.0)
+    variable f122 = Vector<entero>.nuevo()
+    f122.agregar(1)
+    f122.agregar(2)
+    f122.agregar(2)
+    f122.agregar(2)
+    variable x8 = Vector<flotante>.nuevo()
+    x8.agregar(1.0)
+    x8.agregar(2.0)
+    x8.agregar(3.0)
+    x8.agregar(4.0)
+    x8.agregar(1.0)
+    x8.agregar(2.0)
+    x8.agregar(3.0)
+    x8.agregar(4.0)
+    variable xneg = Vector<flotante>.nuevo()
+    xneg.agregar(0.0 - 4.0)
+    xneg.agregar(2.0)
+    xneg.agregar(3.0)
+    xneg.agregar(4.0)
+    variable f12 = Vector<entero>.nuevo()
+    f12.agregar(1)
+    f12.agregar(2)
+    variable xops = Vector<flotante>.nuevo()
+    xops.agregar(1.0)
+    xops.agregar(0.5)
+    variable fs = Vector<entero>.nuevo()
+    fs.agregar(2)
+    variable s = Vector<flotante>.nuevo()
+    s.agregar(1.0)
+    s.agregar(4.0)
+    imprimir("residual " + probar_uno("residual.onnx", &x2, &f2, 1))
+    imprimir("multiple " + probar_dos("multiple.onnx", &x2, &f2, &z2, &f2, 2))
+    imprimir("cnn " + probar_uno("cnn.onnx", &x4, &f14, 3))
+    imprimir("ops " + probar_uno("ops.onnx", &xops, &f2, 1))
+    imprimir("pool " + probar_uno("pool.onnx", &xneg, &f14, 3))
+    imprimir("bn " + probar_uno("bn.onnx", &x8, &f122, 1))
+    imprimir("pad " + probar_uno("pad.onnx", &x4, &f14, 1))
+    imprimir("reshape " + probar_uno("reshape.onnx", &x4, &f14, 1))
+    imprimir("reshape_dyn " + probar_dos("reshape_dyn.onnx", &x4, &f14, &s, &fs, 1))
+    autogradf.liberar(0)
+    retornar 0
+}

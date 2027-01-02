@@ -3928,6 +3928,12 @@ ONNX para usarlo desde otro motor. Se soportan modelos secuenciales de capas den
 soportadas, la función devuelve falso. El archivo no incluye pérdida, optimizador, lotes ni pesos de
 clase. Las redes simple, de clases y profunda se exportan convirtiéndolas con `redes.a_capas*`.
 
+Desde la v1.74 tambien se exportan los grafos importados con `capas.cargar_onnx`: densas,
+activaciones, Conv NCHW, pooling, Flatten, BatchNormalization de inferencia, Pad constante, Reshape,
+Add/Sub/Mul y residuales, con multiples entradas y salidas. El archivo conserva topologia, pesos,
+sesgos, constantes y atributos, pero no las formas de entrada/salida; el motor destino puede
+necesitar anotarlas. No se exportan embedding, RNN/LSTM/GRU, atencion ni transformer.
+
 ```nooki
 usar tensorf
 usar autogradf
@@ -3964,8 +3970,8 @@ Desde la v1.69 importa `Conv` 2D NCHW/OIHW (paso y relleno simetricos, `group = 
 constante. Desde la v1.70 el pooling admite relleno simetrico y `AveragePool` respeta
 `count_include_pad`; desde la v1.71 importa `BatchNormalization` de inferencia
 (`training_mode = 0`); desde la v1.72 importa `Pad` constante y `Reshape` con forma constante o
-dinamica. Sigue sin cubrir exportar un grafo importado, `Pad` con `axes`, relleno negativo,
-`reflect`/`edge`, `ceil_mode`, `auto_pad` ni entrenamiento de `BatchNormalization`.
+dinamica. Sigue sin cubrir `Pad` con `axes`, relleno negativo, `reflect`/`edge`, `ceil_mode`,
+`auto_pad`, entrenamiento de `BatchNormalization` ni exportar capas recurrentes o de atencion.
 
 ```nooki
 usar tensorf

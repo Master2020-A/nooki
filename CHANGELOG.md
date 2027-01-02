@@ -3,7 +3,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.74.0] — 2027-01-01
+
+### Sprint 320 — Exportacion de grafos ONNX (2027-01-01)
+
+- `capas.exportar_onnx` exporta los grafos creados por `capas.cargar_onnx`: densas, activaciones,
+  Conv NCHW, pooling, Flatten, BatchNormalization de inferencia, Pad constante, Reshape,
+  Add/Sub/Mul y residuales, con multiples entradas/salidas.
+- Se corrige la mascara de average pooling con relleno: ya no se cachea una hoja de autograd que
+  `soltar_hasta` puede liberar.
+- Caso `0253-onnx-exportar-grafo`; 323 casos de conformidad, 252 medidos en memoria, 148 ejemplos
+  del manual, 31 modulos y 525 firmas.
+- Documentacion: spec §92, manual §23 (ONNX), guia del usuario, LEEME, referencia regenerada y
+  CHANGELOG.
+
 ## [1.73.0] — 2026-12-31
+
 
 ### Sprint 319 — DP-SGD con muestreo independiente (2026-12-31)
 

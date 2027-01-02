@@ -1,0 +1,9 @@
+residual si
+multiple si
+cnn si
+ops si
+pool si
+bn si
+pad si
+reshape si
+reshape_dyn si
